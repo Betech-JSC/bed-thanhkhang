@@ -1,14 +1,14 @@
 <template>
     <footer id="footer-section" class="w-full bg-[#FAFAFA] text-[#4B5565] antialiased">
-        <!-- Footer Top Content (Aligned 100% flush to .app-container-narrow 1152px — bg #FAFAFA, pt 40px, pb 60px) -->
-        <div class="app-container-narrow pt-9 pb-8 lg:pt-[40px] lg:pb-[60px]">
-            <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6 lg:gap-10 xl:gap-[60px]">
-                <!-- Left Brand Column + CTA (w-[360px] on 1440px matching Figma 217:3855, Logo 203x68) -->
-                <div class="w-full lg:w-[300px] xl:w-[360px] shrink-0 flex flex-col gap-3 lg:gap-[20px]">
+        <!-- Footer Top Content (Figma 1264:48231 — 1440px max-w, 80px desktop side gutters = 1280px inner, pt 40px, pb 60px) -->
+        <div class="max-w-[1440px] mx-auto px-4 md:px-8 xl:px-[80px] py-10 md:py-12 lg:pt-[40px] lg:pb-[60px]">
+            <div class="flex flex-col lg:flex-row lg:items-start gap-8 lg:gap-12 xl:gap-[120px]">
+                <!-- Left Brand Column (w-[360px] on 1440px matching Figma 1264:48231, Logo 203x68) -->
+                <div class="w-full lg:w-[320px] xl:w-[360px] shrink-0 flex flex-col gap-3 lg:gap-[20px]">
                     <Link
                         v-if="resolvedLogoUrl"
                         :href="safeRoute('home', undefined, currentLocale === 'en' ? '/en' : '/')"
-                        class="inline-block w-fit rounded-cta focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        class="inline-block w-[138px] h-[46px] lg:w-[203px] lg:h-[68px] rounded-cta focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                         :aria-label="companyName || tt('Trang chủ')"
                     >
                         <img
@@ -16,12 +16,12 @@
                             :alt="companyName || ''"
                             width="203"
                             height="68"
-                            class="w-[138px] h-[46px] lg:w-[203px] lg:h-[68px] object-contain object-left"
+                            class="w-full h-full object-contain object-left"
                             @error="onLogoError"
                         />
                     </Link>
 
-                    <div v-if="companyName || companyDescription" class="space-y-1.5 lg:space-y-[4px]">
+                    <div v-if="companyName || companyDescription" class="flex flex-col gap-1.5 lg:gap-[4px]">
                         <h3
                             v-if="companyName"
                             class="uppercase text-[14px] leading-[1.6] lg:text-[20px] lg:leading-[1.6] font-bold text-[#00284B]"
@@ -35,37 +35,19 @@
                             {{ companyDescription }}
                         </p>
                     </div>
-
-                    <!-- Footer Primary CTA -->
-                    <div class="pt-1 flex flex-wrap items-center gap-[12px]">
-                        <button
-                            type="button"
-                            @click="handleOpenQuoteModal"
-                            class="h-[38px] px-[20px] py-[8px] inline-flex items-center justify-center whitespace-nowrap rounded-[4px] bg-[#005EA4] hover:bg-[#004D86] active:bg-[#003967] text-[#FAFAFA] text-[14px] font-medium leading-[1.6] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4] focus-visible:ring-offset-2 cursor-pointer"
-                        >
-                            {{ tt('Nhận báo giá') }}
-                        </button>
-                        <a
-                            v-if="displayHotline"
-                            :href="'tel:' + cleanHotline"
-                            class="h-[38px] px-[20px] py-[8px] inline-flex items-center justify-center whitespace-nowrap rounded-[4px] bg-[#C9E0FF] hover:bg-[#81BDFF] text-[#003967] text-[14px] font-medium leading-[1.6] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4] focus-visible:ring-offset-2"
-                        >
-                            {{ tt('Gọi hotline') }}
-                        </a>
-                    </div>
                 </div>
 
-                <!-- Right 3 Columns (732px on 1440px: 212px + 20px + 212px + 20px + 268px; total 360 + 60 + 732 = 1152px — Inter on headings & Col 1-2 links) -->
-                <div class="w-full lg:flex-1 grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-[212px_212px_268px] gap-x-4 gap-y-6 lg:gap-6 xl:gap-x-[20px]">
-                    <!-- Column 1: Danh mục sản phẩm (Inter 700 16px/1.4 heading, Inter 500 14px/20px links) -->
+                <!-- Right 3 Equal Columns (800px on 1440px: 3 equal 266.67px columns at x:0, 266.67, 533.33 matching Figma 1264:48231) -->
+                <div class="w-full lg:flex-1 min-w-0 grid grid-cols-2 lg:grid-cols-3 gap-y-8 gap-x-6 lg:gap-x-0">
+                    <!-- Column 1: Danh mục sản phẩm (Inter 700 16px/1.4 heading, mb 24px; Inter 500 14px/20px links, gap 16px) -->
                     <div
                         v-if="footerCategoryLinks && footerCategoryLinks.length"
-                        class="col-span-1 space-y-3 lg:space-y-[24px] min-w-0 font-inter"
+                        class="col-span-1 min-w-0 font-inter"
                     >
-                        <h4 class="font-inter text-[14px] leading-[1.4] lg:text-[16px] lg:leading-[1.4] font-bold text-[#00284B]">
+                        <h4 class="font-inter font-bold text-[14px] lg:text-[16px] leading-[1.4] text-[#00284B] mb-3 lg:mb-[24px]">
                             {{ tt('Danh mục sản phẩm') }}
                         </h4>
-                        <ul class="font-inter space-y-2.5 lg:space-y-[16px] text-[13px] leading-[20px] lg:text-[14px] lg:leading-[20px] font-normal lg:font-medium">
+                        <ul class="font-inter flex flex-col gap-2.5 lg:gap-[16px] text-[13px] lg:text-[14px] leading-[20px] font-normal lg:font-medium text-[#4B5565]">
                             <li
                                 v-for="(item, index) in footerCategoryLinks"
                                 :key="index"
@@ -80,12 +62,12 @@
                         </ul>
                     </div>
 
-                    <!-- Column 2: Chính sách (Inter 700 16px/1.4 heading, Inter 500 14px/20px links) -->
-                    <div v-if="policyLinks.length > 0" class="col-span-1 space-y-3 lg:space-y-[24px] min-w-0 font-inter">
-                        <h4 class="font-inter text-[14px] leading-[1.4] lg:text-[16px] lg:leading-[1.4] font-bold text-[#00284B]">
+                    <!-- Column 2: Chính sách (Inter 700 16px/1.4 heading, mb 24px; Inter 500 14px/20px links, gap 16px) -->
+                    <div v-if="policyLinks.length > 0" class="col-span-1 min-w-0 font-inter">
+                        <h4 class="font-inter font-bold text-[14px] lg:text-[16px] leading-[1.4] text-[#00284B] mb-3 lg:mb-[24px]">
                             {{ tt('Chính sách') }}
                         </h4>
-                        <ul class="font-inter space-y-2.5 lg:space-y-[16px] text-[13px] leading-[20px] lg:text-[14px] lg:leading-[20px] font-normal lg:font-medium">
+                        <ul class="font-inter flex flex-col gap-2.5 lg:gap-[16px] text-[13px] lg:text-[14px] leading-[20px] font-normal lg:font-medium text-[#4B5565]">
                             <li v-for="(item, index) in policyLinks" :key="index">
                                 <Link
                                     :href="item.url"
@@ -104,12 +86,12 @@
                         aria-hidden="true"
                     />
 
-                    <!-- Column 3: Thông tin liên hệ (Inter 700 16px/1.4 heading; Open Sans 500 14px/1.6 items) -->
-                    <div class="col-span-2 lg:col-span-1 space-y-3 lg:space-y-[24px] min-w-0">
-                        <h4 class="font-inter text-[14px] leading-[1.4] lg:text-[16px] lg:leading-[1.4] font-bold text-[#00284B]">
+                    <!-- Column 3: Thông tin liên hệ (Inter 700 16px/1.4 heading, mb 24px; Open Sans 500 14px/1.6 items, gap 12px) -->
+                    <div class="col-span-2 lg:col-span-1 min-w-0">
+                        <h4 class="font-inter font-bold text-[14px] lg:text-[16px] leading-[1.4] text-[#00284B] mb-3 lg:mb-[24px]">
                             {{ tt('Thông tin liên hệ') }}
                         </h4>
-                        <div class="font-sans space-y-[12px] text-[13px] leading-[1.6] text-[#364152] lg:text-[14px] lg:leading-[1.6] lg:font-medium lg:text-[#4B5565]">
+                        <div class="font-sans flex flex-col gap-[12px] text-[13px] leading-[1.6] text-[#364152] lg:text-[14px] lg:leading-[1.6] lg:font-medium lg:text-[#4B5565]">
                             <a
                                 v-if="displayHotline"
                                 :href="'tel:' + cleanHotline"
@@ -121,7 +103,7 @@
                                     aria-hidden="true"
                                     width="24"
                                     height="24"
-                                    class="w-[18px] h-[18px] lg:w-6 lg:h-6 shrink-0"
+                                    class="w-[18px] h-[18px] lg:w-[24px] lg:h-[24px] shrink-0"
                                 />
                                 <span class="break-words min-w-0">{{ tt('Hotline') }}: {{ displayHotline }}</span>
                             </a>
@@ -137,7 +119,7 @@
                                     aria-hidden="true"
                                     width="24"
                                     height="24"
-                                    class="w-[18px] h-[18px] lg:w-6 lg:h-6 shrink-0"
+                                    class="w-[18px] h-[18px] lg:w-[24px] lg:h-[24px] shrink-0"
                                 />
                                 <span class="break-all sm:break-words min-w-0">{{ tt('Email') }}: {{ displayEmail }}</span>
                             </a>
@@ -149,7 +131,7 @@
                                     aria-hidden="true"
                                     width="24"
                                     height="24"
-                                    class="w-[18px] h-[18px] lg:w-6 lg:h-6 shrink-0"
+                                    class="w-[18px] h-[18px] lg:w-[24px] lg:h-[24px] shrink-0"
                                 />
                                 <p class="break-words min-w-0">{{ tt('Mã số thuế') }}: {{ taxCode }}</p>
                             </div>
@@ -161,7 +143,7 @@
                                     aria-hidden="true"
                                     width="24"
                                     height="24"
-                                    class="w-[18px] h-[18px] lg:w-6 lg:h-6 shrink-0 mt-0.5 lg:mt-0"
+                                    class="w-[18px] h-[18px] lg:w-[24px] lg:h-[24px] shrink-0 mt-0.5 lg:mt-0"
                                 />
                                 <p class="break-words min-w-0">{{ row.label }}: {{ row.value }}</p>
                             </div>
@@ -171,9 +153,9 @@
             </div>
         </div>
 
-        <!-- Bottom Bar (Figma 217:3899: exact 51px #00284B, flush with .app-container-narrow) -->
-        <div class="w-full bg-[#00284B] min-h-[48px] lg:h-[51px] flex items-center">
-            <div class="app-container-narrow py-[12px] flex flex-row items-center justify-between gap-3">
+        <!-- Bottom Bar (Figma 1264:48231 Bot — 51px #00284B, aligned flush with top container) -->
+        <div class="w-full bg-[#00284B]">
+            <div class="max-w-[1440px] mx-auto px-4 md:px-8 xl:px-[80px] py-[12px] flex flex-row items-center justify-between gap-3">
                 <p
                     v-if="copyrightBrandName"
                     class="py-[4px] text-[12px] font-normal leading-[1.6] text-[#C9E0FF] min-w-0 truncate"
@@ -188,7 +170,7 @@
                         :href="facebookHref"
                         :target="isExternalUrl(facebookHref) ? '_blank' : undefined"
                         :rel="isExternalUrl(facebookHref) ? 'noopener noreferrer' : undefined"
-                        class="w-5 h-5 inline-flex items-center justify-center rounded-cta hover:opacity-80 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9E0FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#00284B]"
+                        class="w-[20px] h-[20px] inline-flex items-center justify-center rounded-cta hover:opacity-80 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9E0FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#00284B]"
                         aria-label="Facebook"
                     >
                         <img
@@ -197,7 +179,7 @@
                             aria-hidden="true"
                             width="20"
                             height="20"
-                            class="w-5 h-5 object-contain"
+                            class="w-[20px] h-[20px] object-contain"
                         />
                     </a>
 
@@ -206,7 +188,7 @@
                         :href="linkedinHref"
                         :target="isExternalUrl(linkedinHref) ? '_blank' : undefined"
                         :rel="isExternalUrl(linkedinHref) ? 'noopener noreferrer' : undefined"
-                        class="w-5 h-5 inline-flex items-center justify-center rounded-cta hover:opacity-80 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9E0FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#00284B]"
+                        class="w-[20px] h-[20px] inline-flex items-center justify-center rounded-cta hover:opacity-80 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9E0FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#00284B]"
                         aria-label="LinkedIn"
                     >
                         <img
@@ -215,7 +197,7 @@
                             aria-hidden="true"
                             width="20"
                             height="20"
-                            class="w-5 h-5 object-contain"
+                            class="w-[20px] h-[20px] object-contain"
                         />
                     </a>
                 </div>
@@ -226,7 +208,6 @@
 
 <script>
 import { Link } from '@inertiajs/inertia-vue3'
-import { openQuoteModal } from '@/composables/useQuoteModal'
 
 export default {
     name: 'Footer',
@@ -431,9 +412,6 @@ export default {
         },
         onLogoError() {
             this.logoFallbackStage = 1
-        },
-        handleOpenQuoteModal() {
-            openQuoteModal({ source: 'footer_cta' })
         },
     },
 }
