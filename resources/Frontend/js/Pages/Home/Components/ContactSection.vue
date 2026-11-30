@@ -9,7 +9,7 @@
             aria-hidden="true"
         >
             <img
-                src="/assets/images/homepage/contact-chain-deco.png"
+                src="/assets/images/homepage/contact-chain-deco.webp"
                 alt=""
                 class="w-full h-auto block"
                 loading="lazy"
@@ -23,7 +23,7 @@
             aria-hidden="true"
         >
             <img
-                src="/assets/images/homepage/contact-chain-deco.png"
+                src="/assets/images/homepage/contact-chain-deco.webp"
                 alt=""
                 class="w-full h-auto block -scale-x-100"
                 loading="lazy"
@@ -37,7 +37,7 @@
             aria-hidden="true"
         >
             <img
-                src="/assets/images/homepage/contact-chain-deco.png"
+                src="/assets/images/homepage/contact-chain-deco.webp"
                 alt=""
                 class="w-full h-auto block origin-left scale-x-[1.035] -scale-y-100 [clip-path:polygon(0%_0%,85%_0%,85%_35%,100%_35%,100%_100%,0%_100%)]"
                 loading="lazy"
@@ -51,7 +51,7 @@
             aria-hidden="true"
         >
             <img
-                src="/assets/images/homepage/contact-chain-deco.png"
+                src="/assets/images/homepage/contact-chain-deco.webp"
                 alt=""
                 class="w-full h-auto block -scale-x-[1.00] -scale-y-100"
                 loading="lazy"
