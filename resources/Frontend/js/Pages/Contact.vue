@@ -160,6 +160,14 @@
                                 :class="[fieldClass('content'), 'h-[150px] resize-none px-[14px] py-[10px]']"
                             ></textarea>
                         </div>
+                        <QuoteAttachmentInput
+                            id="contact-page-attachments"
+                            v-model="form.files"
+                            :error="attachmentError"
+                            :disabled="form.processing"
+                            variant="page"
+                            @clear-error="clearAttachmentError"
+                        />
                         <p v-if="form.errors.error" class="text-body-sm text-field-required" role="alert">{{ form.errors.error }}</p>
                     </div>
 
@@ -183,105 +191,32 @@
         <!-- ======================================================== -->
         <section v-if="offices.length" class="bg-white py-10 lg:py-20">
             <div class="app-container-narrow flex flex-col gap-6 lg:gap-8">
-                <div class="flex items-center gap-2">
-                    <span class="block w-2 h-2 rounded-[1px] bg-primary shrink-0" aria-hidden="true" />
-                    <h2 class="!text-body-sm !leading-[1.6] font-bold text-primary">{{ tt('Địa chỉ trụ sở & văn phòng giao dịch') }}</h2>
+                <div class="flex items-center gap-[10px]">
+                    <span class="block w-3 h-3 rounded-[2px] bg-primary shrink-0" aria-hidden="true" />
+                    <h2 class="!text-body-lg !leading-[1.6] font-bold text-primary">{{ tt('Địa chỉ trụ sở & văn phòng giao dịch') }}</h2>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_440px] gap-5 lg:gap-8 items-start">
-                    <!-- Illustrated map (940:2761) -->
+                    <!-- Interactive Google My Maps embed -->
                     <div class="flex flex-col gap-3">
-                        <!-- Mobile: box cropped to 680×516 (blocks bottom 499 + top inset 17) so bottom gap = top gap; md+: Figma 680×607 -->
                         <div class="relative w-full aspect-[680/516] md:aspect-[680/607] rounded-[16px] border border-gray-modern-200 bg-[#EEF3F8] overflow-hidden">
-                            <div
-                                class="absolute inset-x-0 top-0 aspect-[680/607] md:inset-0 md:aspect-auto origin-center transition-transform duration-300"
-                                :style="{ transform: `scale(${mapZoom})` }"
-                            >
-                                <span
-                                    v-for="(block, i) in mapBlocks"
-                                    :key="'b' + i"
-                                    class="absolute rounded-[8px]"
-                                    :class="block[4] ? 'bg-[#D5EDDF]' : 'bg-[#E4EBF3]'"
-                                    :style="pos(block[0], block[1], block[2], block[3])"
-                                />
-                                <img src="/assets/figma/lien-he/map-lake-1.svg" alt="" aria-hidden="true" width="62" height="82" class="absolute" :style="pos(591, 191, 62, 82)" />
-                                <img src="/assets/figma/lien-he/map-lake-2.svg" alt="" aria-hidden="true" width="74" height="52" class="absolute" :style="pos(433, 41, 74, 52)" />
-                                <img src="/assets/figma/lien-he/map-roads.svg" alt="" aria-hidden="true" width="680" height="520" class="absolute" :style="pos(-1, -1, 680, 520)" />
-                                <span
-                                    v-for="label in mapStreetLabels"
-                                    :key="label.text"
-                                    class="hidden sm:block absolute bg-white/90 rounded-[4px] px-2 py-[2px] text-body-xs font-medium text-ink-body whitespace-nowrap"
-                                    :style="pos(label.left, label.top)"
-                                >
-                                    {{ label.text }}
-                                </span>
-                                <button
-                                    v-for="(pin, i) in mapPins"
-                                    :key="'p' + i"
-                                    type="button"
-                                    class="absolute -translate-x-1/2 -translate-y-1/2 block focus:outline-none group"
-                                    :style="pos(pin.left, pin.top)"
-                                    :aria-label="pin.office.title"
-                                    :aria-pressed="activeOfficeIndex === i"
-                                    @click="activeOfficeIndex = i"
-                                >
-                                    <!-- Button is the dot itself (anchored by its centre); label floats above without shifting the dot -->
-                                    <span
-                                        class="hidden sm:block absolute bottom-full left-1/2 -translate-x-1/2 mb-[6px] rounded-[8px] px-3 py-[6px] text-body-xs font-bold whitespace-nowrap shadow-xs border group-focus-visible:ring-2 group-focus-visible:ring-primary"
-                                        :class="activeOfficeIndex === i ? 'bg-dark border-primary text-surface' : 'bg-white border-gray-modern-300 text-dark'"
-                                    >
-                                        {{ pin.office.title }}
-                                    </span>
-                                    <img
-                                        :src="activeOfficeIndex === i ? '/assets/figma/lien-he/pin-primary.svg' : '/assets/figma/lien-he/pin-secondary.svg'"
-                                        alt=""
-                                        aria-hidden="true"
-                                        width="40"
-                                        height="40"
-                                        class="block w-7 h-7 sm:w-10 sm:h-10"
-                                    />
-                                </button>
-                            </div>
-
-                            <!-- Map view toggle (940:2810) -->
-                            <div class="absolute left-[15px] top-[15px] flex gap-[2px] p-1 bg-white border border-gray-modern-200 rounded-[8px] shadow-xs">
-                                <span class="px-3 py-[5px] rounded-[6px] bg-primary text-body-xs font-bold text-surface">{{ tt('Bản đồ') }}</span>
-                                <a
-                                    :href="satelliteHref"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="px-3 py-[5px] rounded-[6px] text-body-xs font-medium text-ink-body hover:bg-gray-modern-100 transition-colors"
-                                >
-                                    {{ tt('Vệ tinh') }}
-                                </a>
-                            </div>
-
-                            <!-- Zoom controls (940:2815) -->
-                            <div class="flex absolute right-[15px] bottom-[15px] flex-col bg-white border border-gray-modern-200 rounded-[8px] shadow-xs overflow-hidden">
-                                <button type="button" class="w-11 h-11 sm:w-9 sm:h-9 inline-flex items-center justify-center text-body-md font-bold text-gray-modern-700 hover:bg-gray-modern-100 disabled:opacity-40" :disabled="mapZoom >= 1.6" :aria-label="tt('Phóng to')" @click="mapZoom = Math.min(1.6, +(mapZoom + 0.2).toFixed(1))">+</button>
-                                <span class="block h-px w-11 sm:w-9 bg-gray-modern-200" aria-hidden="true" />
-                                <button type="button" class="w-11 h-11 sm:w-9 sm:h-9 inline-flex items-center justify-center text-body-md font-bold text-gray-modern-700 hover:bg-gray-modern-100 disabled:opacity-40" :disabled="mapZoom <= 1" :aria-label="tt('Thu nhỏ')" @click="mapZoom = Math.max(1, +(mapZoom - 0.2).toFixed(1))">−</button>
-                            </div>
-
-                            <!-- Active location overlay (940:2821) — desktop -->
-                            <div v-if="activeOffice" class="hidden md:flex absolute left-[15px] bottom-[15px] max-w-[calc(100%-90px)] items-center gap-4 bg-white border border-gray-modern-200 rounded-[12px] shadow-xs px-4 py-[14px]">
-                                <div class="flex flex-col gap-[2px] min-w-0">
-                                    <p class="text-body-sm font-bold text-dark truncate">{{ activeOffice.title }}</p>
-                                    <p class="text-body-xs text-ink-subtle truncate">{{ activeOffice.location }}</p>
-                                </div>
-                                <a :href="directionsHref" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center justify-center rounded-cta bg-primary hover:bg-primary-hover text-surface text-body-sm font-medium px-5 py-2 transition-colors">
-                                    {{ tt('Chỉ đường') }}
-                                </a>
-                            </div>
+                            <iframe
+                                :src="mapEmbedUrl"
+                                :title="tt('Bản đồ trụ sở & văn phòng giao dịch Thành Khang')"
+                                class="w-full h-full border-0 block"
+                                loading="lazy"
+                                referrerpolicy="no-referrer-when-downgrade"
+                                allowfullscreen
+                            />
                         </div>
 
-                        <!-- Active location overlay — mobile (stacked below the map) -->
-                        <div v-if="activeOffice" class="md:hidden flex items-center justify-between gap-3 bg-white border border-gray-modern-200 rounded-[12px] shadow-xs px-4 py-3">
+                        <!-- Active location directions bar (stacked below the map so it never blocks map interaction) -->
+                        <div v-if="activeOffice" class="flex items-center justify-between gap-3 sm:gap-4 bg-white border border-gray-modern-200 rounded-[12px] shadow-xs px-4 py-3 sm:py-[14px]">
                             <div class="flex flex-col gap-[2px] min-w-0">
                                 <p class="text-body-sm font-bold text-dark">{{ activeOffice.title }}</p>
                                 <p class="text-body-xs text-ink-subtle">{{ activeOffice.location }}</p>
                             </div>
-                            <a :href="directionsHref" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center justify-center min-h-[44px] rounded-cta bg-primary hover:bg-primary-hover text-surface text-body-sm font-medium px-4 transition-colors">
+                            <a :href="directionsHref" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center justify-center min-h-[44px] sm:min-h-0 rounded-cta bg-primary hover:bg-primary-hover text-surface text-body-sm font-medium px-4 sm:px-5 sm:py-2 transition-colors">
                                 {{ tt('Chỉ đường') }}
                             </a>
                         </div>
@@ -453,6 +388,7 @@ import { Head, Link, useForm } from '@inertiajs/inertia-vue3'
 import { useTranslate } from '@/composables/useTranslate.js'
 import { validatePhoneNumber } from '@/lib/validator'
 import BaseModal from '@/Components/Base/BaseModal.vue'
+import QuoteAttachmentInput from '@/Components/QuoteAttachmentInput.vue'
 
 const props = defineProps({
     agencies: { type: Array, default: () => [] },
@@ -590,43 +526,21 @@ const offices = computed(() => {
 
 const activeOfficeIndex = ref(0)
 const activeOffice = computed(() => offices.value[activeOfficeIndex.value] || offices.value[0] || null)
-const mapsUrl = (office, extra = '') =>
-    office?.map || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(office?.location || office?.title || '')}${extra}`
+const mapsUrl = (office) =>
+    office?.map || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(office?.location || office?.title || '')}`
 const directionsHref = computed(() => mapsUrl(activeOffice.value))
-const satelliteHref = computed(() => mapsUrl(activeOffice.value, '&basemap=satellite'))
 
-// Illustrated map geometry from Figma 940:2761 (canvas 680×607)
-const MAP_W = 680
-const MAP_H = 607
-const pos = (left, top, width, height) => {
-    const style = { left: `${(left / MAP_W) * 100}%`, top: `${(top / MAP_H) * 100}%` }
-    if (width !== undefined) style.width = `${(width / MAP_W) * 100}%`
-    if (height !== undefined) style.height = `${(height / MAP_H) * 100}%`
-    return style
-}
-const mapZoom = ref(1)
-const mapBlocks = [
-    [23, 19, 155, 105], [204, 17, 170, 112], [404, 19, 130, 98, true], [557, 21, 110, 118],
-    [23, 154, 148, 130], [204, 161, 175, 122], [409, 154, 145, 125], [574, 167, 98, 130, true],
-    [29, 314, 145, 160, true], [204, 314, 180, 175], [411, 311, 165, 180], [594, 324, 80, 175],
-]
-const mapStreetLabels = [
-    { text: 'Đ. Nguyễn Chí Thanh', left: 494, top: 184 },
-    { text: 'Đường Láng', left: 355, top: 244 },
-    { text: 'Đ. Trần Duy Hưng', left: 43, top: 277 },
-    { text: 'Đ. Nguyễn Tuân', left: 47, top: 371 },
-    { text: 'Đ. Lê Văn Lương', left: 464, top: 381 },
-]
-// Pin anchors = DOT CENTRE in 680×607 map space, placed on the dashed-route endpoints of
-// map-roads.svg (svg (460,158) & (226,385), drawn at pos(-1, -1) → map (459,157) & (225,384)).
-// Width-independent: the dot is centred on the anchor and the label is absolutely positioned above it.
-const PIN_ANCHORS = [
-    { left: 459, top: 157 },
-    { left: 225, top: 384 },
-]
-const mapPins = computed(() =>
-    offices.value.slice(0, PIN_ANCHORS.length).map((office, index) => ({ ...PIN_ANCHORS[index], office }))
-)
+const DEFAULT_MAP_EMBED_URL = 'https://www.google.com/maps/d/u/0/embed?mid=1KA_2q7TN5yiQr8yA78HMzIbAqrprmeI&ehbc=2E312F&noprof=1'
+const mapEmbedUrl = computed(() => {
+    const raw = String(site.value.map_iframe || site.value.general_map_iframe || '').trim()
+    if (!raw) return DEFAULT_MAP_EMBED_URL
+    const iframeSrcMatch = raw.match(/<iframe[^>]+src=["']([^"']+)["']/i)
+    const candidate = iframeSrcMatch ? iframeSrcMatch[1].trim() : raw
+    if (/^https?:\/\/(www\.)?google\.[^/]+\/maps\//i.test(candidate)) {
+        return candidate
+    }
+    return DEFAULT_MAP_EMBED_URL
+})
 
 // ---------- FAQ (CMS) ----------
 const activeFaq = ref(0)
@@ -693,6 +607,7 @@ const form = useForm({
     email: '',
     phone: '',
     content: buildInitialInquiryContent(),
+    files: [],
 })
 const clientErrors = reactive({ name: '', email: '', phone: '' })
 const showSuccessModal = ref(false)
@@ -737,6 +652,27 @@ const formFields = computed(() => [
 ])
 
 const fieldError = (field) => clientErrors[field] || form.errors[field] || ''
+const attachmentError = computed(() => {
+    if (form.errors.images) return form.errors.images
+    if (form.errors['contact.images']) return form.errors['contact.images']
+    const indexedKey = Object.keys(form.errors || {}).find(
+        (k) => k.startsWith('contact.images.') || k.startsWith('images.')
+    )
+    return indexedKey ? form.errors[indexedKey] : ''
+})
+const clearAttachmentError = () => {
+    if (typeof form.clearErrors !== 'function') return
+    const keysToClear = Object.keys(form.errors || {}).filter(
+        (k) =>
+            k === 'images' ||
+            k === 'contact.images' ||
+            k.startsWith('contact.images.') ||
+            k.startsWith('images.')
+    )
+    if (keysToClear.length > 0) {
+        form.clearErrors(...keysToClear)
+    }
+}
 const clearFieldError = (field) => {
     if (clientErrors[field]) {
         clientErrors[field] = ''
@@ -781,9 +717,11 @@ const validate = () => {
 const submitContact = () => {
     if (!validate()) return
 
-    form.transform((data) => ({
-        ...data,
-        contact: {
+    const hasFiles = Array.isArray(form.files) && form.files.length > 0
+
+    form.transform((data) => {
+        const { files, ...rest } = data
+        const contactPayload = {
             type: 'CONTACT_FORM',
             data: {
                 'Họ và tên': data.name,
@@ -792,16 +730,25 @@ const submitContact = () => {
                 Email: data.email,
                 'Lời nhắn': data.content,
             },
-        },
-    }))
+        }
+        if (Array.isArray(files) && files.length > 0) {
+            contactPayload.images = files
+        }
+        return {
+            ...rest,
+            contact: contactPayload,
+        }
+    })
 
     const submitUrl = safeRoute('contact.store', undefined, '/contacts')
 
     form.post(submitUrl, {
         preserveScroll: true,
+        forceFormData: hasFiles,
         onSuccess: () => {
             showSuccessModal.value = true
             form.reset()
+            form.files = []
         },
     })
 }

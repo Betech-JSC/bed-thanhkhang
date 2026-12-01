@@ -954,5 +954,14 @@
     "Vui lòng nhập số điện thoại hợp lệ (8–15 chữ số).": "Please enter a valid phone number (8–15 digits).",
     "Vui lòng kiểm tra lại thông tin đã nhập.": "Please review the entered information.",
     "Không thể gửi yêu cầu lúc này. Vui lòng thử lại sau hoặc gọi hotline để được hỗ trợ ngay.": "Unable to submit your request right now. Please try again later or call our hotline for immediate assistance.",
-    "Giá gốc nhà máy ( Không trung gian)": "Factory-Direct Pricing (No Middlemen)"
+    "Giá gốc nhà máy ( Không trung gian)": "Factory-Direct Pricing (No Middlemen)",
+    "Tệp đính kèm / Bản vẽ": "Attachments / Drawings",
+    "không bắt buộc": "optional",
+    "Chọn tệp hoặc kéo thả vào đây": "Choose files or drag and drop",
+    "JPG, PNG, PDF, DOC, XLS, DWG, STEP, ZIP · Tối đa 5 tệp, 10MB/tệp": "JPG, PNG, PDF, DOC, XLS, DWG, STEP, ZIP · Max 5 files, 10MB each",
+    "Đã đạt giới hạn tệp đính kèm": "Maximum number of attachments reached",
+    "Xóa tệp": "Remove file",
+    "Định dạng tệp không được hỗ trợ. Vui lòng chọn JPG, PNG, PDF, DOC, XLS, DWG, STEP hoặc ZIP.": "Unsupported file format. Please select JPG, PNG, PDF, DOC, XLS, DWG, STEP, or ZIP.",
+    "Tệp vượt quá dung lượng cho phép (tối đa 10MB/tệp).": "File exceeds the maximum allowed size (10MB per file).",
+    "Chỉ có thể đính kèm tối đa 5 tệp.": "You can attach a maximum of 5 files."
 }

@@ -331,6 +331,16 @@
                                     {{ fieldErrors.note }}
                                 </p>
                             </div>
+
+                            <!-- Row 4: Attachments / Drawings -->
+                            <QuoteAttachmentInput
+                                id="home-contact-attachments"
+                                v-model="form.files"
+                                :error="fieldErrors.images"
+                                :disabled="isSubmitting"
+                                variant="home"
+                                @clear-error="clearFieldError('images')"
+                            />
                         </div>
 
                         <!-- Feedback Banners -->
@@ -381,6 +391,7 @@
 import { computed, getCurrentInstance, reactive, ref } from 'vue'
 import { useTranslate } from '@/composables/useTranslate.js'
 import { validatePhoneNumber } from '@/lib/validator'
+import QuoteAttachmentInput from '@/Components/QuoteAttachmentInput.vue'
 
 const props = defineProps({
     contactSection: {
@@ -408,6 +419,7 @@ const form = reactive({
     email: '',
     phone: '',
     note: '',
+    files: [],
 })
 
 const fieldErrors = reactive({
@@ -415,6 +427,7 @@ const fieldErrors = reactive({
     email: '',
     phone: '',
     note: '',
+    images: '',
 })
 
 const isSubmitting = ref(false)
@@ -435,6 +448,7 @@ function resetErrors() {
     fieldErrors.email = ''
     fieldErrors.phone = ''
     fieldErrors.note = ''
+    fieldErrors.images = ''
     submitError.value = ''
 }
 
@@ -477,11 +491,20 @@ function applyServerErrors(errors) {
     const emailErr = firstMsg(errors.email || errors['data.email'])
     const phoneErr = firstMsg(errors.phone || errors['data.phone'])
     const noteErr = firstMsg(errors.note || errors.content || errors['data.note'])
+    const imageKey = Object.keys(errors).find(
+        (k) =>
+            k === 'images' ||
+            k === 'contact.images' ||
+            k.startsWith('contact.images.') ||
+            k.startsWith('images.')
+    )
+    const imageErr = imageKey ? firstMsg(errors[imageKey]) : ''
 
     if (nameErr) fieldErrors.name = nameErr
     if (emailErr) fieldErrors.email = emailErr
     if (phoneErr) fieldErrors.phone = phoneErr
     if (noteErr) fieldErrors.note = noteErr
+    if (imageErr) fieldErrors.images = imageErr
 }
 
 function getEndpoint() {
@@ -526,31 +549,49 @@ async function submitForm() {
     }
 
     const endpoint = getEndpoint()
+    const hasFiles = Array.isArray(form.files) && form.files.length > 0
+    let requestBody = payload
+    if (hasFiles) {
+        const formData = new FormData()
+        formData.append('type', payload.type)
+        formData.append('name', payload.name)
+        formData.append('company', payload.company)
+        formData.append('email', payload.email)
+        formData.append('phone', payload.phone)
+        formData.append('note', payload.note)
+        formData.append('contact[type]', payload.type)
+        formData.append('contact[data]', JSON.stringify(payload.data))
+        form.files.forEach((file) => {
+            formData.append('contact[images][]', file)
+        })
+        requestBody = formData
+    }
+
+    const csrfToken =
+        typeof document !== 'undefined'
+            ? document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+            : ''
     const headers = {
         Accept: 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
+        ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
     }
 
     try {
         let responseData = null
 
         if (typeof window !== 'undefined' && window.axios) {
-            const response = await window.axios.post(endpoint, payload, { headers })
+            const response = await window.axios.post(endpoint, requestBody, { headers })
             responseData = response?.data
         } else {
-            const csrfToken =
-                typeof document !== 'undefined'
-                    ? document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
-                    : ''
             const res = await fetch(endpoint, {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: {
                     ...headers,
-                    'Content-Type': 'application/json',
-                    ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
+                    ...(hasFiles ? {} : { 'Content-Type': 'application/json' }),
                 },
-                body: JSON.stringify(payload),
+                body: hasFiles ? requestBody : JSON.stringify(payload),
             })
             const data = await res.json().catch(() => null)
             if (!res.ok) {
@@ -568,6 +609,7 @@ async function submitForm() {
             form.email = ''
             form.phone = ''
             form.note = ''
+            form.files = []
             resetErrors()
         } else {
             if (responseData?.errors) {

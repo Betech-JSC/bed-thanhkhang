@@ -88,9 +88,9 @@
                                 <div class="overflow-hidden">
                                     <div
                                         class="text-sm font-semibold text-slate-800 truncate"
-                                        :title="getFileName(file.path)"
+                                        :title="getFileName(file)"
                                     >
-                                        {{ getFileName(file.path) }}
+                                        {{ getFileName(file) }}
                                     </div>
                                     <div class="text-xs text-slate-400">
                                         Bản vẽ kỹ thuật / Tài liệu CAD
@@ -282,8 +282,16 @@ export default {
             const list = []
             if (Array.isArray(this.formData.images)) {
                 this.formData.images.forEach((img) => {
-                    if (typeof img === 'string') list.push({ path: img })
-                    else if (img && img.path) list.push(img)
+                    if (typeof img === 'string') {
+                        list.push({ path: img })
+                    } else if (img && img.path) {
+                        list.push({
+                            ...img,
+                            path: img.path,
+                            name: typeof img.name === 'string' && img.name.trim() ? img.name.trim() : undefined,
+                            size: typeof img.size === 'number' ? img.size : undefined,
+                        })
+                    }
                 })
             }
             const data = this.rawContactData
@@ -292,7 +300,16 @@ export default {
                 extraFiles.forEach((f) => {
                     const p = typeof f === 'string' ? f : f?.path
                     if (p && !list.some((x) => x.path === p)) {
-                        list.push({ path: p })
+                        list.push(
+                            typeof f === 'object' && f !== null
+                                ? {
+                                      ...f,
+                                      path: p,
+                                      name: typeof f.name === 'string' && f.name.trim() ? f.name.trim() : undefined,
+                                      size: typeof f.size === 'number' ? f.size : undefined,
+                                  }
+                                : { path: p }
+                        )
                     }
                 })
             } else if (typeof extraFiles === 'string' && extraFiles) {
@@ -310,9 +327,17 @@ export default {
         },
     },
     methods: {
-        getFileName(path) {
-            if (!path) return 'Tệp đính kèm'
-            return path.split('/').pop().split('\\').pop()
+        getFileName(file) {
+            if (!file) return 'Tệp đính kèm'
+            if (typeof file === 'object') {
+                if (typeof file.name === 'string' && file.name.trim() !== '') {
+                    return file.name.trim()
+                }
+                const path = file.path
+                if (!path) return 'Tệp đính kèm'
+                return String(path).split('/').pop().split('\\').pop()
+            }
+            return String(file).split('/').pop().split('\\').pop()
         },
         getFileExt(path) {
             if (!path) return 'FILE'
