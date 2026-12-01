@@ -308,6 +308,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { sortSubcategoriesChildfulFirst } from '@/lib/categoryOrder'
 
 const props = defineProps({
     categories: {
@@ -334,14 +335,18 @@ function getRawChildren(node) {
     return []
 }
 
-function normalizeNode(node) {
+function normalizeNode(node, level = 0) {
     if (!node || typeof node !== 'object') return null
     const id = node.id
     const title = String(node.title || node.name || '').trim()
     if (!id || !title) return null
 
     const rawChildren = getRawChildren(node)
-    const children = rawChildren.map(normalizeNode).filter(Boolean)
+    const normalizedChildren = rawChildren
+        .map((child) => normalizeNode(child, level + 1))
+        .filter(Boolean)
+    const children =
+        level === 0 ? sortSubcategoriesChildfulFirst(normalizedChildren) : normalizedChildren
 
     return {
         id: Number.isNaN(Number(id)) ? String(id) : Number(id),
@@ -353,7 +358,7 @@ function normalizeNode(node) {
 
 const normalizedTree = computed(() => {
     if (!Array.isArray(props.categories)) return []
-    return props.categories.map(normalizeNode).filter(Boolean)
+    return props.categories.map((rawRoot) => normalizeNode(rawRoot, 0)).filter(Boolean)
 })
 
 const selectedSet = computed(

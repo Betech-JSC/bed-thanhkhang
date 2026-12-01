@@ -322,6 +322,7 @@ export default {
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Inertia } from '@inertiajs/inertia'
 import { useTranslate } from '@/composables/useTranslate.js'
+import { sortSubcategoriesChildfulFirst } from '@/lib/categoryOrder'
 import ProductHeroBanner from './Components/ProductHeroBanner.vue'
 import ProductFilter from './Components/ProductFilter.vue'
 import ProductCard from './Components/ProductCard.vue'
@@ -440,9 +441,11 @@ const categoryIndex = computed(() => {
         const resolvedRootId = level === 0 ? resolvedId : rootId
         const slug = String(raw.slug || raw.seo_slug || resolvedId).trim()
         const rawChildren = extractRawChildren(raw)
-        const children = rawChildren
+        const builtChildren = rawChildren
             .map((child) => buildNode(child, level + 1, resolvedId, resolvedRootId))
             .filter(Boolean)
+        const children =
+            level === 0 ? sortSubcategoriesChildfulFirst(builtChildren) : builtChildren
 
         const leafIds =
             children.length > 0 ? children.flatMap((c) => c.leafIds) : [resolvedId]
