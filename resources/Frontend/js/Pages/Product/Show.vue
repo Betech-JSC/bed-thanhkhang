@@ -125,12 +125,9 @@
                                     </div>
                                 </div>
 
-                                <!-- Nhóm dưới: 6 thông số mặc định/riêng của sản phẩm -->
+                                <!-- Nhóm dưới: 4 thông số mặc định/riêng của sản phẩm -->
                                 <div class="border-t border-[#CDD5DF] pt-4 md:pt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-x-[40px] md:gap-y-2 text-[#4B5565]">
                                     <div class="space-y-2">
-                                        <p class="break-words">
-                                            {{ tt('Thương hiệu:') }} <strong class="font-bold">{{ resolvedBrand }}</strong>
-                                        </p>
                                         <p class="break-words">
                                             {{ tt('Xuất xứ:') }} <strong class="font-bold">{{ resolvedOrigin }}</strong>
                                         </p>
@@ -144,9 +141,6 @@
                                         </p>
                                         <p class="break-words">
                                             {{ tt('Trạng thái:') }} <strong class="font-bold">{{ resolvedStockStatus }}</strong>
-                                        </p>
-                                        <p class="break-words">
-                                            {{ tt('Hỗ trợ kỹ thuật:') }} <strong class="font-bold">{{ resolvedTechnicalSupport }}</strong>
                                         </p>
                                     </div>
                                 </div>
@@ -576,15 +570,6 @@ const resolvedStockStatus = computed(
             props.product?.stock_status,
             pdpMetadata.value?.stock_status,
             props.pdpDefaults?.stock_status
-        ) || '—'
-)
-
-const resolvedTechnicalSupport = computed(
-    () =>
-        pickNonEmpty(
-            props.product?.technical_support,
-            pdpMetadata.value?.technical_support,
-            props.pdpDefaults?.technical_support
         ) || '—'
 )
 
