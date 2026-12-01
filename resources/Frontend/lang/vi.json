@@ -938,5 +938,14 @@
     "Vui lòng nhập số điện thoại hợp lệ (8–15 chữ số).": "Vui lòng nhập số điện thoại hợp lệ (8–15 chữ số).",
     "Vui lòng kiểm tra lại thông tin đã nhập.": "Vui lòng kiểm tra lại thông tin đã nhập.",
     "Không thể gửi yêu cầu lúc này. Vui lòng thử lại sau hoặc gọi hotline để được hỗ trợ ngay.": "Không thể gửi yêu cầu lúc này. Vui lòng thử lại sau hoặc gọi hotline để được hỗ trợ ngay.",
-    "Giá gốc nhà máy ( Không trung gian)": "Giá gốc nhà máy ( Không trung gian)"
+    "Giá gốc nhà máy ( Không trung gian)": "Giá gốc nhà máy ( Không trung gian)",
+    "Tệp đính kèm / Bản vẽ": "Tệp đính kèm / Bản vẽ",
+    "không bắt buộc": "không bắt buộc",
+    "Chọn tệp hoặc kéo thả vào đây": "Chọn tệp hoặc kéo thả vào đây",
+    "JPG, PNG, PDF, DOC, XLS, DWG, STEP, ZIP · Tối đa 5 tệp, 10MB/tệp": "JPG, PNG, PDF, DOC, XLS, DWG, STEP, ZIP · Tối đa 5 tệp, 10MB/tệp",
+    "Đã đạt giới hạn tệp đính kèm": "Đã đạt giới hạn tệp đính kèm",
+    "Xóa tệp": "Xóa tệp",
+    "Định dạng tệp không được hỗ trợ. Vui lòng chọn JPG, PNG, PDF, DOC, XLS, DWG, STEP hoặc ZIP.": "Định dạng tệp không được hỗ trợ. Vui lòng chọn JPG, PNG, PDF, DOC, XLS, DWG, STEP hoặc ZIP.",
+    "Tệp vượt quá dung lượng cho phép (tối đa 10MB/tệp).": "Tệp vượt quá dung lượng cho phép (tối đa 10MB/tệp).",
+    "Chỉ có thể đính kèm tối đa 5 tệp.": "Chỉ có thể đính kèm tối đa 5 tệp."
 }

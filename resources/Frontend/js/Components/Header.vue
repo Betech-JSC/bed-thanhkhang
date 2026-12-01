@@ -236,19 +236,11 @@
                                         <div
                                             v-if="activeRootCategory"
                                             class="bg-surface p-4 xl:p-5 min-w-0 overflow-y-auto max-h-[70vh]"
-                                            :class="
-                                                activeLevel2Groups.length >= 2
-                                                    ? 'w-[400px] xl:w-[500px]'
-                                                    : 'w-[280px] xl:w-[320px]'
-                                            "
+                                            :class="megaMenuRightPanelClass"
                                         >
                                             <div
-                                                v-if="activeLevel2Groups.length > 0"
-                                                :class="
-                                                    activeLevel2Groups.length >= 2
-                                                        ? 'grid grid-cols-2 gap-x-3 xl:gap-x-4 items-start'
-                                                        : 'flex flex-col gap-5'
-                                                "
+                                                v-if="activeLevel2Columns.length > 0"
+                                                :class="megaMenuColumnsGridClass"
                                             >
                                                 <div
                                                     v-for="(colGroups, colIdx) in activeLevel2Columns"
@@ -262,7 +254,8 @@
                                                     >
                                                         <Link
                                                             :href="sub.url"
-                                                            class="px-3 xl:px-4 py-0.5 text-[14px] leading-[1.6] font-bold text-primary hover:text-primary-sub-hover transition-colors block rounded-cta focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                                            class="py-0.5 text-[14px] leading-[1.6] font-bold text-primary hover:text-primary-sub-hover transition-colors block rounded-cta focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                                            :class="activeLevel2Columns.length >= 3 ? 'px-2.5 xl:px-3' : 'px-3 xl:px-4'"
                                                             @click="closeDesktopDropdown"
                                                         >
                                                             {{ sub.title }}
@@ -276,7 +269,8 @@
                                                                 v-for="leaf in sub.children"
                                                                 :key="leaf.id || leaf.slug"
                                                                 :href="leaf.url"
-                                                                class="min-h-[42px] xl:min-h-[46px] px-3 xl:px-4 py-2 xl:py-2.5 rounded-cta text-[14px] leading-[1.6] font-medium text-ink-subtle bg-surface hover:bg-surface-100 hover:text-dark active:bg-surface-200 flex items-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                                                class="min-h-[42px] xl:min-h-[46px] py-2 xl:py-2.5 rounded-cta text-[14px] leading-[1.6] font-medium text-ink-subtle bg-surface hover:bg-surface-100 hover:text-dark active:bg-surface-200 flex items-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                                                :class="activeLevel2Columns.length >= 3 ? 'px-2.5 xl:px-3' : 'px-3 xl:px-4'"
                                                                 @click="closeDesktopDropdown"
                                                             >
                                                                 <span class="line-clamp-2">{{ leaf.title }}</span>
@@ -691,6 +685,7 @@
 import { Link } from '@inertiajs/inertia-vue3'
 import SearchModal from '@/Components/SearchModal.vue'
 import { openQuoteModal } from '@/composables/useQuoteModal'
+import { sortSubcategoriesChildfulFirst } from '@/lib/categoryOrder'
 
 export default {
     name: 'Header',
@@ -833,27 +828,29 @@ export default {
             return roots.map((root) => {
                 const rootSlug = root.slug || ''
                 const level2Raw = extractRawChildren(root)
-                const level2 = level2Raw
-                    .filter((sub) => sub && (sub.title || sub.name))
-                    .map((sub) => {
-                        const level3Raw = extractRawChildren(sub)
-                        const level3 = level3Raw
-                            .filter((leaf) => leaf && (leaf.title || leaf.name))
-                            .map((leaf) => ({
-                                id: leaf.id,
-                                title: leaf.title || leaf.name,
-                                slug: leaf.slug,
-                                url: buildCategoryUrl(leaf, rootSlug),
-                            }))
+                const level2 = sortSubcategoriesChildfulFirst(
+                    level2Raw
+                        .filter((sub) => sub && (sub.title || sub.name))
+                        .map((sub) => {
+                            const level3Raw = extractRawChildren(sub)
+                            const level3 = level3Raw
+                                .filter((leaf) => leaf && (leaf.title || leaf.name))
+                                .map((leaf) => ({
+                                    id: leaf.id,
+                                    title: leaf.title || leaf.name,
+                                    slug: leaf.slug,
+                                    url: buildCategoryUrl(leaf, rootSlug),
+                                }))
 
-                        return {
-                            id: sub.id,
-                            title: sub.title || sub.name,
-                            slug: sub.slug,
-                            url: buildCategoryUrl(sub, rootSlug),
-                            children: level3,
-                        }
-                    })
+                            return {
+                                id: sub.id,
+                                title: sub.title || sub.name,
+                                slug: sub.slug,
+                                url: buildCategoryUrl(sub, rootSlug),
+                                children: level3,
+                            }
+                        })
+                )
 
                 return {
                     id: root.id,
@@ -877,29 +874,61 @@ export default {
             if (groups.length === 1) return [groups]
 
             const getWeight = (sub) => 1 + (Array.isArray(sub?.children) ? sub.children.length : 0)
-            const hasChildless = groups.some((g) => !(Array.isArray(g?.children) && g.children.length > 0))
-            const hasChildful = groups.some((g) => Array.isArray(g?.children) && g.children.length > 0)
-            const isMixed = hasChildless && hasChildful
-            const orderedGroups = isMixed ? [...groups].sort((a, b) => getWeight(b) - getWeight(a)) : groups
 
-            const col1 = []
-            const col2 = []
-            let h1 = 0
-            let h2 = 0
+            // Place categories with nested sub-items first (e.g. Xích thang cuốn in Column 1),
+            // preserving CMS relative order within childful groups and within leaf groups.
+            const orderedGroups = sortSubcategoriesChildfulFirst(groups)
+
+            // Up to 3 groups: give each group its own dedicated column (e.g. Col 1: Xích thang cuốn,
+            // Col 2: Tay vịn thang cuốn, Col 3: Bánh xe thang cuốn) so leaf categories are not stacked.
+            if (orderedGroups.length <= 3) {
+                return orderedGroups.map((sub) => [sub])
+            }
+
+            // 4+ groups: balance across 3 columns while keeping the first childful group in Column 1.
+            const cols = [[], [], []]
+            const heights = [0, 0, 0]
 
             orderedGroups.forEach((sub) => {
                 const weight = getWeight(sub)
-                if (h1 <= h2) {
-                    col1.push(sub)
-                    h1 += weight
-                } else {
-                    col2.push(sub)
-                    h2 += weight
+                let targetIdx = 0
+                for (let i = 1; i < heights.length; i += 1) {
+                    if (heights[i] < heights[targetIdx]) {
+                        targetIdx = i
+                    }
                 }
+                cols[targetIdx].push(sub)
+                heights[targetIdx] += weight
             })
 
-            const columns = isMixed && h1 > h2 ? [col2, col1] : [col1, col2]
-            return columns.filter((col) => col.length > 0)
+            return cols.filter((col) => col.length > 0)
+        },
+        megaMenuRightPanelClass() {
+            const count = this.activeLevel2Columns.length
+            if (count >= 3) {
+                return 'w-[450px] xl:w-[600px]'
+            }
+            if (count === 2) {
+                return 'w-[400px] xl:w-[500px]'
+            }
+            return 'w-[280px] xl:w-[320px]'
+        },
+        megaMenuColumnsGridClass() {
+            const cols = this.activeLevel2Columns
+            if (cols.length >= 3) {
+                const firstHasChildren = cols[0]?.some((sub) => Array.isArray(sub?.children) && sub.children.length > 0)
+                const othersAreLeaves = cols
+                    .slice(1)
+                    .every((col) => col.every((sub) => !(Array.isArray(sub?.children) && sub.children.length > 0)))
+                if (firstHasChildren && othersAreLeaves) {
+                    return 'grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)] gap-x-2 xl:gap-x-3 items-start'
+                }
+                return 'grid grid-cols-3 gap-x-2 xl:gap-x-3 items-start'
+            }
+            if (cols.length === 2) {
+                return 'grid grid-cols-2 gap-x-3 xl:gap-x-4 items-start'
+            }
+            return 'flex flex-col gap-5'
         },
         menus() {
             const cmsMenus = this.siteConfig?.menus

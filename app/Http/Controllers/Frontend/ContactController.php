@@ -181,7 +181,7 @@ class ContactController extends Controller
                 ?? $contact['form_source']
                 ?? $request->input('form_source')
                 ?? null;
-            $isAdviseOnlyPhone = ($contact['type'] === 'ADVISE_FORM');
+            $isAdviseOnlyPhone = (($contact['type'] ?? null) === 'ADVISE_FORM');
             $trimmedName = is_scalar($name) ? trim((string) $name) : '';
             $trimmedEmail = is_scalar($email) ? trim((string) $email) : '';
             $validationErrors = [];
@@ -207,61 +207,181 @@ class ContactController extends Controller
                     : 'Địa chỉ email không hợp lệ.';
             }
 
-            $uploadedImages = $request->file('contact.images')
+            $uploadedFiles = $request->file('contact.images')
                 ?? $request->file('images')
+                ?? $request->file('contact.files')
+                ?? $request->file('files')
                 ?? ($contact['images'] ?? null);
 
-            $validatedImages = [];
-            if (!empty($uploadedImages)) {
-                $rawImages = is_array($uploadedImages) ? $uploadedImages : [$uploadedImages];
-                $allowedMimeToExt = [
-                    'image/jpeg' => ['jpg', 'jpeg'],
-                    'image/png' => ['png'],
-                    'image/webp' => ['webp'],
-                    'image/gif' => ['gif'],
-                ];
-                $allowedImageTypes = [
-                    IMAGETYPE_JPEG,
-                    IMAGETYPE_PNG,
-                    IMAGETYPE_WEBP,
-                    IMAGETYPE_GIF,
-                ];
+            $validatedFiles = [];
+            if (!empty($uploadedFiles)) {
+                $rawFiles = is_array($uploadedFiles) ? array_values($uploadedFiles) : [$uploadedFiles];
+                $maxFiles = 5;
                 $maxBytes = 10 * 1024 * 1024; // 10 MB
 
-                foreach ($rawImages as $uploadedFile) {
-                    if (!$uploadedFile instanceof UploadedFile || !$uploadedFile->isValid()) {
-                        $validationErrors['images'] = $isEn
-                            ? 'Only valid image files (JPG, PNG, WEBP, GIF) up to 10MB are allowed.'
-                            : 'Chỉ chấp nhận tệp hình ảnh hợp lệ (JPG, PNG, WEBP, GIF) tối đa 10MB.';
-                        break;
-                    }
-
-                    $size = $uploadedFile->getSize();
-                    $ext = strtolower((string) $uploadedFile->getClientOriginalExtension());
-                    $mimeType = strtolower((string) $uploadedFile->getMimeType());
-                    $realPath = $uploadedFile->getRealPath();
-                    $imageInfo = ($realPath !== false && is_file($realPath)) ? @getimagesize($realPath) : false;
-
-                    $isValidImage = is_int($size)
-                        && $size > 0
-                        && $size <= $maxBytes
-                        && isset($allowedMimeToExt[$mimeType])
-                        && in_array($ext, $allowedMimeToExt[$mimeType], true)
-                        && is_array($imageInfo)
-                        && isset($imageInfo[2])
-                        && in_array($imageInfo[2], $allowedImageTypes, true);
-
-                    if (!$isValidImage) {
-                        $validationErrors['images'] = $isEn
-                            ? 'Only valid image files (JPG, PNG, WEBP, GIF) up to 10MB are allowed.'
-                            : 'Chỉ chấp nhận tệp hình ảnh hợp lệ (JPG, PNG, WEBP, GIF) tối đa 10MB.';
-                        break;
-                    }
-
-                    $validatedImages[] = [
-                        'file' => $uploadedFile,
-                        'ext' => $ext === 'jpeg' ? 'jpg' : $ext,
+                if (count($rawFiles) > $maxFiles) {
+                    $validationErrors['images'] = $isEn
+                        ? 'You can upload a maximum of 5 files.'
+                        : 'Bạn chỉ có thể tải lên tối đa 5 tệp.';
+                } else {
+                    $allowedImageMimeToExt = [
+                        'image/jpeg' => ['jpg', 'jpeg'],
+                        'image/png' => ['png'],
+                        'image/webp' => ['webp'],
+                        'image/gif' => ['gif'],
                     ];
+                    $allowedImageTypes = [
+                        IMAGETYPE_JPEG,
+                        IMAGETYPE_PNG,
+                        IMAGETYPE_WEBP,
+                        IMAGETYPE_GIF,
+                    ];
+                    $allowedDocumentExtToMimes = [
+                        'pdf' => [
+                            'application/pdf',
+                            'application/x-pdf',
+                        ],
+                        'doc' => [
+                            'application/msword',
+                            'application/vnd.ms-office',
+                            'application/octet-stream',
+                            'application/cdfv2',
+                            'application/x-ole-storage',
+                        ],
+                        'docx' => [
+                            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                            'application/zip',
+                            'application/x-zip-compressed',
+                            'application/octet-stream',
+                        ],
+                        'xls' => [
+                            'application/vnd.ms-excel',
+                            'application/msexcel',
+                            'application/vnd.ms-office',
+                            'application/octet-stream',
+                            'application/cdfv2',
+                            'application/x-ole-storage',
+                        ],
+                        'xlsx' => [
+                            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                            'application/zip',
+                            'application/x-zip-compressed',
+                            'application/octet-stream',
+                        ],
+                        'dwg' => [
+                            'image/vnd.dwg',
+                            'application/acad',
+                            'application/x-acad',
+                            'application/autocad_dwg',
+                            'application/x-autocad',
+                            'application/dwg',
+                            'application/x-dwg',
+                            'application/octet-stream',
+                            'text/plain',
+                        ],
+                        'dxf' => [
+                            'image/vnd.dxf',
+                            'application/dxf',
+                            'application/x-dxf',
+                            'application/acad',
+                            'application/x-autocad',
+                            'application/octet-stream',
+                            'text/plain',
+                        ],
+                        'step' => [
+                            'application/step',
+                            'application/x-step',
+                            'model/step',
+                            'application/octet-stream',
+                            'text/plain',
+                        ],
+                        'stp' => [
+                            'application/step',
+                            'application/x-step',
+                            'model/step',
+                            'application/octet-stream',
+                            'text/plain',
+                        ],
+                        'zip' => [
+                            'application/zip',
+                            'application/x-zip-compressed',
+                            'multipart/x-zip',
+                            'application/octet-stream',
+                        ],
+                    ];
+                    $forbiddenMimes = [
+                        'text/x-php',
+                        'application/x-php',
+                        'application/x-httpd-php',
+                        'application/x-executable',
+                        'application/x-dosexec',
+                        'application/x-msdownload',
+                        'application/x-sh',
+                        'text/x-shellscript',
+                        'text/html',
+                        'application/javascript',
+                        'text/javascript',
+                    ];
+
+                    foreach ($rawFiles as $uploadedFile) {
+                        if (!$uploadedFile instanceof UploadedFile || !$uploadedFile->isValid()) {
+                            $validationErrors['images'] = $isEn
+                                ? 'Only valid files (JPG, PNG, WEBP, GIF, PDF, DOC, DOCX, XLS, XLSX, DWG, DXF, STEP, STP, ZIP) up to 10MB are allowed.'
+                                : 'Chỉ chấp nhận tệp hợp lệ (JPG, PNG, WEBP, GIF, PDF, DOC, DOCX, XLS, XLSX, DWG, DXF, STEP, STP, ZIP) tối đa 10MB.';
+                            break;
+                        }
+
+                        $size = $uploadedFile->getSize();
+                        if (!is_int($size) || $size <= 0 || $size > $maxBytes) {
+                            $validationErrors['images'] = $isEn
+                                ? 'Each file must not exceed 10MB.'
+                                : 'Mỗi tệp đính kèm không được vượt quá 10MB.';
+                            break;
+                        }
+
+                        $ext = strtolower((string) $uploadedFile->getClientOriginalExtension());
+                        $mimeType = strtolower((string) $uploadedFile->getMimeType());
+                        $isValidFile = false;
+
+                        if (!in_array($mimeType, $forbiddenMimes, true)) {
+                            if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) {
+                                $realPath = $uploadedFile->getRealPath();
+                                $imageInfo = ($realPath !== false && is_file($realPath)) ? @getimagesize($realPath) : false;
+
+                                $isValidFile = isset($allowedImageMimeToExt[$mimeType])
+                                    && in_array($ext, $allowedImageMimeToExt[$mimeType], true)
+                                    && is_array($imageInfo)
+                                    && isset($imageInfo[2])
+                                    && in_array($imageInfo[2], $allowedImageTypes, true);
+                            } elseif (isset($allowedDocumentExtToMimes[$ext])) {
+                                $isValidFile = in_array($mimeType, $allowedDocumentExtToMimes[$ext], true);
+                            }
+                        }
+
+                        if (!$isValidFile) {
+                            $validationErrors['images'] = $isEn
+                                ? 'Only valid files (JPG, PNG, WEBP, GIF, PDF, DOC, DOCX, XLS, XLSX, DWG, DXF, STEP, STP, ZIP) up to 10MB are allowed.'
+                                : 'Chỉ chấp nhận tệp hợp lệ (JPG, PNG, WEBP, GIF, PDF, DOC, DOCX, XLS, XLSX, DWG, DXF, STEP, STP, ZIP) tối đa 10MB.';
+                            break;
+                        }
+
+                        $normalizedExt = $ext === 'jpeg' ? 'jpg' : $ext;
+                        $rawOriginalName = str_replace('\\', '/', (string) $uploadedFile->getClientOriginalName());
+                        $sanitizedName = preg_replace('/[\x00-\x1F\x7F\/\\\\]+/', '', basename($rawOriginalName));
+                        $sanitizedName = trim((string) $sanitizedName);
+                        if ($sanitizedName === '') {
+                            $sanitizedName = 'attachment.' . $normalizedExt;
+                        } elseif (mb_strlen($sanitizedName) > 180) {
+                            $sanitizedName = mb_substr($sanitizedName, 0, 180);
+                        }
+
+                        $validatedFiles[] = [
+                            'file' => $uploadedFile,
+                            'ext' => $normalizedExt,
+                            'original_name' => $sanitizedName,
+                            'size' => $size,
+                        ];
+                    }
                 }
             }
 
@@ -279,15 +399,17 @@ class ContactController extends Controller
             }
 
             $storedImages = null;
-            if (!empty($validatedImages)) {
+            if (!empty($validatedFiles)) {
                 $images = [];
                 $disk = Storage::disk('uploads');
-                foreach ($validatedImages as $item) {
+                foreach ($validatedFiles as $item) {
                     $safeName = Str::uuid()->toString() . '.' . $item['ext'];
                     $storedPath = $disk->putFileAs('Contact', $item['file'], $safeName);
                     if ($storedPath) {
                         $images[] = [
                             'path' => str_replace('/static/', '', static_url($storedPath, [], false)),
+                            'name' => $item['original_name'],
+                            'size' => $item['size'],
                         ];
                     }
                 }
