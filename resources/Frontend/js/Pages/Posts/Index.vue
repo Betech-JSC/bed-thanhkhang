@@ -282,10 +282,42 @@
                     :aria-label="tt('Phân trang')"
                     class="flex items-center justify-center flex-wrap gap-2 pt-3"
                 >
+                    <!-- Previous Page Button -->
+                    <button
+                        type="button"
+                        :disabled="currentPage <= 1"
+                        :aria-label="tt('Trang trước')"
+                        class="min-w-[44px] min-h-[44px] md:w-[40px] md:h-[40px] md:min-w-0 md:min-h-0 rounded-[4px] border border-[#E3E8EF] bg-white inline-flex items-center justify-center transition-colors select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]"
+                        :class="
+                            currentPage <= 1
+                                ? 'opacity-50 cursor-not-allowed text-[#9AA4B2]'
+                                : 'text-[#364152] hover:border-[#005EA4] hover:text-[#005EA4] cursor-pointer'
+                        "
+                        @click="changePage(currentPage - 1)"
+                    >
+                        <svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 36 36"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                            class="w-[18px] h-[18px]"
+                            aria-hidden="true"
+                        >
+                            <path
+                                d="M22.5 27L13.5 18L22.5 9"
+                                stroke="currentColor"
+                                stroke-width="4"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            />
+                        </svg>
+                    </button>
+
                     <template v-for="(item, idx) in paginationItems" :key="'pg-' + idx + '-' + item">
                         <span
                             v-if="item === '...'"
-                            class="w-10 h-10 rounded-[4px] border border-gray-modern-200 bg-white flex items-center justify-center text-[16px] font-medium text-dark-slate select-none"
+                            class="min-w-[44px] min-h-[44px] md:w-[40px] md:h-[40px] md:min-w-0 md:min-h-0 rounded-[4px] border border-[#E3E8EF] bg-white inline-flex items-center justify-center text-[16px] leading-[26px] font-medium text-[#364152] select-none cursor-default"
                             aria-hidden="true"
                         >
                             &hellip;
@@ -294,17 +326,50 @@
                             v-else
                             type="button"
                             :aria-current="currentPage === item ? 'page' : undefined"
-                            class="w-10 h-10 rounded-[4px] border text-[16px] font-medium flex items-center justify-center transition-colors cursor-pointer"
+                            :aria-label="`${tt('Trang')} ${item}`"
+                            class="min-w-[44px] min-h-[44px] md:w-[40px] md:h-[40px] md:min-w-0 md:min-h-0 rounded-[4px] border text-[16px] leading-[26px] font-medium inline-flex items-center justify-center transition-colors select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]"
                             :class="
                                 currentPage === item
-                                    ? 'bg-primary border-primary text-surface'
-                                    : 'bg-white border-gray-modern-200 text-dark-slate hover:border-primary hover:text-primary'
+                                    ? 'bg-[#005EA4] border-[#005EA4] text-[#FAFAFA] cursor-default'
+                                    : 'bg-white border-[#E3E8EF] text-[#364152] hover:border-[#005EA4] hover:text-[#005EA4] cursor-pointer'
                             "
                             @click="changePage(item)"
                         >
                             {{ item }}
                         </button>
                     </template>
+
+                    <!-- Next Page Button -->
+                    <button
+                        type="button"
+                        :disabled="currentPage >= totalPages"
+                        :aria-label="tt('Trang tiếp theo')"
+                        class="min-w-[44px] min-h-[44px] md:w-[40px] md:h-[40px] md:min-w-0 md:min-h-0 rounded-[4px] border border-[#E3E8EF] bg-white inline-flex items-center justify-center transition-colors select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]"
+                        :class="
+                            currentPage >= totalPages
+                                ? 'opacity-50 cursor-not-allowed text-[#9AA4B2]'
+                                : 'text-[#364152] hover:border-[#005EA4] hover:text-[#005EA4] cursor-pointer'
+                        "
+                        @click="changePage(currentPage + 1)"
+                    >
+                        <svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 36 36"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                            class="w-[18px] h-[18px]"
+                            aria-hidden="true"
+                        >
+                            <path
+                                d="M13.5 27L22.5 18L13.5 9"
+                                stroke="currentColor"
+                                stroke-width="4"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            />
+                        </svg>
+                    </button>
                 </nav>
             </div>
         </section>
@@ -347,14 +412,14 @@
                     >
                         <Link
                             :href="contactHref"
-                            class="bg-surface hover:bg-white text-primary text-[16px] lg:text-[18px] font-medium h-[49px] px-6 py-2.5 rounded-[4px] inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+                            class="bg-[#FAFAFA] hover:bg-[#005EA4] text-[#005EA4] hover:text-[#FAFAFA] text-[16px] lg:text-[18px] font-medium h-[49px] px-6 py-2.5 rounded-[4px] inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
                         >
                             {{ tt('Yêu cầu báo giá') }}
                         </Link>
                         <a
                             v-if="contactPhone"
                             :href="'tel:' + cleanPhone"
-                            class="bg-transparent hover:bg-surface/10 border border-surface text-surface text-[16px] lg:text-[18px] font-medium h-[49px] px-6 py-2.5 rounded-[4px] inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+                            class="bg-transparent border border-[#FAFAFA] text-[#FAFAFA] hover:bg-[#C9E0FF] hover:text-[#005EA4] hover:border-[#C9E0FF] text-[16px] lg:text-[18px] font-medium h-[49px] px-6 py-2.5 rounded-[4px] inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
                         >
                             {{ tt('Gọi Hotline') }}
                         </a>
