@@ -41,9 +41,9 @@
 
         <!-- Main 2-Column Layout Container aligned 100% flush with .app-container-narrow (1152px inner, 954px Desktop — Figma 1264:48123) -->
         <div class="relative z-10 w-full lg:max-w-[1216px] lg:mx-auto lg:px-8 lg:min-h-[954px] flex flex-col lg:flex-row lg:items-stretch lg:justify-between lg:gap-10">
-            <!-- Left Column: Vertically Centered Intro Copy (Mobile carries full-bleed sprocket banner; Desktop overlays left visual panel) -->
+            <!-- Left Column: Top-Aligned Sticky Intro Copy (Mobile carries full-bleed sprocket banner; Desktop overlays left visual panel) -->
             <div
-                class="relative w-full lg:w-[420px] xl:w-[488px] lg:shrink-0 bg-[#00284B] lg:bg-transparent min-h-[500px] aspect-[390/500] sm:aspect-auto sm:min-h-[420px] lg:aspect-auto lg:min-h-0 flex flex-col justify-start pt-8 pb-8 px-4 md:px-8 lg:justify-center lg:px-0 lg:py-[80px]"
+                class="relative w-full lg:w-[420px] xl:w-[488px] lg:shrink-0 bg-[#00284B] lg:bg-transparent min-h-[500px] aspect-[390/500] sm:aspect-auto sm:min-h-[420px] lg:aspect-auto lg:min-h-0 flex flex-col justify-start pt-8 pb-8 px-4 md:px-8 lg:justify-start lg:px-0 lg:pt-[80px] lg:pb-[90px]"
             >
                 <!-- Mobile/Tablet Background Image & Scrim Layer -->
                 <div class="lg:hidden absolute inset-0 overflow-hidden pointer-events-none select-none">
@@ -68,8 +68,8 @@
                     />
                 </div>
 
-                <!-- Vertically Centered Sticky Intro Block (centered in left column at rest & sticky centered on scroll) -->
-                <div class="relative z-10 w-full max-w-[488px] lg:sticky lg:top-[300px] flex flex-col gap-2 lg:gap-0">
+                <!-- Top-Aligned Sticky Intro Block (starts even with Step 1 card & sticks cleanly on scroll) -->
+                <div class="relative z-10 w-full max-w-[488px] lg:sticky lg:top-[112px] flex flex-col gap-2 lg:gap-0">
                     <h2
                         v-if="process?.heading"
                         class="font-bold text-[20px] sm:text-[24px] lg:text-[28px] leading-[1.4] lg:leading-[1.6] lg:min-h-[100px] text-[#FAFAFA] uppercase break-words"

@@ -3,43 +3,43 @@
         id="contact-section"
         class="relative w-full bg-[#00284B] overflow-hidden py-10 md:py-16 lg:pt-[125px] lg:pb-[124px]"
     >
-        <!-- Decorative Chain Accent 1: Bottom-Left (Figma 1171:41664) -->
+        <!-- Decorative Chain Accent 1: Bottom-Left (Figma 1171:41664 — mirrored horizontally, single large arch peeking 0%..24% bottom-left) -->
         <div
-            class="hidden md:block pointer-events-none select-none absolute -left-[120px] -bottom-[155px] w-[560px] -rotate-[6deg] z-0 opacity-95"
+            class="hidden md:block pointer-events-none select-none absolute md:-left-[200px] md:-bottom-[150px] md:w-[680px] lg:-left-[260px] lg:-bottom-[200px] lg:w-[900px] rotate-[12deg] z-0 opacity-95"
             aria-hidden="true"
         >
             <img
-                src="/assets/images/homepage/contact-chain-deco.png"
+                src="/assets/images/homepage/contact-chain-deco.webp"
                 alt=""
-                class="w-full h-auto block"
+                class="w-full h-auto block -scale-x-100"
                 loading="lazy"
                 decoding="async"
             />
         </div>
 
-        <!-- Decorative Chain Accent 2: Top-Right (sweeping diagonally behind form card) -->
+        <!-- Decorative Chain Accent 2: Top-Right (mirrored vertically, draping diagonally behind form card) -->
         <div
-            class="hidden lg:block pointer-events-none select-none absolute -right-[120px] -top-[55px] w-[760px] rotate-[24deg] z-0 opacity-95"
+            class="hidden lg:block pointer-events-none select-none absolute -right-[55px] -top-[34px] w-[880px] rotate-[15deg] z-0 opacity-95"
             aria-hidden="true"
         >
             <img
-                src="/assets/images/homepage/contact-chain-deco.png"
+                src="/assets/images/homepage/contact-chain-deco.webp"
                 alt=""
-                class="w-full h-auto block"
+                class="w-full h-auto block origin-left scale-x-[1.035] -scale-y-100 [clip-path:polygon(0%_0%,85%_0%,85%_35%,100%_35%,100%_100%,0%_100%)]"
                 loading="lazy"
                 decoding="async"
             />
         </div>
 
-        <!-- Decorative Chain Accent 3: Bottom-Right -->
+        <!-- Decorative Chain Accent 3: Bottom-Right (flipped 180deg, sweeping upward-right and slightly overlapping the bottom-right corner of the form card) -->
         <div
-            class="hidden lg:block pointer-events-none select-none absolute -right-[130px] -bottom-[85px] w-[620px] -rotate-[18deg] z-0 opacity-95"
+            class="hidden lg:block pointer-events-none select-none absolute -right-[365px] -bottom-[90px] w-[800px] -rotate-[10deg] z-20 opacity-95"
             aria-hidden="true"
         >
             <img
-                src="/assets/images/homepage/contact-chain-deco.png"
+                src="/assets/images/homepage/contact-chain-deco.webp"
                 alt=""
-                class="w-full h-auto block"
+                class="w-full h-auto block -scale-x-[1.00] -scale-y-100"
                 loading="lazy"
                 decoding="async"
             />
