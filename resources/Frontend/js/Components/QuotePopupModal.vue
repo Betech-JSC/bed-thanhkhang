@@ -279,6 +279,16 @@
                                         class="w-full min-h-[112px] lg:min-h-[124px] resize-none text-base bg-surface-white border border-field-border rounded-btn shadow-xs px-3 py-2 text-body-md text-ink-dark placeholder:text-field-placeholder focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
                                     ></textarea>
                                 </div>
+
+                                <!-- Row 4: Attachments / Drawings -->
+                                <QuoteAttachmentInput
+                                    id="quote-popup-attachments"
+                                    v-model="form.files"
+                                    :error="errors.images"
+                                    :disabled="isLoading"
+                                    variant="modal"
+                                    @clear-error="clearError('images')"
+                                />
                             </div>
 
                             <!-- Server Error Alert -->
@@ -351,6 +361,7 @@ import { computed, getCurrentInstance, nextTick, onBeforeUnmount, reactive, ref,
 import { usePage } from '@inertiajs/inertia-vue3'
 import { useQuoteModal } from '@/composables/useQuoteModal'
 import { validatePhoneNumber } from '@/lib/validator'
+import QuoteAttachmentInput from '@/Components/QuoteAttachmentInput.vue'
 
 const props = defineProps({
     quoteContent: {
@@ -503,12 +514,14 @@ const form = reactive({
     email: '',
     phone: '',
     note: '',
+    files: [],
 })
 
 const errors = reactive({
     name: '',
     email: '',
     phone: '',
+    images: '',
 })
 
 const isLoading = ref(false)
@@ -530,9 +543,11 @@ const resetForm = () => {
     form.email = ''
     form.phone = ''
     form.note = ''
+    form.files = []
     errors.name = ''
     errors.email = ''
     errors.phone = ''
+    errors.images = ''
     serverError.value = ''
     isSubmitted.value = false
     isLoading.value = false
@@ -542,6 +557,7 @@ const validateForm = () => {
     errors.name = ''
     errors.email = ''
     errors.phone = ''
+    errors.images = ''
     serverError.value = ''
 
     let isValid = true
@@ -603,18 +619,37 @@ const handleSubmit = async () => {
 
     try {
         const endpoint = resolveContactUrl()
+        const hasFiles = Array.isArray(form.files) && form.files.length > 0
+        let requestBody = payload
+        if (hasFiles) {
+            const formData = new FormData()
+            formData.append('type', payload.type)
+            formData.append('name', payload.name)
+            formData.append('email', payload.email)
+            formData.append('phone', payload.phone)
+            formData.append('note', payload.note)
+            formData.append('contact[type]', payload.type)
+            formData.append('contact[data]', JSON.stringify(payload.data))
+            form.files.forEach((file) => {
+                formData.append('contact[images][]', file)
+            })
+            requestBody = formData
+        }
+
+        const csrfToken =
+            typeof document !== 'undefined'
+                ? document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+                : ''
+
         if (typeof window !== 'undefined' && window.axios) {
-            await window.axios.post(endpoint, payload, {
+            await window.axios.post(endpoint, requestBody, {
                 headers: {
                     Accept: 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
+                    ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
                 },
             })
         } else {
-            const csrfToken =
-                typeof document !== 'undefined'
-                    ? document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
-                    : ''
             const xsrfMatch =
                 typeof document !== 'undefined'
                     ? document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/)
@@ -624,15 +659,18 @@ const handleSubmit = async () => {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: {
-                    'Content-Type': 'application/json',
+                    ...(hasFiles ? {} : { 'Content-Type': 'application/json' }),
                     Accept: 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
                     ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : xsrfToken ? { 'X-XSRF-TOKEN': xsrfToken } : {}),
                 },
-                body: JSON.stringify(payload),
+                body: hasFiles ? requestBody : JSON.stringify(payload),
             })
             if (!response.ok) {
-                throw new Error('Request failed')
+                const errJson = await response.json().catch(() => null)
+                const err = new Error(errJson?.message || 'Request failed')
+                err.response = { status: response.status, data: errJson }
+                throw err
             }
         }
         isSubmitted.value = true
@@ -642,6 +680,17 @@ const handleSubmit = async () => {
             if (responseData.errors.name?.[0]) errors.name = responseData.errors.name[0]
             if (responseData.errors.email?.[0]) errors.email = responseData.errors.email[0]
             if (responseData.errors.phone?.[0]) errors.phone = responseData.errors.phone[0]
+            const imageErrorKey = Object.keys(responseData.errors).find(
+                (k) =>
+                    k === 'images' ||
+                    k === 'contact.images' ||
+                    k.startsWith('contact.images.') ||
+                    k.startsWith('images.')
+            )
+            if (imageErrorKey) {
+                const val = responseData.errors[imageErrorKey]
+                errors.images = Array.isArray(val) ? val[0] : String(val || '')
+            }
             serverError.value =
                 responseData.message || translate('Vui lòng kiểm tra lại thông tin đã nhập.')
         } else {

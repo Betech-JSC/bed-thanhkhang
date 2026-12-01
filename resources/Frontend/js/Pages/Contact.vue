@@ -160,6 +160,14 @@
                                 :class="[fieldClass('content'), 'h-[150px] resize-none px-[14px] py-[10px]']"
                             ></textarea>
                         </div>
+                        <QuoteAttachmentInput
+                            id="contact-page-attachments"
+                            v-model="form.files"
+                            :error="attachmentError"
+                            :disabled="form.processing"
+                            variant="page"
+                            @clear-error="clearAttachmentError"
+                        />
                         <p v-if="form.errors.error" class="text-body-sm text-field-required" role="alert">{{ form.errors.error }}</p>
                     </div>
 
@@ -183,9 +191,9 @@
         <!-- ======================================================== -->
         <section v-if="offices.length" class="bg-white py-10 lg:py-20">
             <div class="app-container-narrow flex flex-col gap-6 lg:gap-8">
-                <div class="flex items-center gap-2">
-                    <span class="block w-2 h-2 rounded-[1px] bg-primary shrink-0" aria-hidden="true" />
-                    <h2 class="!text-body-sm !leading-[1.6] font-bold text-primary">{{ tt('Địa chỉ trụ sở & văn phòng giao dịch') }}</h2>
+                <div class="flex items-center gap-[10px]">
+                    <span class="block w-3 h-3 rounded-[2px] bg-primary shrink-0" aria-hidden="true" />
+                    <h2 class="!text-body-lg !leading-[1.6] font-bold text-primary">{{ tt('Địa chỉ trụ sở & văn phòng giao dịch') }}</h2>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_440px] gap-5 lg:gap-8 items-start">
@@ -380,6 +388,7 @@ import { Head, Link, useForm } from '@inertiajs/inertia-vue3'
 import { useTranslate } from '@/composables/useTranslate.js'
 import { validatePhoneNumber } from '@/lib/validator'
 import BaseModal from '@/Components/Base/BaseModal.vue'
+import QuoteAttachmentInput from '@/Components/QuoteAttachmentInput.vue'
 
 const props = defineProps({
     agencies: { type: Array, default: () => [] },
@@ -598,6 +607,7 @@ const form = useForm({
     email: '',
     phone: '',
     content: buildInitialInquiryContent(),
+    files: [],
 })
 const clientErrors = reactive({ name: '', email: '', phone: '' })
 const showSuccessModal = ref(false)
@@ -642,6 +652,27 @@ const formFields = computed(() => [
 ])
 
 const fieldError = (field) => clientErrors[field] || form.errors[field] || ''
+const attachmentError = computed(() => {
+    if (form.errors.images) return form.errors.images
+    if (form.errors['contact.images']) return form.errors['contact.images']
+    const indexedKey = Object.keys(form.errors || {}).find(
+        (k) => k.startsWith('contact.images.') || k.startsWith('images.')
+    )
+    return indexedKey ? form.errors[indexedKey] : ''
+})
+const clearAttachmentError = () => {
+    if (typeof form.clearErrors !== 'function') return
+    const keysToClear = Object.keys(form.errors || {}).filter(
+        (k) =>
+            k === 'images' ||
+            k === 'contact.images' ||
+            k.startsWith('contact.images.') ||
+            k.startsWith('images.')
+    )
+    if (keysToClear.length > 0) {
+        form.clearErrors(...keysToClear)
+    }
+}
 const clearFieldError = (field) => {
     if (clientErrors[field]) {
         clientErrors[field] = ''
@@ -686,9 +717,11 @@ const validate = () => {
 const submitContact = () => {
     if (!validate()) return
 
-    form.transform((data) => ({
-        ...data,
-        contact: {
+    const hasFiles = Array.isArray(form.files) && form.files.length > 0
+
+    form.transform((data) => {
+        const { files, ...rest } = data
+        const contactPayload = {
             type: 'CONTACT_FORM',
             data: {
                 'Họ và tên': data.name,
@@ -697,16 +730,25 @@ const submitContact = () => {
                 Email: data.email,
                 'Lời nhắn': data.content,
             },
-        },
-    }))
+        }
+        if (Array.isArray(files) && files.length > 0) {
+            contactPayload.images = files
+        }
+        return {
+            ...rest,
+            contact: contactPayload,
+        }
+    })
 
     const submitUrl = safeRoute('contact.store', undefined, '/contacts')
 
     form.post(submitUrl, {
         preserveScroll: true,
+        forceFormData: hasFiles,
         onSuccess: () => {
             showSuccessModal.value = true
             form.reset()
+            form.files = []
         },
     })
 }
