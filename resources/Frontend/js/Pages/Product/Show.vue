@@ -40,7 +40,7 @@
 
         <template v-else>
             <!-- SECTION 1: TỔNG QUAN SẢN PHẨM (Figma Node 1264:49294) -->
-            <section class="bg-[#FAFAFA] pt-6 pb-8 md:pt-10 md:pb-12">
+            <section class="bg-[#FAFAFA] pt-6 pb-4 md:pt-10 md:pb-6">
                 <div class="app-container-narrow flex flex-col gap-6">
                     <!-- Breadcrumb -->
                     <nav

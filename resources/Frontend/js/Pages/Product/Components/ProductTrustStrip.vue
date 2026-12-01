@@ -1,5 +1,5 @@
 <template>
-    <section class="bg-[#FAFAFA] py-6 md:py-8">
+    <section class="bg-[#FAFAFA] pb-6 md:pb-8">
         <div class="app-container-narrow">
             <div
                 class="bg-[#EEF2F6] rounded-[4px] p-4 lg:px-5 lg:py-0 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center lg:justify-between gap-3 md:gap-4"
