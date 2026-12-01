@@ -63,7 +63,7 @@
                                     {{ tt('Tìm kiếm tài liệu, mã xích,...') }}
                                 </label>
                                 <div
-                                    class="w-full h-[42px] bg-white border border-[#CDD5DF] rounded-[6px] pl-[15px] pr-3 flex items-center gap-[10px] focus-within:border-[#005EA4] focus-within:ring-1 focus-within:ring-[#005EA4]/30 transition-colors"
+                                    class="w-full py-2 bg-white border border-[#CDD5DF] rounded-[6px] pl-[15px] pr-3 flex items-center gap-[10px] focus-within:border-[#005EA4] focus-within:ring-1 focus-within:ring-[#005EA4]/30 transition-colors"
                                 >
                                     <!-- Figma 1264:49209 (search-sm) -->
                                     <svg
@@ -97,7 +97,7 @@
                                         v-if="searchQuery.length > 0"
                                         type="button"
                                         :aria-label="tt('Xóa từ khóa')"
-                                        class="w-11 h-11 -mr-2 rounded-[4px] inline-flex items-center justify-center text-[#697586] hover:text-[#00284B] hover:bg-[#EEF2F6] transition-colors shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]"
+                                        class="w-6 h-6 -my-0.5 -mr-1 rounded-[4px] inline-flex items-center justify-center text-[#697586] hover:text-[#00284B] hover:bg-[#EEF2F6] transition-colors shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]"
                                         @click="clearSearch"
                                     >
                                         <svg
@@ -370,7 +370,7 @@ import { useTranslate } from '@/composables/useTranslate.js'
 import EmptyState from '@/Components/EmptyState.vue'
 
 const TAB_BASE_CLASS =
-    'min-h-[38px] md:h-[40px] px-4 rounded-[6px] text-[14px] leading-[22px] font-medium inline-flex items-center justify-center whitespace-nowrap transition-colors cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]'
+    'px-4 py-2 rounded-[6px] text-[14px] leading-[22px] font-medium inline-flex items-center justify-center whitespace-nowrap transition-colors cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]'
 const TAB_ACTIVE_CLASS = 'bg-[#005EA4] text-[#FAFAFA] border border-[#005EA4]'
 const TAB_INACTIVE_CLASS =
     'bg-white border border-[#E3E8EF] text-[#4B5565] hover:border-[#005EA4] hover:text-[#005EA4]'
@@ -379,7 +379,7 @@ const CARD_CLASS =
     'group bg-white border border-[#E3E8EF] hover:border-[#005EA4] hover:shadow-xs rounded-[10px] min-h-[78px] px-[19px] py-[17px] flex items-center justify-between gap-3 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]'
 
 const PAGINATION_ARROW_CLASS =
-    'min-w-[44px] min-h-[44px] md:w-[40px] md:h-[40px] md:min-w-0 md:min-h-0 rounded-[6px] border border-[#E3E8EF] bg-white inline-flex items-center justify-center transition-colors select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]'
+    'min-w-[44px] min-h-[44px] md:w-[40px] md:h-[40px] md:min-w-0 md:min-h-0 rounded-[4px] border border-[#E3E8EF] bg-white inline-flex items-center justify-center transition-colors select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]'
 
 const PAGINATION_NUMBER_CLASS =
     'min-w-[44px] min-h-[44px] md:w-[40px] md:h-[40px] md:min-w-0 md:min-h-0 rounded-[4px] border inline-flex items-center justify-center text-[16px] leading-[26px] font-medium transition-colors select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]'

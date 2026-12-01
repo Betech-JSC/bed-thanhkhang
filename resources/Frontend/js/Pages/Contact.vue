@@ -65,11 +65,11 @@
                         v-for="card in contactCards"
                         :key="card.key"
                         :href="card.href || undefined"
-                        class="flex flex-row items-center sm:flex-col sm:items-start gap-4 bg-white border border-gray-modern-200 rounded-[12px] px-4 py-4 sm:px-5 sm:py-6 shadow-xs transition-colors"
-                        :class="card.href ? 'hover:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary' : ''"
+                        class="flex flex-row items-center sm:flex-col sm:items-start gap-4 bg-white border border-gray-modern-200 rounded-[12px] px-4 py-4 sm:px-5 sm:py-6 shadow-xs"
+                        :class="card.href ? 'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary' : ''"
                     >
                         <span class="w-12 h-12 rounded-[10px] bg-gray-modern-100 inline-flex items-center justify-center shrink-0">
-                            <img :src="card.icon" alt="" aria-hidden="true" width="24" height="24" class="w-6 h-6" />
+                            <img :src="card.icon" alt="" aria-hidden="true" width="24" height="24" class="w-6 h-6 block" />
                         </span>
                         <span class="flex flex-col gap-1 min-w-0">
                             <span class="text-body-sm font-medium text-ink-subtle">{{ card.label }}</span>
@@ -420,7 +420,7 @@
                     </div>
                     <a
                         :href="'tel:' + cleanPhone"
-                        class="bg-surface hover:bg-white text-primary text-[16px] lg:text-[18px] font-medium h-[49px] w-full max-w-[531px] px-6 py-2.5 rounded-[4px] inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+                        class="bg-[#FAFAFA] hover:bg-[#005EA4] text-[#005EA4] hover:text-[#FAFAFA] text-[16px] lg:text-[18px] font-medium h-[49px] w-full max-w-[531px] px-6 py-2.5 rounded-[4px] inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
                     >
                         {{ tt('Gọi Hotline') }}: {{ displayPhone }}
                     </a>

@@ -369,14 +369,14 @@
                     >
                         <Link
                             :href="contactHref"
-                            class="bg-surface hover:bg-white text-primary text-[16px] lg:text-[18px] font-medium h-[49px] px-6 py-2.5 rounded-[4px] inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+                            class="bg-[#FAFAFA] hover:bg-[#005EA4] text-[#005EA4] hover:text-[#FAFAFA] text-[16px] lg:text-[18px] font-medium h-[49px] px-6 py-2.5 rounded-[4px] inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
                         >
                             {{ tt('Yêu cầu báo giá') }}
                         </Link>
                         <a
                             v-if="contactPhone"
                             :href="'tel:' + cleanPhone"
-                            class="bg-transparent hover:bg-surface/10 border border-surface text-surface text-[16px] lg:text-[18px] font-medium h-[49px] px-6 py-2.5 rounded-[4px] inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+                            class="bg-transparent border border-[#FAFAFA] text-[#FAFAFA] hover:bg-[#C9E0FF] hover:text-[#005EA4] hover:border-[#C9E0FF] text-[16px] lg:text-[18px] font-medium h-[49px] px-6 py-2.5 rounded-[4px] inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
                         >
                             {{ tt('Gọi Hotline') }}
                         </a>

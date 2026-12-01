@@ -178,10 +178,10 @@ import { Link, usePage } from '@inertiajs/inertia-vue3'
 const CHAIN_DECO_IMAGE = '/assets/images/homepage/contact-chain-deco.png'
 
 const PRIMARY_BTN_CLASS =
-    'bg-[#FAFAFA] hover:bg-[#EEF2F6] active:bg-[#E3E8EF] text-[#005EA4] min-h-[46px] md:h-[49px] px-4 rounded-[4px] text-[15px] md:text-[18px] leading-[24px] md:leading-[29px] font-medium inline-flex items-center justify-center whitespace-nowrap transition-colors shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FAFAFA] focus-visible:ring-offset-2 focus-visible:ring-offset-[#00284B]'
+    'bg-[#FAFAFA] hover:bg-[#005EA4] active:bg-[#004A82] text-[#005EA4] hover:text-[#FAFAFA] min-h-[46px] md:h-[49px] px-4 rounded-[4px] text-[15px] md:text-[18px] leading-[24px] md:leading-[29px] font-medium inline-flex items-center justify-center whitespace-nowrap transition-colors shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FAFAFA] focus-visible:ring-offset-2 focus-visible:ring-offset-[#00284B]'
 
 const SECONDARY_BTN_CLASS =
-    'border border-[#FAFAFA] bg-transparent hover:bg-white/10 active:bg-white/15 text-[#FAFAFA] min-h-[46px] md:h-[49px] px-4 rounded-[4px] text-[15px] md:text-[18px] leading-[24px] md:leading-[29px] font-medium inline-flex items-center justify-center whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FAFAFA] focus-visible:ring-offset-2 focus-visible:ring-offset-[#00284B]'
+    'border border-[#FAFAFA] bg-transparent hover:bg-[#C9E0FF] hover:text-[#005EA4] hover:border-[#C9E0FF] active:bg-[#B2D2FF] active:text-[#005EA4] active:border-[#B2D2FF] text-[#FAFAFA] min-h-[46px] md:h-[49px] px-4 rounded-[4px] text-[15px] md:text-[18px] leading-[24px] md:leading-[29px] font-medium inline-flex items-center justify-center whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FAFAFA] focus-visible:ring-offset-2 focus-visible:ring-offset-[#00284B]'
 
 const props = defineProps({
     ctaBanner: {
