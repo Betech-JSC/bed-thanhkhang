@@ -85,7 +85,7 @@
 
                         <!-- Scrollable Body Container (Mobile & Low-Height Viewports) / Flex Row (Desktop) -->
                         <div
-                            class="relative z-10 flex-1 min-h-0 overflow-y-auto overscroll-contain pt-1 px-5 pb-5 sm:pt-1 sm:px-6 sm:pb-6 lg:p-8 flex flex-col lg:flex-row gap-4 md:gap-6 items-stretch lg:items-center"
+                            class="relative z-10 flex-1 min-h-0 overflow-y-auto overscroll-contain pt-1 px-5 pb-5 sm:pt-1 sm:px-6 sm:pb-6 lg:p-8 flex flex-col lg:flex-row gap-4 md:gap-6 items-stretch lg:items-start"
                         >
                             <!-- Left Column: Brand Value Proposition & 4 Assurances -->
                             <div class="relative z-10 min-w-0 flex flex-col lg:justify-start gap-5 md:gap-6 lg:gap-8 lg:w-[372px] lg:h-auto shrink-0">
@@ -794,8 +794,8 @@ onBeforeUnmount(() => {
         width: 841.165px;
         height: 503.795px;
         left: 104.64px;
-        top: 240.78px;
-        bottom: auto;
+        top: auto;
+        bottom: -200px;
     }
     .quote-chain-rot--bottom-left {
         transform: rotate(161.64deg);

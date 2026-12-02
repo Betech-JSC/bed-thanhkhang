@@ -47,10 +47,10 @@
 
         <!-- Main Content Grid (Figma 1171:41662 — 1152px narrow container: Left 462px + 63px gap + Form 627px = 1152px) -->
         <div class="app-container-narrow relative z-10">
-            <div class="flex flex-col lg:flex-row lg:items-stretch justify-between gap-6 lg:gap-[63px]">
-                <!-- Left Column: Title, Subtitle & 4 B2B Assurance Badges (Figma 1171:41666 & 1193:6489) -->
+            <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6 lg:gap-[63px]">
+                <!-- Left Column: Title, Subtitle & 4 B2B Assurance Badges (Figma 3107:4264 — fixed 80px desktop gap) -->
                 <div
-                    class="w-full lg:w-[462px] lg:min-h-[508px] shrink-0 flex flex-col justify-between gap-5 lg:gap-8"
+                    class="w-full lg:w-[462px] shrink-0 flex flex-col justify-start gap-5 lg:gap-20"
                 >
                     <div v-if="heading || description">
                         <h2
