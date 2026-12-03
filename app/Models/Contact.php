@@ -154,8 +154,13 @@ class Contact extends BaseModel
         $name = $data['name'] ?? $data['full_name'] ?? $data['Họ và tên'] ?? $data['Họ tên'] ?? null;
         $phone = $data['phone'] ?? $data['telephone'] ?? $data['Số điện thoại'] ?? $data['Số ĐT'] ?? null;
         $email = $data['email'] ?? $data['Email'] ?? null;
+        $company = $data['company'] ?? $data['Tên công ty/ Đơn vị'] ?? $data['Công ty'] ?? null;
         $address = $data['address'] ?? $data['Địa chỉ lắp đặt'] ?? $data['Địa chỉ'] ?? null;
         $productTitle = $data['product_title'] ?? $data['product'] ?? $data['Sản phẩm'] ?? null;
+        $application = $data['application'] ?? $data['Ứng dụng'] ?? null;
+        $productCode = $data['product_code'] ?? $data['Mã sản phẩm'] ?? null;
+        $quantity = $data['quantity'] ?? $data['Số lượng dự kiến'] ?? null;
+        $deliveryTime = $data['delivery_time'] ?? $data['Thời gian giao hàng mong muốn'] ?? null;
 
         $rawService = $data['service'] ?? $data['Dịch vụ quan tâm'] ?? $data['Dịch vụ'] ?? ($data['Service']['title'] ?? null);
         $serviceTitle = is_array($rawService) ? ($rawService['title'] ?? null) : $rawService;
@@ -176,16 +181,19 @@ class Contact extends BaseModel
             ?? $data['message']
             ?? $data['customer_note']
             ?? $data['Nội dung cần hỗ trợ']
+            ?? $data['Lời nhắn']
             ?? $data['Ghi chú']
             ?? null;
 
         // Phân loại lead_type
-        $leadType = $data['lead_type'] ?? null;
+        $leadType = is_scalar($data['lead_type'] ?? null) ? strtolower(trim((string) $data['lead_type'])) : null;
         if (empty($leadType)) {
-            $hintText = mb_strtolower((string) ($serviceTitle . ' ' . ($data['form_source'] ?? '') . ' ' . ($productTitle ?? '')));
-            if (!empty($productTitle) || !empty($dimensions) || str_contains($hintText, 'quote') || str_contains($hintText, 'báo giá')) {
+            $hintText = mb_strtolower((string) (($data['Loại yêu cầu'] ?? '') . ' ' . $serviceTitle . ' ' . ($data['form_source'] ?? '') . ' ' . ($productTitle ?? '')));
+            if (str_contains($hintText, 'consult') || str_contains($hintText, 'tư vấn chọn sản phẩm')) {
+                $leadType = 'consultation';
+            } elseif (!empty($productTitle) || !empty($productCode) || !empty($dimensions) || str_contains($hintText, 'quote') || str_contains($hintText, 'báo giá')) {
                 $leadType = 'quote';
-            } elseif (str_contains($hintText, 'consult') || str_contains($hintText, 'tư vấn')) {
+            } elseif (str_contains($hintText, 'tư vấn')) {
                 $leadType = 'consultation';
             } else {
                 $leadType = 'general';
@@ -204,12 +212,18 @@ class Contact extends BaseModel
 
         $leadTypeLabel = match ($leadType) {
             'quote' => 'Yêu cầu báo giá',
-            'consultation' => 'Đăng ký tư vấn',
+            'consultation' => 'Tư vấn chọn sản phẩm',
             default => 'Liên hệ chung',
         };
 
         $formSourceLabel = match ($formSource) {
             'product_quote_modal' => 'Form báo giá sản phẩm',
+            'product_detail' => 'Trang chi tiết sản phẩm (Báo giá)',
+            'product_detail_consultation' => 'Trang chi tiết sản phẩm (Tư vấn)',
+            'product_detail_drawing' => 'Trang chi tiết sản phẩm (Bản vẽ)',
+            'quote_popup_modal' => 'Popup báo giá & tư vấn',
+            'header_desktop' => 'Header (Desktop)',
+            'header_mobile_drawer' => 'Menu Mobile',
             'home_consultation_modal' => 'Modal tư vấn trang chủ',
             'home_contact_section' => 'Form báo giá trang chủ',
             default => 'Trang liên hệ',
@@ -219,7 +233,9 @@ class Contact extends BaseModel
         $data['form_source'] = $formSource;
         $data['lead_type_label'] = $leadTypeLabel;
         $data['form_source_label'] = $formSourceLabel;
-        $data['Loại yêu cầu'] = $data['Loại yêu cầu'] ?? $leadTypeLabel;
+        $data['Loại yêu cầu'] = (is_string($data['Loại yêu cầu'] ?? null) && trim($data['Loại yêu cầu']) !== '')
+            ? trim($data['Loại yêu cầu'])
+            : $leadTypeLabel;
         $data['Nguồn gửi'] = $data['Nguồn gửi'] ?? $formSourceLabel;
 
         if ($name !== null && $name !== '') {
@@ -234,6 +250,11 @@ class Contact extends BaseModel
             $data['email'] = $email;
             $data['Email'] = $data['Email'] ?? $email;
         }
+        if (is_scalar($company) && trim((string) $company) !== '') {
+            $trimmedCompany = trim((string) $company);
+            $data['company'] = $trimmedCompany;
+            $data['Tên công ty/ Đơn vị'] = $trimmedCompany;
+        }
         if ($address !== null && $address !== '') {
             $data['address'] = $address;
             $data['Địa chỉ lắp đặt'] = $data['Địa chỉ lắp đặt'] ?? $address;
@@ -241,6 +262,26 @@ class Contact extends BaseModel
         if ($productTitle !== null && $productTitle !== '') {
             $data['product_title'] = $productTitle;
             $data['Sản phẩm'] = $data['Sản phẩm'] ?? $productTitle;
+        }
+        if (is_scalar($application) && trim((string) $application) !== '') {
+            $trimmedApplication = trim((string) $application);
+            $data['application'] = $trimmedApplication;
+            $data['Ứng dụng'] = $trimmedApplication;
+        }
+        if (is_scalar($productCode) && trim((string) $productCode) !== '') {
+            $trimmedProductCode = trim((string) $productCode);
+            $data['product_code'] = $trimmedProductCode;
+            $data['Mã sản phẩm'] = $trimmedProductCode;
+        }
+        if (is_scalar($quantity) && trim((string) $quantity) !== '') {
+            $trimmedQuantity = trim((string) $quantity);
+            $data['quantity'] = $trimmedQuantity;
+            $data['Số lượng dự kiến'] = $trimmedQuantity;
+        }
+        if (is_scalar($deliveryTime) && trim((string) $deliveryTime) !== '') {
+            $trimmedDeliveryTime = trim((string) $deliveryTime);
+            $data['delivery_time'] = $trimmedDeliveryTime;
+            $data['Thời gian giao hàng mong muốn'] = $trimmedDeliveryTime;
         }
         if ($serviceTitle !== null && $serviceTitle !== '') {
             $data['service'] = $serviceTitle;
@@ -323,6 +364,48 @@ class Contact extends BaseModel
         return (string)($this->type ?? '');
     }
 
+    public function transform(): array
+    {
+        $d = is_array($this->data) ? $this->data : [];
+
+        return [
+            'id' => $this->id,
+            'type' => $this->type,
+            'formatted_type' => $this->formatted_type,
+            'status' => $this->status,
+            'formatted_status' => $this->formatted_status,
+            'lead_type' => $d['lead_type'] ?? null,
+            'lead_type_label' => $d['Loại yêu cầu'] ?? $d['lead_type_label'] ?? null,
+            'form_source' => $d['form_source'] ?? null,
+            'form_source_label' => $d['Nguồn gửi'] ?? $d['form_source_label'] ?? null,
+            'name' => $d['Họ và tên'] ?? $d['name'] ?? null,
+            'company' => $d['Tên công ty/ Đơn vị'] ?? $d['company'] ?? null,
+            'phone' => $d['Số điện thoại'] ?? $d['phone'] ?? null,
+            'email' => $d['Email'] ?? $d['email'] ?? null,
+            'application' => $d['Ứng dụng'] ?? $d['application'] ?? null,
+            'product_code' => $d['Mã sản phẩm'] ?? $d['product_code'] ?? null,
+            'quantity' => $d['Số lượng dự kiến'] ?? $d['quantity'] ?? null,
+            'delivery_time' => $d['Thời gian giao hàng mong muốn'] ?? $d['delivery_time'] ?? null,
+            'service' => $d['Dịch vụ quan tâm'] ?? $d['service'] ?? ($d['Service']['title'] ?? null),
+            'note' => $d['Nội dung cần hỗ trợ'] ?? $d['Lời nhắn'] ?? $d['note'] ?? null,
+            'estimated_price' => $this->estimated_price,
+            'created_at' => $this->created_at,
+            'formatted_created_at' => $this->formatted_created_at,
+        ];
+    }
+
+    public function transformDetails(): array
+    {
+        return array_merge($this->transform(), [
+            'internal_notes' => $this->internal_notes,
+            'images' => $this->images ?? [],
+            'data' => $this->data ?? [],
+            'request_url' => $this->request_url,
+            'updated_at' => $this->updated_at,
+            'formatted_updated_at' => $this->formatted_updated_at,
+        ]);
+    }
+
     public function transformEmail()
     {
         $data = ['Form' => $this->formatted_type];
@@ -330,7 +413,10 @@ class Contact extends BaseModel
         $columns = config('contact.types.' . $key . '.columns') ?? config('contact.types.' . $this->type . '.columns') ?? [];
         if (is_iterable($columns)) {
             foreach ($columns as $column) {
-                $data[$column] = $this->data[$column] ?? null;
+                $val = $this->data[$column] ?? null;
+                if ($val !== null && $val !== '') {
+                    $data[$column] = $val;
+                }
             }
         }
 
@@ -371,9 +457,15 @@ class Contact extends BaseModel
                     }
                     $data[$column] = $files;
                 } else if ($column === 'Service' && is_array($this->data[$column] ?? null)) {
-                    $data['Dịch vụ'] = $this->data['Service']['title'] ?? '';
+                    $serviceTitle = $this->data['Service']['title'] ?? '';
+                    if ($serviceTitle !== '') {
+                        $data['Dịch vụ'] = $serviceTitle;
+                    }
                 } else {
-                    $data[$column] = $this->data[$column] ?? null;
+                    $val = $this->data[$column] ?? null;
+                    if ($val !== null && $val !== '') {
+                        $data[$column] = $val;
+                    }
                 }
             }
         }

@@ -129,19 +129,73 @@ class ContactController extends Controller
                 ?? null;
 
             $content = $data['Nội dung cần hỗ trợ']
+                ?? $data['Lời nhắn']
                 ?? $data['content']
                 ?? $data['note']
                 ?? $contact['content']
                 ?? $contact['note']
                 ?? $contact['Nội dung cần hỗ trợ']
+                ?? $contact['Lời nhắn']
                 ?? $request->input('content')
                 ?? $request->input('note')
                 ?? $request->input('Nội dung cần hỗ trợ')
+                ?? $request->input('Lời nhắn')
+                ?? null;
+
+            $company = $data['Tên công ty/ Đơn vị']
+                ?? $data['company']
+                ?? $contact['company']
+                ?? $contact['Tên công ty/ Đơn vị']
+                ?? $request->input('company')
+                ?? $request->input('Tên công ty/ Đơn vị')
+                ?? null;
+
+            $leadType = $data['lead_type']
+                ?? $contact['lead_type']
+                ?? $request->input('lead_type')
+                ?? null;
+
+            $application = $data['Ứng dụng']
+                ?? $data['application']
+                ?? $contact['application']
+                ?? $contact['Ứng dụng']
+                ?? $request->input('application')
+                ?? $request->input('Ứng dụng')
+                ?? null;
+
+            $productCode = $data['Mã sản phẩm']
+                ?? $data['product_code']
+                ?? $contact['product_code']
+                ?? $contact['Mã sản phẩm']
+                ?? $request->input('product_code')
+                ?? $request->input('Mã sản phẩm')
+                ?? null;
+
+            $quantity = $data['Số lượng dự kiến']
+                ?? $data['quantity']
+                ?? $contact['quantity']
+                ?? $contact['Số lượng dự kiến']
+                ?? $request->input('quantity')
+                ?? $request->input('Số lượng dự kiến')
+                ?? null;
+
+            $deliveryTime = $data['Thời gian giao hàng mong muốn']
+                ?? $data['delivery_time']
+                ?? $contact['delivery_time']
+                ?? $contact['Thời gian giao hàng mong muốn']
+                ?? $request->input('delivery_time')
+                ?? $request->input('Thời gian giao hàng mong muốn')
                 ?? null;
 
             $trimmedName = trim((string) ($name ?? ''));
             $trimmedPhone = trim((string) ($phone ?? ''));
             $trimmedEmail = trim((string) ($email ?? ''));
+            $trimmedCompany = is_scalar($company) ? trim((string) $company) : '';
+            $trimmedLeadType = is_scalar($leadType) ? strtolower(trim((string) $leadType)) : '';
+            $trimmedApplication = is_scalar($application) ? trim((string) $application) : '';
+            $trimmedProductCode = is_scalar($productCode) ? trim((string) $productCode) : '';
+            $trimmedQuantity = is_scalar($quantity) ? trim((string) $quantity) : '';
+            $trimmedDeliveryTime = is_scalar($deliveryTime) ? trim((string) $deliveryTime) : '';
 
             if ($name !== null && !isset($data['Họ và tên'])) {
                 $data['Họ và tên'] = $name;
@@ -156,6 +210,29 @@ class ContactController extends Controller
                 }
             } elseif ($email !== null && !isset($data['Email'])) {
                 $data['Email'] = $trimmedEmail;
+            }
+            if ($trimmedCompany !== '') {
+                $data['company'] = $trimmedCompany;
+                $data['Tên công ty/ Đơn vị'] = $trimmedCompany;
+            }
+            if ($trimmedLeadType !== '') {
+                $data['lead_type'] = $trimmedLeadType;
+            }
+            if ($trimmedApplication !== '') {
+                $data['application'] = $trimmedApplication;
+                $data['Ứng dụng'] = $trimmedApplication;
+            }
+            if ($trimmedProductCode !== '') {
+                $data['product_code'] = $trimmedProductCode;
+                $data['Mã sản phẩm'] = $trimmedProductCode;
+            }
+            if ($trimmedQuantity !== '') {
+                $data['quantity'] = $trimmedQuantity;
+                $data['Số lượng dự kiến'] = $trimmedQuantity;
+            }
+            if ($trimmedDeliveryTime !== '') {
+                $data['delivery_time'] = $trimmedDeliveryTime;
+                $data['Thời gian giao hàng mong muốn'] = $trimmedDeliveryTime;
             }
             if ($service !== null) {
                 $serviceTitle = is_array($service) ? ($service['title'] ?? '') : (string)$service;
@@ -205,6 +282,60 @@ class ContactController extends Controller
                 $validationErrors['email'] = $isEn
                     ? 'Please enter a valid email address.'
                     : 'Địa chỉ email không hợp lệ.';
+            }
+
+            if ($leadType !== null && $leadType !== '') {
+                if (!is_scalar($leadType) || !in_array($trimmedLeadType, ['quote', 'consultation'], true)) {
+                    $validationErrors['lead_type'] = $isEn
+                        ? 'Invalid request type.'
+                        : 'Loại yêu cầu không hợp lệ.';
+                }
+            }
+
+            $optionalMaxFields = [
+                'company' => [
+                    'raw' => $company,
+                    'trimmed' => $trimmedCompany,
+                    'max' => 255,
+                    'en' => 'Company name must not exceed 255 characters.',
+                    'vi' => 'Tên công ty/đơn vị không được vượt quá 255 ký tự.',
+                ],
+                'application' => [
+                    'raw' => $application,
+                    'trimmed' => $trimmedApplication,
+                    'max' => 255,
+                    'en' => 'Application must not exceed 255 characters.',
+                    'vi' => 'Ứng dụng không được vượt quá 255 ký tự.',
+                ],
+                'product_code' => [
+                    'raw' => $productCode,
+                    'trimmed' => $trimmedProductCode,
+                    'max' => 255,
+                    'en' => 'Product code must not exceed 255 characters.',
+                    'vi' => 'Mã sản phẩm không được vượt quá 255 ký tự.',
+                ],
+                'quantity' => [
+                    'raw' => $quantity,
+                    'trimmed' => $trimmedQuantity,
+                    'max' => 255,
+                    'en' => 'Expected quantity must not exceed 255 characters.',
+                    'vi' => 'Số lượng dự kiến không được vượt quá 255 ký tự.',
+                ],
+                'delivery_time' => [
+                    'raw' => $deliveryTime,
+                    'trimmed' => $trimmedDeliveryTime,
+                    'max' => 255,
+                    'en' => 'Desired delivery time must not exceed 255 characters.',
+                    'vi' => 'Thời gian giao hàng mong muốn không được vượt quá 255 ký tự.',
+                ],
+            ];
+
+            foreach ($optionalMaxFields as $fieldKey => $meta) {
+                if ($meta['raw'] !== null && $meta['raw'] !== '') {
+                    if (!is_scalar($meta['raw']) || mb_strlen($meta['trimmed']) > $meta['max']) {
+                        $validationErrors[$fieldKey] = $isEn ? $meta['en'] : $meta['vi'];
+                    }
+                }
             }
 
             $uploadedFiles = $request->file('contact.images')
@@ -481,15 +612,21 @@ class ContactController extends Controller
                 ];
 
                 if ($contact->type == 'CONTACT_FORM') {
-                    $emailData = array_merge($emailData, [
+                    $emailData = array_merge($emailData, array_filter([
+                        'Loại yêu cầu' => $contactData['Loại yêu cầu'] ?? $contactData['lead_type_label'] ?? '',
                         'Name' => $contactData['Họ và tên'] ?? '',
+                        'Company' => $contactData['Tên công ty/ Đơn vị'] ?? $contactData['company'] ?? '',
                         'Phone' => $contactData['Số điện thoại'] ?? '',
                         'Email' => $contactData['Email'] ?? '',
+                        'Ứng dụng' => $contactData['Ứng dụng'] ?? $contactData['application'] ?? '',
+                        'Mã sản phẩm' => $contactData['Mã sản phẩm'] ?? $contactData['product_code'] ?? '',
+                        'Số lượng dự kiến' => $contactData['Số lượng dự kiến'] ?? $contactData['quantity'] ?? '',
+                        'Thời gian giao hàng mong muốn' => $contactData['Thời gian giao hàng mong muốn'] ?? $contactData['delivery_time'] ?? '',
                         'Note' => $contactData['Nội dung cần hỗ trợ'] ?? '',
                         'Service' => $contactData['Service']['title'] ?? '',
                         'Service link' => isset($contactData['Service']['slug']) ? route(current_locale() . '.services.show', ['slug' => $contactData['Service']['slug']]) : '',
-                        'url' => route(current_locale() . '.admin.contacts.form', ['id' => $contact->id])
-                    ]);
+                        'url' => route(current_locale() . '.admin.contacts.form', ['id' => $contact->id]),
+                    ], static fn ($value) => $value !== '' && $value !== null));
                 } else if ($contact->type == 'APPLY_FORM') {
                     $files = [];
 
@@ -549,6 +686,23 @@ class ContactController extends Controller
                     $data['Note'] = $data['Note'] ?? $data['Nội dung cần hỗ trợ'] ?? $data['note'] ?? '';
                     $data['Service'] = $data['Service'] ?? $data['Dịch vụ'] ?? '';
                     $data['Job'] = $data['Job'] ?? $data['Công việc'] ?? '';
+                    $data['Company'] = $data['Company'] ?? $data['Tên công ty/ Đơn vị'] ?? $data['company'] ?? '';
+                    $data['company'] = $data['company'] ?? $data['Company'];
+                    $data['LeadType'] = $data['LeadType'] ?? $data['Loại yêu cầu'] ?? $data['lead_type_label'] ?? $data['lead_type'] ?? '';
+                    $data['lead_type'] = $data['lead_type'] ?? '';
+                    $data['loai_yeu_cau'] = $data['loai_yeu_cau'] ?? $data['Loại yêu cầu'] ?? $data['lead_type_label'] ?? '';
+                    $data['Application'] = $data['Application'] ?? $data['Ứng dụng'] ?? $data['application'] ?? '';
+                    $data['application'] = $data['application'] ?? $data['Application'];
+                    $data['ung_dung'] = $data['ung_dung'] ?? $data['Application'];
+                    $data['ProductCode'] = $data['ProductCode'] ?? $data['Mã sản phẩm'] ?? $data['product_code'] ?? '';
+                    $data['product_code'] = $data['product_code'] ?? $data['ProductCode'];
+                    $data['ma_san_pham'] = $data['ma_san_pham'] ?? $data['ProductCode'];
+                    $data['Quantity'] = $data['Quantity'] ?? $data['Số lượng dự kiến'] ?? $data['quantity'] ?? '';
+                    $data['quantity'] = $data['quantity'] ?? $data['Quantity'];
+                    $data['so_luong'] = $data['so_luong'] ?? $data['Quantity'];
+                    $data['DeliveryTime'] = $data['DeliveryTime'] ?? $data['Thời gian giao hàng mong muốn'] ?? $data['delivery_time'] ?? '';
+                    $data['delivery_time'] = $data['delivery_time'] ?? $data['DeliveryTime'];
+                    $data['thoi_gian_giao_hang'] = $data['thoi_gian_giao_hang'] ?? $data['DeliveryTime'];
 
                     foreach ($data as $key => $value) {
                         if (is_string($value)) {

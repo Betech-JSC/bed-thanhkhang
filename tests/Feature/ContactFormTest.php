@@ -2,10 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Http\Notifications\CommonNotification;
 use App\Models\Contact;
+use App\Models\EmailTemplate;
 use App\Rules\ValidPhoneNumber;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
 
@@ -562,5 +567,303 @@ class ContactFormTest extends TestCase
         );
         $this->assertTrue($failing->fails());
         $this->assertNotEmpty($failing->errors()->first('phone'));
+    }
+
+    /**
+     * Case 5a: Gửi Tab 1 (Yêu cầu báo giá) với đầy đủ các trường mới (Ứng dụng, Mã sản phẩm, Số lượng dự kiến, Thời gian giao hàng mong muốn).
+     */
+    public function test_submit_quote_tab_with_new_rfq_fields_persists_normalized_data()
+    {
+        Notification::fake();
+
+        $payload = [
+            'type' => 'CONTACT_FORM',
+            'lead_type' => 'quote',
+            'name' => 'Nguyễn Thu Hằng',
+            'company' => 'Công ty TNHH Cơ khí Thành Đạt',
+            'email' => 'hang.nguyen@thanhdat.vn',
+            'phone' => '0967 732 665',
+            'application' => 'Xích thang cuốn',
+            'product_code' => 'TL133 - Xích thang cuốn bước lớn TL133',
+            'quantity' => '50 mét',
+            'delivery_time' => 'Trong 2 tuần',
+            'note' => 'Cần báo giá gấp kèm CO/CQ.',
+            'data' => [
+                'Loại yêu cầu' => 'Yêu cầu báo giá',
+                'Họ và tên' => 'Nguyễn Thu Hằng',
+                'Tên công ty/ Đơn vị' => 'Công ty TNHH Cơ khí Thành Đạt',
+                'Email' => 'hang.nguyen@thanhdat.vn',
+                'Số điện thoại' => '0967 732 665',
+                'Ứng dụng' => 'Xích thang cuốn',
+                'Mã sản phẩm' => 'TL133 - Xích thang cuốn bước lớn TL133',
+                'Số lượng dự kiến' => '50 mét',
+                'Thời gian giao hàng mong muốn' => 'Trong 2 tuần',
+                'Lời nhắn' => 'Cần báo giá gấp kèm CO/CQ.',
+                'lead_type' => 'quote',
+                'form_source' => 'product_detail',
+                'product_context' => [
+                    'source' => 'product_detail',
+                    'sku' => 'TL133',
+                    'product' => 'Xích thang cuốn bước lớn TL133',
+                ],
+            ],
+        ];
+
+        $response = $this->postJson('/contacts', $payload);
+
+        $response->assertStatus(200);
+        $response->assertJson(['success' => true]);
+
+        $contact = Contact::find($response->json('contact_id'));
+        $this->assertNotNull($contact);
+        $this->assertEquals('quote', $contact->data['lead_type']);
+        $this->assertEquals('Yêu cầu báo giá', $contact->data['Loại yêu cầu']);
+        $this->assertEquals('Yêu cầu báo giá', $contact->data['lead_type_label']);
+        $this->assertEquals('Công ty TNHH Cơ khí Thành Đạt', $contact->data['company']);
+        $this->assertEquals('Công ty TNHH Cơ khí Thành Đạt', $contact->data['Tên công ty/ Đơn vị']);
+        $this->assertEquals('Xích thang cuốn', $contact->data['application']);
+        $this->assertEquals('Xích thang cuốn', $contact->data['Ứng dụng']);
+        $this->assertEquals('TL133 - Xích thang cuốn bước lớn TL133', $contact->data['product_code']);
+        $this->assertEquals('TL133 - Xích thang cuốn bước lớn TL133', $contact->data['Mã sản phẩm']);
+        $this->assertEquals('50 mét', $contact->data['quantity']);
+        $this->assertEquals('50 mét', $contact->data['Số lượng dự kiến']);
+        $this->assertEquals('Trong 2 tuần', $contact->data['delivery_time']);
+        $this->assertEquals('Trong 2 tuần', $contact->data['Thời gian giao hàng mong muốn']);
+        $this->assertEquals('Cần báo giá gấp kèm CO/CQ.', $contact->data['Nội dung cần hỗ trợ']);
+
+        // Verify transform(), transformDetails() & transformEmail() expose fields cleanly
+        $transformed = $contact->transform();
+        $this->assertEquals('quote', $transformed['lead_type']);
+        $this->assertEquals('Yêu cầu báo giá', $transformed['lead_type_label']);
+        $this->assertEquals('Xích thang cuốn', $transformed['application']);
+        $this->assertEquals('TL133 - Xích thang cuốn bước lớn TL133', $transformed['product_code']);
+        $this->assertEquals('50 mét', $transformed['quantity']);
+        $this->assertEquals('Trong 2 tuần', $transformed['delivery_time']);
+
+        $emailData = $contact->transformEmail();
+        $this->assertEquals('Yêu cầu báo giá', $emailData['Loại yêu cầu']);
+        $this->assertEquals('Nguyễn Thu Hằng', $emailData['Họ và tên']);
+        $this->assertEquals('Xích thang cuốn', $emailData['Ứng dụng']);
+        $this->assertEquals('TL133 - Xích thang cuốn bước lớn TL133', $emailData['Mã sản phẩm']);
+        $this->assertEquals('50 mét', $emailData['Số lượng dự kiến']);
+        $this->assertEquals('Trong 2 tuần', $emailData['Thời gian giao hàng mong muốn']);
+    }
+
+    /**
+     * Case 5b: Gửi Tab 2 (Tư vấn chọn sản phẩm) với Ứng dụng, Mã sản phẩm, Thời gian giao hàng mong muốn.
+     */
+    public function test_submit_consultation_tab_persists_normalized_consultation_label()
+    {
+        Notification::fake();
+
+        $payload = [
+            'type' => 'CONTACT_FORM',
+            'lead_type' => 'consultation',
+            'name' => 'Trần Kỹ Thuật',
+            'email' => 'kythuat@nhamay.vn',
+            'phone' => '0912 345 670',
+            'data' => [
+                'Họ và tên' => 'Trần Kỹ Thuật',
+                'Email' => 'kythuat@nhamay.vn',
+                'Số điện thoại' => '0912 345 670',
+                'Ứng dụng' => 'Quạt công nghiệp',
+                'Mã sản phẩm' => 'HVLS-7300',
+                'Thời gian giao hàng mong muốn' => 'Tháng 12/2026',
+                'Lời nhắn' => 'Cần tư vấn chọn quạt cho xưởng 2000m2.',
+                'lead_type' => 'consultation',
+                'form_source' => 'product_detail_consultation',
+            ],
+        ];
+
+        $response = $this->postJson('/contacts', $payload);
+
+        $response->assertStatus(200);
+        $response->assertJson(['success' => true]);
+
+        $contact = Contact::find($response->json('contact_id'));
+        $this->assertNotNull($contact);
+        $this->assertEquals('consultation', $contact->data['lead_type']);
+        $this->assertEquals('Tư vấn chọn sản phẩm', $contact->data['lead_type_label']);
+        $this->assertEquals('Tư vấn chọn sản phẩm', $contact->data['Loại yêu cầu']);
+        $this->assertEquals('Quạt công nghiệp', $contact->data['Ứng dụng']);
+        $this->assertEquals('HVLS-7300', $contact->data['Mã sản phẩm']);
+        $this->assertEquals('Tháng 12/2026', $contact->data['Thời gian giao hàng mong muốn']);
+        $this->assertArrayNotHasKey('quantity', $contact->data);
+
+        // transformEmail omits empty optional quantity on consultation tab
+        $emailData = $contact->transformEmail();
+        $this->assertEquals('Tư vấn chọn sản phẩm', $emailData['Loại yêu cầu']);
+        $this->assertArrayNotHasKey('Số lượng dự kiến', $emailData);
+    }
+
+    /**
+     * Case 5c: Tương thích ngược — payload cũ (ContactSection trang chủ không có các trường mới) vẫn gửi thành công.
+     */
+    public function test_backward_compatible_home_contact_section_without_new_fields_succeeds()
+    {
+        Notification::fake();
+
+        $payload = [
+            'type' => 'CONTACT_FORM',
+            'name' => 'Phạm Văn An',
+            'company' => 'Công ty Xây Dựng Minh Phát',
+            'email' => 'an.pham@minhphat.vn',
+            'phone' => '0908 112 233',
+            'note' => 'Nhờ gửi báo giá tổng hợp các loại xích công nghiệp.',
+            'data' => [
+                'name' => 'Phạm Văn An',
+                'company' => 'Công ty Xây Dựng Minh Phát',
+                'email' => 'an.pham@minhphat.vn',
+                'phone' => '0908 112 233',
+                'note' => 'Nhờ gửi báo giá tổng hợp các loại xích công nghiệp.',
+                'form_source' => 'home_contact_section',
+                'lead_type' => 'quote',
+            ],
+        ];
+
+        $response = $this->postJson('/contacts', $payload);
+
+        $response->assertStatus(200);
+        $response->assertJson(['success' => true]);
+
+        $contact = Contact::find($response->json('contact_id'));
+        $this->assertNotNull($contact);
+        $this->assertEquals('quote', $contact->data['lead_type']);
+        $this->assertEquals('Yêu cầu báo giá', $contact->data['Loại yêu cầu']);
+        $this->assertEquals('Phạm Văn An', $contact->data['Họ và tên']);
+        $this->assertEquals('Công ty Xây Dựng Minh Phát', $contact->data['Tên công ty/ Đơn vị']);
+    }
+
+    /**
+     * Case 5d: Gửi FormData kèm file đính kèm (bản vẽ / ảnh) và các trường báo giá mới.
+     */
+    public function test_submit_multipart_form_with_attachments_and_new_rfq_fields()
+    {
+        Notification::fake();
+        Storage::fake('uploads');
+
+        $pdfFile = UploadedFile::fake()->create('ban-ve-xich-tl133.pdf', 120, 'application/pdf');
+        $imageFile = UploadedFile::fake()->image('anh-thuc-te.png', 400, 300);
+
+        $dataJson = json_encode([
+            'Loại yêu cầu' => 'Yêu cầu báo giá',
+            'Họ và tên' => 'Lê Minh Tuấn',
+            'Tên công ty/ Đơn vị' => 'Nhà máy Cơ khí Đông Anh',
+            'Email' => 'tuan.le@donganh.vn',
+            'Số điện thoại' => '0989 223 344',
+            'Ứng dụng' => 'Xích công nghiệp',
+            'Mã sản phẩm' => '16A-2F',
+            'Số lượng dự kiến' => '120 mét',
+            'Thời gian giao hàng mong muốn' => 'Trong 10 ngày',
+            'Lời nhắn' => 'Đính kèm bản vẽ PDF và ảnh chụp vị trí lắp đặt.',
+            'lead_type' => 'quote',
+            'form_source' => 'product_detail',
+        ], JSON_UNESCAPED_UNICODE);
+
+        $response = $this->post('/contacts', [
+            'type' => 'CONTACT_FORM',
+            'name' => 'Lê Minh Tuấn',
+            'email' => 'tuan.le@donganh.vn',
+            'phone' => '0989 223 344',
+            'contact' => [
+                'type' => 'CONTACT_FORM',
+                'data' => $dataJson,
+                'images' => [$pdfFile, $imageFile],
+            ],
+        ], [
+            'Accept' => 'application/json',
+            'X-Requested-With' => 'XMLHttpRequest',
+        ]);
+
+        $response->assertStatus(200);
+        $response->assertJson(['success' => true]);
+
+        $contact = Contact::find($response->json('contact_id'));
+        $this->assertNotNull($contact);
+        $this->assertEquals('Yêu cầu báo giá', $contact->data['Loại yêu cầu']);
+        $this->assertEquals('Xích công nghiệp', $contact->data['Ứng dụng']);
+        $this->assertEquals('16A-2F', $contact->data['Mã sản phẩm']);
+        $this->assertEquals('120 mét', $contact->data['Số lượng dự kiến']);
+        $this->assertEquals('Trong 10 ngày', $contact->data['Thời gian giao hàng mong muốn']);
+
+        $this->assertIsArray($contact->images);
+        $this->assertCount(2, $contact->images);
+        $this->assertEquals('ban-ve-xich-tl133.pdf', $contact->images[0]['name']);
+        $this->assertEquals('anh-thuc-te.png', $contact->images[1]['name']);
+    }
+
+    /**
+     * Case 5e: Từ chối lead_type không hợp lệ và trường vượt quá 255 ký tự.
+     */
+    public function test_rejects_invalid_lead_type_and_overlong_optional_fields()
+    {
+        Notification::fake();
+
+        $response = $this->postJson('/contacts', [
+            'name' => 'Khách Hàng Test',
+            'phone' => '0906636425',
+            'email' => 'test@example.com',
+            'lead_type' => 'invalid_tab',
+            'application' => str_repeat('A', 260),
+            'product_code' => str_repeat('B', 260),
+            'quantity' => str_repeat('C', 260),
+            'delivery_time' => str_repeat('D', 260),
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJson(['success' => false]);
+        $response->assertJsonStructure([
+            'errors' => ['lead_type', 'application', 'product_code', 'quantity', 'delivery_time'],
+        ]);
+        $this->assertDatabaseCount('contacts', 0);
+    }
+
+    /**
+     * Case 5f: Mẫu Email xác nhận khách hàng (EmailTemplate) thay thế đúng các biến mới (loai_yeu_cau, ung_dung, ma_san_pham, so_luong, thoi_gian_giao_hang).
+     */
+    public function test_customer_email_template_interpolates_new_rfq_placeholders()
+    {
+        Notification::fake();
+
+        EmailTemplate::create([
+            'type' => 'CONTACT_FORM',
+            'status' => 'ACTIVE',
+            'subject' => 'Xác nhận {{loai_yeu_cau}} - {{ma_san_pham}}',
+            'content' => '<p>Xin chào {{Name}} ({{Company}}), ứng dụng: {{ung_dung}}, SL: {{so_luong}}, giao: {{thoi_gian_giao_hang}}</p>',
+        ]);
+
+        $response = $this->postJson('/contacts', [
+            'type' => 'CONTACT_FORM',
+            'lead_type' => 'quote',
+            'name' => 'Đỗ Hữu Nam',
+            'company' => 'Công ty Cổ phần Thành Công',
+            'phone' => '0906636425',
+            'email' => 'nam.do@thanhcong.vn',
+            'application' => 'Tay vịn thang cuốn Semperit',
+            'product_code' => 'SMP-HR01',
+            'quantity' => '4 cuộn',
+            'delivery_time' => 'Tháng 12/2026',
+        ]);
+
+        $response->assertStatus(200);
+
+        Notification::assertSentTo(
+            new AnonymousNotifiable,
+            CommonNotification::class,
+            function (CommonNotification $notification, $channels, $notifiable) {
+                if (($notifiable->routes['mail'] ?? null) !== 'nam.do@thanhcong.vn') {
+                    return false;
+                }
+                $mail = $notification->toMail($notifiable);
+                $body = (string) ($mail->viewData['content'] ?? '');
+
+                return $mail->subject === 'Xác nhận Yêu cầu báo giá - SMP-HR01'
+                    && str_contains($body, 'Đỗ Hữu Nam')
+                    && str_contains($body, 'Công ty Cổ phần Thành Công')
+                    && str_contains($body, 'Tay vịn thang cuốn Semperit')
+                    && str_contains($body, '4 cuộn')
+                    && str_contains($body, 'Tháng 12/2026');
+            }
+        );
     }
 }

@@ -2,11 +2,23 @@ import { ref } from 'vue'
 
 const isOpen = ref(false)
 const initialContext = ref(null)
+const openCount = ref(0)
 
 let eventListenerBound = false
 
+function normalizeContext(context) {
+    if (!context || typeof context !== 'object') {
+        return { tab: 'quote' }
+    }
+    return {
+        ...context,
+        tab: context.tab === 'consultation' ? 'consultation' : 'quote',
+    }
+}
+
 export function openQuoteModal(context = null) {
-    initialContext.value = context ?? null
+    initialContext.value = normalizeContext(context)
+    openCount.value += 1
     isOpen.value = true
 }
 
@@ -35,6 +47,7 @@ export function useQuoteModal() {
     return {
         isOpen,
         initialContext,
+        openCount,
         openQuoteModal,
         closeQuoteModal,
         toggleQuoteModal,

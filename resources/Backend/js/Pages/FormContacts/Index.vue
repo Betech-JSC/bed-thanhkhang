@@ -4,6 +4,18 @@
         :columns="[
             'id',
             {
+                field: 'lead_type',
+                label: 'Loại yêu cầu',
+                transform: (data) => {
+                    const d = data.data || data.data_contact || {}
+                    if (d['Loại yêu cầu']) return d['Loại yêu cầu']
+                    if (d.lead_type_label) return d.lead_type_label
+                    if (d.lead_type === 'consultation') return 'Tư vấn chọn sản phẩm'
+                    if (d.lead_type === 'quote') return 'Yêu cầu báo giá'
+                    return 'Liên hệ chung'
+                },
+            },
+            {
                 field: 'name',
                 label: 'Họ và tên',
                 transform: (data) => {
@@ -28,15 +40,25 @@
                 },
             },
             {
-                field: 'service',
-                label: 'Dịch vụ',
+                field: 'application',
+                label: 'Ứng dụng / Dịch vụ',
                 transform: (data) => {
                     const d = data.data || data.data_contact || {}
+                    const app = d['Ứng dụng'] || d.application
+                    if (app) return app
                     const s = d['Dịch vụ quan tâm'] || d['Dịch vụ'] || d.service || d.service_title || d.Service
                     if (typeof s === 'object' && s !== null) {
                         return s.title || s.name || '-'
                     }
                     return s || '-'
+                },
+            },
+            {
+                field: 'product_code',
+                label: 'Mã sản phẩm',
+                transform: (data) => {
+                    const d = data.data || data.data_contact || {}
+                    return d['Mã sản phẩm'] || d.product_code || d['Sản phẩm'] || d.product_title || '-'
                 },
             },
             'status',

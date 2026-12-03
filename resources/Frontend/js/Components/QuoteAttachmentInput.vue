@@ -2,7 +2,7 @@
     <div class="flex flex-col gap-1.5">
         <div class="flex items-baseline justify-between gap-2">
             <label :for="id" :class="labelClass">
-                {{ translate('Tệp đính kèm / Bản vẽ') }}
+                {{ resolvedLabel }}
                 <span class="font-normal text-ink-muted">({{ translate('không bắt buộc') }})</span>
             </label>
             <span
@@ -64,7 +64,7 @@
                     {{
                         isLimitReached
                             ? translate('Đã đạt giới hạn tệp đính kèm')
-                            : translate('Chọn tệp hoặc kéo thả vào đây')
+                            : resolvedActionText
                     }}
                 </p>
                 <p :id="`${id}-hint`" class="text-[12px] text-ink-muted leading-snug mt-0.5">
@@ -191,11 +191,24 @@ const props = defineProps({
         type: String,
         default: 'modal',
     },
+    label: {
+        type: String,
+        default: '',
+    },
+    actionText: {
+        type: String,
+        default: '',
+    },
 })
 
 const emit = defineEmits(['update:modelValue', 'clear-error'])
 
 const { translate } = useTranslate()
+
+const resolvedLabel = computed(() => props.label || translate('Tệp đính kèm / Bản vẽ'))
+const resolvedActionText = computed(
+    () => props.actionText || translate('Chọn tệp hoặc kéo thả vào đây')
+)
 
 const inputRef = ref(null)
 const isDragging = ref(false)

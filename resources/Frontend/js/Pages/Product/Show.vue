@@ -146,14 +146,25 @@
                                 </div>
                             </div>
 
-                            <!-- Nút CTA Yêu cầu báo giá -->
-                            <button
-                                type="button"
-                                @click="handleRequestQuote"
-                                class="w-full min-h-[46px] px-6 py-[10px] rounded-[4px] bg-[#005EA4] hover:bg-[#004D86] active:bg-[#003967] text-[#FAFAFA] text-[16px] font-medium leading-[1.6] transition-colors flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4] focus-visible:ring-offset-2"
-                            >
-                                {{ tt('Yêu cầu báo giá') }}
-                            </button>
+                            <!-- 2 Nút CTA: Yêu cầu báo giá & Tư vấn chọn sản phẩm -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <button
+                                    type="button"
+                                    data-testid="pdp-cta-quote"
+                                    @click="handleRequestQuote"
+                                    class="w-full min-h-[46px] px-4 py-[10px] rounded-cta bg-primary hover:bg-primary-hover active:bg-primary-active text-surface font-sans text-body-sm md:text-body-md font-semibold leading-[1.35] transition-colors flex items-center justify-center text-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                >
+                                    {{ tt('Yêu cầu báo giá') }}
+                                </button>
+                                <button
+                                    type="button"
+                                    data-testid="pdp-cta-consultation"
+                                    @click="handleRequestConsultation"
+                                    class="w-full min-h-[46px] px-4 py-[10px] rounded-cta bg-surface-white hover:bg-primary-50 active:bg-secondary text-primary border-[1.5px] border-primary font-sans text-body-sm md:text-body-md font-semibold leading-[1.35] transition-colors flex items-center justify-center text-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                >
+                                    {{ tt('Tư vấn chọn sản phẩm') }}
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -714,12 +725,84 @@ const breadcrumbJsonLd = computed(() => {
     }
 })
 
-function handleRequestQuote() {
-    openQuoteModal({
-        source: 'product_detail',
+const resolvedRootCategory = computed(() => {
+    const rawGlobalCategories =
+        pageProps.value?.configs?.product_categories ||
+        pageProps.value?.product_categories ||
+        pageProps.value?.data?.product_categories ||
+        []
+
+    const roots = Array.isArray(rawGlobalCategories)
+        ? rawGlobalCategories.filter(
+              (cat) => cat && (!cat.parent_id || Number(cat.parent_id) === 0) && (cat.title || cat.name)
+          )
+        : []
+
+    const normalizeStr = (val) => String(val || '').trim().toLowerCase()
+
+    const candidateIds = new Set()
+    const candidateSlugs = new Set()
+    const candidateTitles = new Set()
+
+    const collectCandidate = (item) => {
+        if (!item || typeof item !== 'object') return
+        if (item.id !== undefined && item.id !== null) candidateIds.add(Number(item.id))
+        if (item.parent_id !== undefined && item.parent_id !== null && Number(item.parent_id) > 0) {
+            candidateIds.add(Number(item.parent_id))
+        }
+        const slug = normalizeStr(item.seo_slug || item.slug)
+        if (slug) candidateSlugs.add(slug)
+        const title = normalizeStr(item.title || item.name)
+        if (title) candidateTitles.add(title)
+    }
+
+    const rawCrumbs = Array.isArray(props.product?.breadcrumbs) ? props.product.breadcrumbs : []
+    rawCrumbs.forEach(collectCandidate)
+    collectCandidate(currentCategoryObj.value)
+    if (Array.isArray(props.product?.categories)) {
+        props.product.categories.forEach(collectCandidate)
+    }
+
+    const nodeMatchesCandidate = (node) => {
+        if (!node || typeof node !== 'object') return false
+        if (node.id !== undefined && node.id !== null && candidateIds.has(Number(node.id))) return true
+        const slug = normalizeStr(node.seo_slug || node.slug)
+        if (slug && candidateSlugs.has(slug)) return true
+        const title = normalizeStr(node.title || node.name)
+        if (title && candidateTitles.has(title)) return true
+        const children = [
+            ...(Array.isArray(node.children) ? node.children : []),
+            ...(Array.isArray(node.nodes) ? node.nodes : []),
+            ...(Array.isArray(node.subcategories) ? node.subcategories : []),
+        ]
+        return children.some(nodeMatchesCandidate)
+    }
+
+    for (const root of roots) {
+        if (nodeMatchesCandidate(root)) {
+            return pickNonEmpty(root.title, root.name)
+        }
+    }
+
+    return pickNonEmpty(breadcrumbCategories.value[0]?.title, currentCategory.value)
+})
+
+function buildQuoteModalContext(tab, source) {
+    return {
+        tab,
+        source,
         product: currentTitle.value,
         sku: pickNonEmpty(props.product?.sku),
         category: currentCategory.value,
-    })
+        rootCategory: resolvedRootCategory.value,
+    }
+}
+
+function handleRequestQuote() {
+    openQuoteModal(buildQuoteModalContext('quote', 'product_detail'))
+}
+
+function handleRequestConsultation() {
+    openQuoteModal(buildQuoteModalContext('consultation', 'product_detail_consultation'))
 }
 </script>

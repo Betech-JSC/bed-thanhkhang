@@ -2,15 +2,36 @@
     <Form v-model="formData">
         <template #default="{ form }">
             <div class="card">
-                <div class="card-header font-bold text-slate-800 flex items-center gap-2">
-                    <i class="pi pi-user text-blue-600"></i>
-                    <span>Thông tin Yêu cầu Báo giá (RFQ)</span>
+                <div class="card-header font-bold text-slate-800 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <i class="pi pi-user text-blue-600"></i>
+                        <span>Thông tin Yêu cầu Báo giá / Tư vấn (RFQ)</span>
+                    </div>
+                    <span
+                        class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold"
+                        :class="leadTypeBadgeClass"
+                    >
+                        {{ leadTypeLabel }}
+                    </span>
                 </div>
                 <div class="card-body">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                            <span class="text-xs uppercase font-bold text-slate-400 block mb-1">Loại yêu cầu</span>
+                            <span
+                                class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold"
+                                :class="leadTypeBadgeClass"
+                            >
+                                {{ leadTypeLabel }}
+                            </span>
+                        </div>
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
                             <span class="text-xs uppercase font-bold text-slate-400 block mb-1">Họ và tên</span>
                             <span class="text-base font-semibold text-slate-800">{{ customerName }}</span>
+                        </div>
+                        <div v-if="customerCompany !== '-'" class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                            <span class="text-xs uppercase font-bold text-slate-400 block mb-1">Tên công ty / Đơn vị</span>
+                            <span class="text-base font-semibold text-slate-800">{{ customerCompany }}</span>
                         </div>
                         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
                             <span class="text-xs uppercase font-bold text-slate-400 block mb-1">Số điện thoại</span>
@@ -34,13 +55,33 @@
                             </a>
                             <span v-else class="text-base font-semibold text-slate-800">-</span>
                         </div>
-                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <div v-if="customerApplication !== '-'" class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                            <span class="text-xs uppercase font-bold text-slate-400 block mb-1">Ứng dụng</span>
+                            <span class="text-base font-semibold text-slate-800">{{ customerApplication }}</span>
+                        </div>
+                        <div v-if="customerProductCode !== '-'" class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                            <span class="text-xs uppercase font-bold text-slate-400 block mb-1">Mã sản phẩm</span>
+                            <span class="text-base font-semibold text-blue-700">{{ customerProductCode }}</span>
+                        </div>
+                        <div v-if="customerQuantity !== '-'" class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                            <span class="text-xs uppercase font-bold text-slate-400 block mb-1">Số lượng dự kiến</span>
+                            <span class="text-base font-semibold text-slate-800">{{ customerQuantity }}</span>
+                        </div>
+                        <div v-if="customerDeliveryTime !== '-'" class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                            <span class="text-xs uppercase font-bold text-slate-400 block mb-1">Thời gian giao hàng mong muốn</span>
+                            <span class="text-base font-semibold text-slate-800">{{ customerDeliveryTime }}</span>
+                        </div>
+                        <div v-if="hasCustomService" class="p-4 rounded-xl bg-slate-50 border border-slate-200">
                             <span class="text-xs uppercase font-bold text-slate-400 block mb-1">Dịch vụ quan tâm</span>
                             <span
                                 class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800"
                             >
                                 {{ customerService }}
                             </span>
+                        </div>
+                        <div v-if="formSourceLabel !== '-'" class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                            <span class="text-xs uppercase font-bold text-slate-400 block mb-1">Nguồn gửi</span>
+                            <span class="text-sm font-medium text-slate-700">{{ formSourceLabel }}</span>
                         </div>
                     </div>
 
@@ -214,9 +255,38 @@ export default {
             const d = this.formData.data_contact || this.formData.data || {}
             return typeof d === 'object' && d !== null ? d : {}
         },
+        leadTypeCode() {
+            const d = this.rawContactData
+            return d.lead_type || ''
+        },
+        leadTypeLabel() {
+            const d = this.rawContactData
+            if (d['Loại yêu cầu']) return d['Loại yêu cầu']
+            if (d.lead_type_label) return d.lead_type_label
+            if (d.lead_type === 'consultation') return 'Tư vấn chọn sản phẩm'
+            if (d.lead_type === 'quote') return 'Yêu cầu báo giá'
+            return 'Liên hệ chung'
+        },
+        leadTypeBadgeClass() {
+            if (this.leadTypeCode === 'consultation') {
+                return 'bg-emerald-100 text-emerald-800'
+            }
+            if (this.leadTypeCode === 'quote') {
+                return 'bg-blue-100 text-blue-800'
+            }
+            return 'bg-slate-200 text-slate-700'
+        },
+        formSourceLabel() {
+            const d = this.rawContactData
+            return d['Nguồn gửi'] || d.form_source_label || '-'
+        },
         customerName() {
             const d = this.rawContactData
             return d['Họ và tên'] || d['Họ tên'] || d.name || d.full_name || '-'
+        },
+        customerCompany() {
+            const d = this.rawContactData
+            return d['Tên công ty/ Đơn vị'] || d['Công ty'] || d.company || '-'
         },
         customerPhone() {
             const d = this.rawContactData
@@ -225,6 +295,30 @@ export default {
         customerEmail() {
             const d = this.rawContactData
             return d['Email'] || d.email || this.formData.data_contact?.email || '-'
+        },
+        customerApplication() {
+            const d = this.rawContactData
+            return d['Ứng dụng'] || d.application || '-'
+        },
+        customerProductCode() {
+            const d = this.rawContactData
+            return d['Mã sản phẩm'] || d.product_code || d['Sản phẩm'] || d.product_title || '-'
+        },
+        customerQuantity() {
+            const d = this.rawContactData
+            return d['Số lượng dự kiến'] || d.quantity || '-'
+        },
+        customerDeliveryTime() {
+            const d = this.rawContactData
+            return d['Thời gian giao hàng mong muốn'] || d.delivery_time || '-'
+        },
+        hasCustomService() {
+            const d = this.rawContactData
+            const s = d['Dịch vụ quan tâm'] || d['Dịch vụ'] || d.service || d.service_title || d.Service
+            if (typeof s === 'object' && s !== null) {
+                return Boolean(s.title || s.name)
+            }
+            return Boolean(s)
         },
         customerService() {
             const d = this.rawContactData
@@ -253,6 +347,9 @@ export default {
                 'Họ tên',
                 'name',
                 'full_name',
+                'Tên công ty/ Đơn vị',
+                'Công ty',
+                'company',
                 'Số điện thoại',
                 'Số ĐT',
                 'phone',
@@ -264,18 +361,37 @@ export default {
                 'service',
                 'service_title',
                 'Service',
+                'Loại yêu cầu',
+                'lead_type',
+                'lead_type_label',
+                'Nguồn gửi',
+                'form_source',
+                'form_source_label',
+                'product_context',
+                'Ứng dụng',
+                'application',
+                'Mã sản phẩm',
+                'product_code',
+                'Sản phẩm',
+                'product_title',
+                'Số lượng dự kiến',
+                'quantity',
+                'Thời gian giao hàng mong muốn',
+                'delivery_time',
                 'Nội dung cần hỗ trợ',
                 'Lời nhắn',
                 'note',
                 'message',
                 'customer_note',
                 'content',
+                'estimated_price',
+                'internal_notes',
                 'File đính kèm',
                 'file',
                 'files',
             ]
             return Object.keys(d)
-                .filter((k) => !knownKeys.includes(k))
+                .filter((k) => !knownKeys.includes(k) && d[k] !== null && d[k] !== '')
                 .map((k) => ({ key: k, value: d[k] }))
         },
         allFiles() {

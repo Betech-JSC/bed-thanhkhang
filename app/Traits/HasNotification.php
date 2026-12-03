@@ -88,9 +88,26 @@ trait HasNotification
                         $data['Name'] = $data['Name'] ?? $data['Họ và tên'] ?? $data['name'] ?? '';
                         $data['Email'] = $data['Email'] ?? $data['email'] ?? '';
                         $data['Phone'] = $data['Phone'] ?? $data['Số điện thoại'] ?? $data['phone'] ?? '';
-                        $data['Note'] = $data['Note'] ?? $data['Nội dung cần hỗ trợ'] ?? $data['note'] ?? '';
-                        $data['Service'] = $data['Service'] ?? $data['Dịch vụ'] ?? '';
+                        $data['Note'] = $data['Note'] ?? $data['Nội dung cần hỗ trợ'] ?? $data['Lời nhắn'] ?? $data['note'] ?? '';
+                        $data['Service'] = $data['Service'] ?? $data['Dịch vụ'] ?? $data['Dịch vụ quan tâm'] ?? '';
                         $data['Job'] = $data['Job'] ?? $data['Công việc'] ?? '';
+                        $data['Company'] = $data['Company'] ?? $data['Tên công ty/ Đơn vị'] ?? $data['company'] ?? '';
+                        $data['company'] = $data['company'] ?? $data['Company'];
+                        $data['LeadType'] = $data['LeadType'] ?? $data['Loại yêu cầu'] ?? $data['lead_type_label'] ?? $data['lead_type'] ?? '';
+                        $data['lead_type'] = $data['lead_type'] ?? '';
+                        $data['loai_yeu_cau'] = $data['loai_yeu_cau'] ?? $data['Loại yêu cầu'] ?? $data['lead_type_label'] ?? '';
+                        $data['Application'] = $data['Application'] ?? $data['Ứng dụng'] ?? $data['application'] ?? '';
+                        $data['application'] = $data['application'] ?? $data['Application'];
+                        $data['ung_dung'] = $data['ung_dung'] ?? $data['Application'];
+                        $data['ProductCode'] = $data['ProductCode'] ?? $data['Mã sản phẩm'] ?? $data['product_code'] ?? '';
+                        $data['product_code'] = $data['product_code'] ?? $data['ProductCode'];
+                        $data['ma_san_pham'] = $data['ma_san_pham'] ?? $data['ProductCode'];
+                        $data['Quantity'] = $data['Quantity'] ?? $data['Số lượng dự kiến'] ?? $data['quantity'] ?? '';
+                        $data['quantity'] = $data['quantity'] ?? $data['Quantity'];
+                        $data['so_luong'] = $data['so_luong'] ?? $data['Quantity'];
+                        $data['DeliveryTime'] = $data['DeliveryTime'] ?? $data['Thời gian giao hàng mong muốn'] ?? $data['delivery_time'] ?? '';
+                        $data['delivery_time'] = $data['delivery_time'] ?? $data['DeliveryTime'];
+                        $data['thoi_gian_giao_hang'] = $data['thoi_gian_giao_hang'] ?? $data['DeliveryTime'];
 
                         foreach ($data as $key => $value) {
                             if (is_string($value)) {

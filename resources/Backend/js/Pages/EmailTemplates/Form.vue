@@ -160,7 +160,13 @@ export default {
                 { code: '{{Name}}', label: 'Họ và tên', desc: 'Tên đầy đủ của khách hàng' },
                 { code: '{{Email}}', label: 'Email', desc: 'Địa chỉ email người gửi' },
                 { code: '{{Phone}}', label: 'Số điện thoại', desc: 'SĐT liên hệ' },
+                { code: '{{Company}}', label: 'Tên công ty/Đơn vị', desc: 'Tên công ty hoặc đơn vị liên hệ' },
                 { code: '{{Note}}', label: 'Lời nhắn', desc: 'Nội dung ghi chú khách để lại' },
+                { code: '{{loai_yeu_cau}}', label: 'Loại yêu cầu', desc: 'Yêu cầu báo giá / Tư vấn chọn sản phẩm' },
+                { code: '{{ung_dung}}', label: 'Ứng dụng', desc: 'Danh mục sản phẩm chính khách chọn' },
+                { code: '{{ma_san_pham}}', label: 'Mã sản phẩm', desc: 'Mã SKU / tên sản phẩm cần báo giá' },
+                { code: '{{so_luong}}', label: 'Số lượng dự kiến', desc: 'Số lượng vật tư dự kiến đặt hàng' },
+                { code: '{{thoi_gian_giao_hang}}', label: 'Thời gian giao hàng', desc: 'Thời gian giao hàng mong muốn' },
                 { code: '{{OrderID}}', label: 'Mã đơn hàng', desc: 'Mã số định danh (VD: #123)' },
                 { code: '{{CreatedAt}}', label: 'Ngày đăng ký', desc: 'Thời gian gửi form (H:i d/m/Y)' },
                 { code: '{{Facebook}}', label: 'Link Facebook', desc: 'Đường dẫn trang cá nhân FB' },
@@ -187,7 +193,13 @@ export default {
                 Name: 'Nguyễn Văn A',
                 Email: 'customer@example.com',
                 Phone: '0987654321',
+                Company: 'Công ty TNHH Kỹ thuật ABC',
                 Note: 'Tôi cần tư vấn thêm về dịch vụ này.',
+                loai_yeu_cau: 'Yêu cầu báo giá',
+                ung_dung: 'Xích thang cuốn',
+                ma_san_pham: 'TL133 - Xích thang cuốn bước lớn TL133',
+                so_luong: '50 mét',
+                thoi_gian_giao_hang: 'Trong 1 tuần',
                 OrderID: '#1234',
                 CreatedAt: '15:30 28/02/2026',
                 Facebook: 'https://facebook.com/nguyenvana',
@@ -222,17 +234,19 @@ export default {
             return this.replacePlaceholders(this.formData.content || '')
         },
         groupedPlaceholders() {
-            const common = this.placeholders.filter(p => ['{{Name}}', '{{Email}}', '{{Phone}}', '{{Note}}'].includes(p.code))
+            const common = this.placeholders.filter(p => ['{{Name}}', '{{Email}}', '{{Phone}}', '{{Company}}', '{{Note}}'].includes(p.code))
+            const rfq = this.placeholders.filter(p => ['{{loai_yeu_cau}}', '{{ung_dung}}', '{{ma_san_pham}}', '{{so_luong}}', '{{thoi_gian_giao_hang}}'].includes(p.code))
             const course = this.placeholders.filter(p => ['{{CourseTitle}}', '{{Facebook}}', '{{Status}}', '{{School}}'].includes(p.code))
             const pricing = this.placeholders.filter(p => ['{{CourseOriginalPrice}}', '{{FinalPrice}}', '{{VoucherCode}}', '{{CourseInfo}}'].includes(p.code))
             const discounts = this.placeholders.filter(p => p.code.includes('Discount') || p.code.includes('OldStudent') || p.code.includes('Name'))
 
             return [
                 { title: 'Thông tin cơ bản', icon: 'ph-user-bold', items: common },
+                { title: 'Báo giá & Tư vấn (RFQ)', icon: 'ph-clipboard-text-bold', items: rfq },
                 { title: 'Thông tin khóa học', icon: 'ph-book-open-bold', items: course },
                 { title: 'Thanh toán & Voucher', icon: 'ph-credit-card-bold', items: pricing },
                 { title: 'Chi tiết ưu đãi', icon: 'ph-tag-bold', items: discounts },
-                { title: 'Khác', icon: 'ph-dots-three-outline-bold', items: this.placeholders.filter(p => !common.includes(p) && !course.includes(p) && !pricing.includes(p) && !discounts.includes(p)) }
+                { title: 'Khác', icon: 'ph-dots-three-outline-bold', items: this.placeholders.filter(p => !common.includes(p) && !rfq.includes(p) && !course.includes(p) && !pricing.includes(p) && !discounts.includes(p)) }
             ].filter(g => g.items.length > 0)
         }
     },
