@@ -42,7 +42,7 @@
                             {{ tt('LIÊN HỆ VỚI CHÚNG TÔI') }}
                         </h1>
                         <p class="text-[14px] leading-[1.6] text-white max-w-[400px] drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]">
-                            {{ tt('Đội ngũ tư vấn viên của Thành Khang Tecsat luôn sẵn sàng hỗ trợ báo giá, tư vấn kỹ thuật và cung ứng vật tư chính hãng trên toàn quốc') }}
+                            {{ tt('Đội ngũ tư vấn viên của Thành Khang luôn sẵn sàng hỗ trợ báo giá, tư vấn kỹ thuật và cung ứng vật tư chính hãng trên toàn quốc') }}
                         </p>
                     </div>
                 </div>
@@ -442,7 +442,7 @@ const displayPhone = computed(() => site.value.hotline || '0967 732 665')
 const cleanPhone = computed(() => String(displayPhone.value).replace(/[^\d+]/g, ''))
 const displayEmail = computed(() => site.value.general_email || 'info@dvktthanhkhang.vn')
 const displayHours = computed(() => site.value.general_working_hours || '08:00 – 17:30 (T2 – T6)')
-const displayTaxCode = computed(() => site.value.general_tax_code || site.value.tax_code || '107621881')
+const displayTaxCode = computed(() => site.value.general_tax_code || site.value.tax_code || '0107621881')
 
 const contactCards = computed(() => [
     {

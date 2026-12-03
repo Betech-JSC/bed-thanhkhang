@@ -21,12 +21,12 @@ class ThanhKhangAboutMissionVisionSeeder extends Seeder
         $bannerImagePath = '/assets/images/about/about-mission-vision-bg.png';
         $bannerTranslations = [
             'vi' => [
-                'title' => 'Sứ mệnh và Tầm nhìn - Thành Khang Tecsat',
-                'alt' => 'Sứ mệnh và Tầm nhìn - Thành Khang Tecsat',
+                'title' => 'Sứ mệnh và Tầm nhìn - Thành Khang',
+                'alt' => 'Sứ mệnh và Tầm nhìn - Thành Khang',
             ],
             'en' => [
-                'title' => 'Mission and Vision - Thanh Khang Tecsat',
-                'alt' => 'Mission and Vision - Thanh Khang Tecsat',
+                'title' => 'Mission and Vision - Thanh Khang',
+                'alt' => 'Mission and Vision - Thanh Khang',
             ],
         ];
 

@@ -21,14 +21,14 @@ class ThanhKhangHomeProcessSeeder extends Seeder
         $bannerImagePath = '/assets/images/homepage/process-left-bg.png';
         $bannerTranslations = [
             'vi' => [
-                'title' => 'QUY TRÌNH TIẾP NHẬN & LÀM VIỆC TẠI THÀNH KHANG TECSAT',
+                'title' => 'QUY TRÌNH TIẾP NHẬN & LÀM VIỆC TẠI THÀNH KHANG',
                 'description' => 'Xích công nghiệp chính hãng, đa dạng kích thước, đáp ứng nhiều điều kiện làm việc khác nhau. Đội ngũ kỹ thuật tư vấn lựa chọn đúng loại xích theo tải trọng và ứng dụng thực tế, giúp quý khách tối ưu chi phí và hạn chế gián đoạn sản xuất',
-                'alt' => 'Quy trình tiếp nhận và làm việc tại Thành Khang Tecsat',
+                'alt' => 'Quy trình tiếp nhận và làm việc tại Thành Khang',
             ],
             'en' => [
-                'title' => 'ORDER INTAKE & WORKFLOW PROCESS AT THANH KHANG TECSAT',
+                'title' => 'ORDER INTAKE & WORKFLOW PROCESS AT THANH KHANG',
                 'description' => 'Genuine industrial chains in diverse sizes for various operating conditions. Our engineering team advises the right chain selection by load capacity and real application, helping you optimize costs and minimize production downtime.',
-                'alt' => 'Order Intake and Workflow Process at Thanh Khang Tecsat',
+                'alt' => 'Order Intake and Workflow Process at Thanh Khang',
             ],
         ];
 

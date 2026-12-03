@@ -184,7 +184,7 @@ class DocumentLibraryCmsTest extends TestCase
         ], $page1['pagination']);
 
         $expectedPage1FigmaTitles = [
-            'Catalogue tổng hợp Xích thang cuốn Universal Chain (Bậc thang thương mại & công cộng)',
+            'Catalogue tổng hợp Xích thang cuốn nhập khẩu chính hãng (Bậc thang thương mại & công cộng)',
             'Data sheet Xích bãi đỗ xe tuần hoàn đứng LTAL666 (Vertical circulation)',
             'Thông số kỹ thuật Tay vịn thang cuốn & Bánh xe thang cuốn chính hãng',
             'Catalogue Xích bãi đỗ xe lập thể & Xích dẫn động thang nâng ô tô',
@@ -193,7 +193,7 @@ class DocumentLibraryCmsTest extends TestCase
             'Tài liệu kỹ thuật Quạt BLDC & Giải pháp tiết kiệm điện cho thang cuốn',
             'Quy chuẩn kích thước Xích con lăn tiêu chuẩn ANSI / DIN & Bảng tra mã',
             'Hướng dẫn kiểm tra, đo đạc bước xích & bảo trì xích thang cuốn định kỳ',
-            'Hồ sơ năng lực & Chứng nhận đại lý ủy quyền Thành Khang Tecsat (CO/CQ)',
+            'Hồ sơ năng lực & Chứng nhận đại lý ủy quyền Thành Khang (CO/CQ)',
         ];
         $this->assertSame($expectedPage1FigmaTitles, array_column($page1['documents'], 'title'));
 
@@ -324,7 +324,7 @@ class DocumentLibraryCmsTest extends TestCase
         $document = Post::where('type', Post::TYPE_DOCUMENT)
             ->orderBy('position', 'asc')
             ->firstOrFail();
-        $document->download = '/static/files/universal-chain-catalogue-2026.pdf';
+        $document->download = '/static/files/escalator-chain-catalogue-2026.pdf';
         $document->save();
 
         $this->assertFalse(Cache::has('documents_library_vi'));
@@ -332,12 +332,12 @@ class DocumentLibraryCmsTest extends TestCase
 
         $viAfterPost = $this->getJson('/tai-lieu/thu-vien')->assertStatus(200)->json();
         $this->assertTrue($viAfterPost['documents'][0]['has_file']);
-        $this->assertSame('/static/files/universal-chain-catalogue-2026.pdf', $viAfterPost['documents'][0]['download_url']);
-        $this->assertSame('/static/files/universal-chain-catalogue-2026.pdf', $viAfterPost['documents'][0]['file_url']);
+        $this->assertSame('/static/files/escalator-chain-catalogue-2026.pdf', $viAfterPost['documents'][0]['download_url']);
+        $this->assertSame('/static/files/escalator-chain-catalogue-2026.pdf', $viAfterPost['documents'][0]['file_url']);
 
         $enAfterPost = $this->getJson('/en/documents/library')->assertStatus(200)->json();
         $this->assertTrue($enAfterPost['documents'][0]['has_file']);
-        $this->assertSame('/static/files/universal-chain-catalogue-2026.pdf', $enAfterPost['documents'][0]['download_url']);
+        $this->assertSame('/static/files/escalator-chain-catalogue-2026.pdf', $enAfterPost['documents'][0]['download_url']);
         $this->assertTrue(Cache::has('documents_library_vi'));
         $this->assertTrue(Cache::has('documents_library_en'));
 

@@ -94,10 +94,10 @@ class ThanhKhangDocumentLibrarySeeder extends Seeder
                 // 1-10: Khớp chính xác thứ tự & tiêu đề Figma 1264:49226
                 [
                     'category' => 'linh-kien-thang-cuon',
-                    'vi_title' => 'Catalogue tổng hợp Xích thang cuốn Universal Chain (Bậc thang thương mại & công cộng)',
-                    'en_title' => 'Universal Chain Escalator Step Chain General Catalogue (Commercial & Public Duty)',
-                    'vi_desc' => 'Tổng hợp thông số tải trọng, bước xích và bản vẽ kỹ thuật xích thang cuốn Universal Chain.',
-                    'en_desc' => 'Technical specifications, breaking loads, and engineering drawings for Universal Chain escalator step chains.',
+                    'vi_title' => 'Catalogue tổng hợp Xích thang cuốn nhập khẩu chính hãng (Bậc thang thương mại & công cộng)',
+                    'en_title' => 'Genuine Imported Escalator Step Chain General Catalogue (Commercial & Public Duty)',
+                    'vi_desc' => 'Tổng hợp thông số tải trọng, bước xích và bản vẽ kỹ thuật xích thang cuốn nhập khẩu chính hãng.',
+                    'en_desc' => 'Technical specifications, breaking loads, and engineering drawings for genuine imported escalator step chains.',
                 ],
                 [
                     'category' => 'thang-nang-o-to',
@@ -157,8 +157,8 @@ class ThanhKhangDocumentLibrarySeeder extends Seeder
                 ],
                 [
                     'category' => 'xich-cong-nghiep',
-                    'vi_title' => 'Hồ sơ năng lực & Chứng nhận đại lý ủy quyền Thành Khang Tecsat (CO/CQ)',
-                    'en_title' => 'Company Profile & Authorized Distributor Certificates (CO/CQ) – Thanh Khang Tecsat',
+                    'vi_title' => 'Hồ sơ năng lực & Chứng nhận đại lý ủy quyền Thành Khang (CO/CQ)',
+                    'en_title' => 'Company Profile & Authorized Distributor Certificates (CO/CQ) – Thanh Khang',
                     'vi_desc' => 'Hồ sơ năng lực nhà phân phối chính hãng và mẫu chứng nhận xuất xứ, chất lượng CO/CQ.',
                     'en_desc' => 'Corporate capability profile and authorized distributor CO/CQ certification package.',
                 ],

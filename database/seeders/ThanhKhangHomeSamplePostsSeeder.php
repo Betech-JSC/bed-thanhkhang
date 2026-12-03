@@ -44,7 +44,7 @@ class ThanhKhangHomeSamplePostsSeeder extends Seeder
                         . '<li><strong>Vật liệu chế tạo:</strong> Thép hợp kim nhiệt luyện tăng độ bền mỏi hoặc thép không gỉ SUS304/SUS316 cho môi trường ẩm và thực phẩm.</li>'
                         . '</ul>'
                         . '<h2>Tiêu chí lựa chọn và bảo quản đúng kỹ thuật</h2>'
-                        . '<p>Khi thay thế xích con lăn, doanh nghiệp nên đối chiếu đồng thời bước xích, chiều rộng trong (W), đường kính con lăn và tốc độ vòng quay của nhông xích. Thành Khang Tecsat luôn cung cấp đầy đủ bảng thông số kỹ thuật và chứng chỉ CO/CQ chính hãng cho mọi dòng xích ANSI.</p>',
+                        . '<p>Khi thay thế xích con lăn, doanh nghiệp nên đối chiếu đồng thời bước xích, chiều rộng trong (W), đường kính con lăn và tốc độ vòng quay của nhông xích. Thành Khang luôn cung cấp đầy đủ bảng thông số kỹ thuật và chứng chỉ CO/CQ chính hãng cho mọi dòng xích ANSI.</p>',
                 ],
                 'en' => [
                     'title' => 'What Is an ANSI Standard Roller Chain? Essential Guide for Beginners',
@@ -60,7 +60,7 @@ class ThanhKhangHomeSamplePostsSeeder extends Seeder
                         . '<li><strong>Material Selection:</strong> Heat-treated alloy steel for high fatigue endurance, or SUS304/SUS316 stainless steel for washdown and food-grade facilities.</li>'
                         . '</ul>'
                         . '<h2>Selection and Maintenance Best Practices</h2>'
-                        . '<p>Always verify pitch, inner width, roller outer diameter, and sprocket tooth wear together when ordering replacements. Thanh Khang Tecsat supplies genuine ANSI chains with complete dimensional datasheets and CO/CQ certification.</p>',
+                        . '<p>Always verify pitch, inner width, roller outer diameter, and sprocket tooth wear together when ordering replacements. Thanh Khang supplies genuine ANSI chains with complete dimensional datasheets and CO/CQ certification.</p>',
                 ],
             ],
             [
@@ -124,8 +124,8 @@ class ThanhKhangHomeSamplePostsSeeder extends Seeder
                         . '<li><strong>Xích con lăn trên &amp; con lăn cạnh (TR/SR):</strong> Vận chuyển hàng hóa trơn tru theo tuyến thẳng hoặc cong, ứng dụng rộng rãi trong băng tải hành lý sân bay và kho vận logistics.</li>'
                         . '<li><strong>Xích tải hệ mét M Series &amp; FV Series:</strong> Kết cấu má xích dày chịu tải nặng, phù hợp cho nhà máy vật liệu xây dựng, chế biến gỗ và sản xuất công nghiệp nặng.</li>'
                         . '</ul>'
-                        . '<h2>Tư vấn kỹ thuật chuyên sâu từ Thành Khang Tecsat</h2>'
-                        . '<p>Đội ngũ kỹ sư Thành Khang Tecsat sẵn sàng khảo sát bản vẽ, tính toán hệ số an toàn tải kéo và đề xuất mã xích Universal Chains chuẩn ISO/DIN/ANSI tối ưu nhất cho từng nhà máy.</p>',
+                        . '<h2>Tư vấn kỹ thuật chuyên sâu từ Thành Khang</h2>'
+                        . '<p>Đội ngũ kỹ sư Thành Khang sẵn sàng khảo sát bản vẽ, tính toán hệ số an toàn tải kéo và đề xuất mã xích nhập khẩu chính hãng chuẩn ISO/DIN/ANSI tối ưu nhất cho từng nhà máy.</p>',
                 ],
                 'en' => [
                     'title' => 'Industrial Conveyor Chain Applications: Choosing the Right Type for Every Line',
@@ -139,8 +139,8 @@ class ThanhKhangHomeSamplePostsSeeder extends Seeder
                         . '<li><strong>Top-Roller &amp; Side-Roller Chains (TR/SR):</strong> Deliver low-friction conveying across straight and curved tracks for airport baggage handling and automated logistics hubs.</li>'
                         . '<li><strong>Metric M Series &amp; FV Series Chains:</strong> Heavy-gauge plates engineered for high tensile loads in building materials, timber processing, and heavy manufacturing plants.</li>'
                         . '</ul>'
-                        . '<h2>Engineering Selection Support from Thanh Khang Tecsat</h2>'
-                        . '<p>Our engineering team reviews drawings, calculates working load safety factors, and recommends ISO/DIN/ANSI certified Universal Chains tailored to your facility.</p>',
+                        . '<h2>Engineering Selection Support from Thanh Khang</h2>'
+                        . '<p>Our engineering team reviews drawings, calculates working load safety factors, and recommends ISO/DIN/ANSI certified genuine imported chains tailored to your facility.</p>',
                 ],
             ],
         ];

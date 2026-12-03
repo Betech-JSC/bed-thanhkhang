@@ -27,16 +27,16 @@ class ThanhKhangAboutHeroSeeder extends Seeder
 
         $translations = [
             'vi' => [
-                'subtitle' => 'Về Thành Khang Tecsat',
+                'subtitle' => 'Về Thành Khang',
                 'title' => "KẾT NỐI CHẤT LƯỢNG\nĐỒNG HÀNH BỀN VỮNG",
                 'description' => 'Giải pháp vật tư, linh kiện thang máy – thang cuốn và thiết bị công nghiệp. Cùng doanh nghiệp vận hành an toàn, hiệu quả và liên tục.',
-                'alt' => 'Về Thành Khang Tecsat - Kết nối chất lượng, đồng hành bền vững',
+                'alt' => 'Về Thành Khang - Kết nối chất lượng, đồng hành bền vững',
             ],
             'en' => [
-                'subtitle' => 'About Thanh Khang Tecsat',
+                'subtitle' => 'About Thanh Khang',
                 'title' => "CONNECTING QUALITY\nSUSTAINABLE PARTNERSHIP",
                 'description' => 'Genuine elevator – escalator spare parts, components, and industrial equipment solutions. Partnering with businesses for safe, efficient, and continuous operation.',
-                'alt' => 'About Thanh Khang Tecsat - Connecting Quality, Sustainable Partnership',
+                'alt' => 'About Thanh Khang - Connecting Quality, Sustainable Partnership',
             ],
         ];
 

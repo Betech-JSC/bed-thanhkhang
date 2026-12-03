@@ -11,7 +11,7 @@ use App\Models\Product\ProductCategory;
 class ThanhKhangProductCatalogSeeder extends Seeder
 {
     /**
-     * Idempotent seeder for verified Thanh Khang Tecsat products & 3-tier categories.
+     * Idempotent seeder for verified Thanh Khang products & 3-tier categories.
      * Source: CSV catalog + Excel product specifications + staged local images/drawings.
      * Unmapped / empty categories (SBR, CSM, Hybrid, Bánh xe thang cuốn, Xích dẫn động, Xích inox, Quạt BLDC) are excluded.
      */
@@ -26,8 +26,8 @@ class ThanhKhangProductCatalogSeeder extends Seeder
             $rootCategories = [
                 'linh-kien-thang-cuon' => [
                     'position' => 1,
-                    'vi' => ['title' => 'Linh kiện thang cuốn', 'slug' => 'linh-kien-thang-cuon', 'desc' => 'Tổng kho xích bậc thang cuốn, xích băng tải hành khách, xích dẫn động và xích tay vịn chính hãng Universal Chains.'],
-                    'en' => ['title' => 'Escalator Spare Parts', 'slug' => 'escalator-spare-parts', 'desc' => 'Complete inventory of escalator step chains, passenger conveyor chains, main drive chains, and handrail drive chains from Universal Chains.'],
+                    'vi' => ['title' => 'Linh kiện thang cuốn', 'slug' => 'linh-kien-thang-cuon', 'desc' => 'Tổng kho xích bậc thang cuốn, xích băng tải hành khách, xích dẫn động và xích tay vịn nhập khẩu chính hãng.'],
+                    'en' => ['title' => 'Escalator Spare Parts', 'slug' => 'escalator-spare-parts', 'desc' => 'Complete inventory of genuine imported escalator step chains, passenger conveyor chains, main drive chains, and handrail drive chains.'],
                 ],
                 'linh-kien-thang-nang-o-to' => [
                     'position' => 2,
@@ -394,7 +394,7 @@ class ThanhKhangProductCatalogSeeder extends Seeder
 • Vật liệu và xử lý nhiệt được chọn và tối ưu để xích đạt độ bền, chống mỏi, chống mài mòn và tuổi thọ cao.
 • Bộ phận phối hợp: đĩa xích ăn khớp với mắt xích để dẫn động xích; ray dẫn hướng giữ xích chạy đúng quỹ đạo dọc kết cấu thang.
 • Vị trí hao mòn: ma sát chủ yếu ở khớp chốt – ống lót (mòn làm xích giãn bước); con lăn mòn ở mặt ngoài và chịu mỏi do tiếp xúc với ray.',
-                    'standard_vi' => 'Dòng xích thang cuốn của Universal Chains được thiết kế theo tiêu chuẩn JB/T8545 (quy định dung sai kích thước, lực kéo và chiều dài) và sản xuất trong hệ thống quản lý chất lượng ISO 9001. Các sản phẩm được kiểm tra lực kéo và độ cứng để xác nhận chất lượng xử lý nhiệt.',
+                    'standard_vi' => 'Dòng xích thang cuốn nhập khẩu chính hãng được thiết kế theo tiêu chuẩn JB/T8545 (quy định dung sai kích thước, lực kéo và chiều dài) và sản xuất trong hệ thống quản lý chất lượng ISO 9001. Các sản phẩm được kiểm tra lực kéo và độ cứng để xác nhận chất lượng xử lý nhiệt.',
                     'maintenance_vi' => 'Tuổi thọ thông thường 10–15 năm, có thể đạt 20 năm trở lên nếu bảo trì tốt. Cần kiểm tra bôi trơn và độ giãn bước định kỳ; nên thay xích khi độ giãn bước tích lũy đạt 2–3% bước danh nghĩa (đo trên đoạn 10 mắt xích). Luôn thay đồng thời xích hai bên trái và phải, không thay riêng từng mắt xích.',
                     'image' => '/images/products/thanhkhang/xich-bang-tai-hanh-khach/moving-walkway-chain.webp',
                     'images' => ['/images/products/thanhkhang/xich-bang-tai-hanh-khach/moving-walkway-chain.webp', '/images/products/thanhkhang/xich-bang-tai-hanh-khach/rl133-drawing-vi.webp'],
@@ -426,7 +426,7 @@ class ThanhKhangProductCatalogSeeder extends Seeder
 • Vật liệu và xử lý nhiệt được chọn và tối ưu để xích đạt độ bền, chống mỏi, chống mài mòn và tuổi thọ cao.
 • Bộ phận phối hợp: đĩa xích ăn khớp với mắt xích để dẫn động xích; ray dẫn hướng giữ xích chạy đúng quỹ đạo dọc kết cấu thang.
 • Vị trí hao mòn: ma sát chủ yếu ở khớp chốt – ống lót (mòn làm xích giãn bước); con lăn mòn ở mặt ngoài và chịu mỏi do tiếp xúc với ray.',
-                    'standard_vi' => 'Dòng xích thang cuốn của Universal Chains được thiết kế theo tiêu chuẩn JB/T8545 (quy định dung sai kích thước, lực kéo và chiều dài) và sản xuất trong hệ thống quản lý chất lượng ISO 9001. Các sản phẩm được kiểm tra lực kéo và độ cứng để xác nhận chất lượng xử lý nhiệt.',
+                    'standard_vi' => 'Dòng xích thang cuốn nhập khẩu chính hãng được thiết kế theo tiêu chuẩn JB/T8545 (quy định dung sai kích thước, lực kéo và chiều dài) và sản xuất trong hệ thống quản lý chất lượng ISO 9001. Các sản phẩm được kiểm tra lực kéo và độ cứng để xác nhận chất lượng xử lý nhiệt.',
                     'maintenance_vi' => 'Tuổi thọ thông thường 10–15 năm, có thể đạt 20 năm trở lên nếu bảo trì tốt. Cần kiểm tra bôi trơn và độ giãn bước định kỳ; nên thay xích khi độ giãn bước tích lũy đạt 2–3% bước danh nghĩa (đo trên đoạn 10 mắt xích). Luôn thay đồng thời xích hai bên trái và phải, không thay riêng từng mắt xích.',
                     'image' => '/images/products/thanhkhang/xich-bang-tai-hanh-khach/moving-walkway-chain.webp',
                     'images' => ['/images/products/thanhkhang/xich-bang-tai-hanh-khach/moving-walkway-chain.webp', '/images/products/thanhkhang/xich-bang-tai-hanh-khach/rl133h-drawing-vi.webp'],
@@ -458,7 +458,7 @@ class ThanhKhangProductCatalogSeeder extends Seeder
 • Vật liệu và xử lý nhiệt được chọn và tối ưu để xích đạt độ bền, chống mỏi, chống mài mòn và tuổi thọ cao.
 • Bộ phận phối hợp: đĩa xích ăn khớp với mắt xích để dẫn động xích; ray dẫn hướng giữ xích chạy đúng quỹ đạo dọc kết cấu thang.
 • Vị trí hao mòn: ma sát chủ yếu ở khớp chốt – ống lót (mòn làm xích giãn bước); con lăn mòn ở mặt ngoài và chịu mỏi do tiếp xúc với ray.',
-                    'standard_vi' => 'Dòng xích thang cuốn của Universal Chains được thiết kế theo tiêu chuẩn JB/T8545 (quy định dung sai kích thước, lực kéo và chiều dài) và sản xuất trong hệ thống quản lý chất lượng ISO 9001. Các sản phẩm được kiểm tra lực kéo và độ cứng để xác nhận chất lượng xử lý nhiệt.',
+                    'standard_vi' => 'Dòng xích thang cuốn nhập khẩu chính hãng được thiết kế theo tiêu chuẩn JB/T8545 (quy định dung sai kích thước, lực kéo và chiều dài) và sản xuất trong hệ thống quản lý chất lượng ISO 9001. Các sản phẩm được kiểm tra lực kéo và độ cứng để xác nhận chất lượng xử lý nhiệt.',
                     'maintenance_vi' => 'Tuổi thọ thông thường 10–15 năm, có thể đạt 20 năm trở lên nếu bảo trì tốt. Cần kiểm tra bôi trơn và độ giãn bước định kỳ; nên thay xích khi độ giãn bước tích lũy đạt 2–3% bước danh nghĩa (đo trên đoạn 10 mắt xích). Luôn thay đồng thời xích hai bên trái và phải, không thay riêng từng mắt xích.',
                     'image' => '/images/products/thanhkhang/xich-bang-tai-hanh-khach/moving-walkway-chain.webp',
                     'images' => ['/images/products/thanhkhang/xich-bang-tai-hanh-khach/moving-walkway-chain.webp', '/images/products/thanhkhang/xich-bang-tai-hanh-khach/rl135-drawing-vi.webp'],
@@ -491,7 +491,7 @@ class ThanhKhangProductCatalogSeeder extends Seeder
 • Vật liệu và xử lý nhiệt được chọn và tối ưu để xích đạt độ bền, chống mỏi, chống mài mòn và tuổi thọ cao.
 • Bộ phận phối hợp: đĩa xích ăn khớp với mắt xích để dẫn động xích và giữ các bậc thang chuyển động đồng bộ; ray dẫn hướng giữ xích chạy đúng quỹ đạo dọc kết cấu thang.
 • Vị trí hao mòn: ma sát chủ yếu ở khớp chốt – ống lót (mòn làm xích giãn bước); con lăn mòn ở mặt ngoài và chịu mỏi do tiếp xúc với ray.',
-                    'standard_vi' => 'Dòng xích thang cuốn của Universal Chains được thiết kế theo tiêu chuẩn JB/T8545 (quy định dung sai kích thước, lực kéo và chiều dài) và sản xuất trong hệ thống quản lý chất lượng ISO 9001. Các sản phẩm được kiểm tra lực kéo và độ cứng để xác nhận chất lượng xử lý nhiệt.',
+                    'standard_vi' => 'Dòng xích thang cuốn nhập khẩu chính hãng được thiết kế theo tiêu chuẩn JB/T8545 (quy định dung sai kích thước, lực kéo và chiều dài) và sản xuất trong hệ thống quản lý chất lượng ISO 9001. Các sản phẩm được kiểm tra lực kéo và độ cứng để xác nhận chất lượng xử lý nhiệt.',
                     'maintenance_vi' => 'Cụm chốt – ống lót tự bôi trơn nên xích không cần hoặc rất ít cần bảo trì. Vẫn nên kiểm tra định kỳ độ giãn bước; thay xích khi độ giãn bước tích lũy đạt 2–3% bước danh nghĩa (đo trên đoạn 10 mắt xích) và thay đồng thời xích hai bên trái và phải.',
                     'image' => '/images/products/thanhkhang/xich-khong-can-bao-tri/no-maintenance-escalator-step-chain.webp',
                     'images' => ['/images/products/thanhkhang/xich-khong-can-bao-tri/no-maintenance-escalator-step-chain.webp', '/images/products/thanhkhang/xich-khong-can-bao-tri/tl133c-drawing-vi.webp'],
@@ -526,7 +526,7 @@ class ThanhKhangProductCatalogSeeder extends Seeder
 • Vật liệu và xử lý nhiệt được chọn và tối ưu để xích đạt độ bền, chống mỏi, chống mài mòn và tuổi thọ cao.
 • Bộ phận phối hợp: đĩa xích ăn khớp với mắt xích để dẫn động xích và giữ các bậc thang chuyển động đồng bộ; ray dẫn hướng giữ xích chạy đúng quỹ đạo dọc kết cấu thang.
 • Vị trí hao mòn: ma sát chủ yếu ở khớp chốt – ống lót (mòn làm xích giãn bước); con lăn mòn ở mặt ngoài và chịu mỏi do tiếp xúc với ray.',
-                    'standard_vi' => 'Dòng xích thang cuốn của Universal Chains được thiết kế theo tiêu chuẩn JB/T8545 (quy định dung sai kích thước, lực kéo và chiều dài) và sản xuất trong hệ thống quản lý chất lượng ISO 9001. Các sản phẩm được kiểm tra lực kéo và độ cứng để xác nhận chất lượng xử lý nhiệt.',
+                    'standard_vi' => 'Dòng xích thang cuốn nhập khẩu chính hãng được thiết kế theo tiêu chuẩn JB/T8545 (quy định dung sai kích thước, lực kéo và chiều dài) và sản xuất trong hệ thống quản lý chất lượng ISO 9001. Các sản phẩm được kiểm tra lực kéo và độ cứng để xác nhận chất lượng xử lý nhiệt.',
                     'maintenance_vi' => 'Cụm chốt – ống lót tự bôi trơn nên xích không cần hoặc rất ít cần bảo trì. Vẫn nên kiểm tra định kỳ độ giãn bước; thay xích khi độ giãn bước tích lũy đạt 2–3% bước danh nghĩa (đo trên đoạn 10 mắt xích) và thay đồng thời xích hai bên trái và phải.',
                     'image' => '/images/products/thanhkhang/xich-khong-can-bao-tri/no-maintenance-escalator-step-chain.webp',
                     'images' => ['/images/products/thanhkhang/xich-khong-can-bao-tri/no-maintenance-escalator-step-chain.webp', '/images/products/thanhkhang/xich-khong-can-bao-tri/tl133hg-drawing-vi.webp'],
@@ -1673,7 +1673,7 @@ class ThanhKhangProductCatalogSeeder extends Seeder
 • Vật liệu thường dùng của hãng cho xích con lăn: má xích dùng thép 45, 40Mn, 45Mn, 40Cr, 42CrMo, 35CrMn, 50CrMo, 50CrV hoặc thép không gỉ; ống lót dùng thép carbon thấp (10, 20, 20Mn), thép 35 hoặc 40Cr cho xích chịu tải nặng; chốt ưu tiên thép 55CrSi.
 • Xử lý nhiệt: chốt, ống lót và con lăn đều được nhiệt luyện để đạt độ cứng và chống mòn.
 • Vị trí hao mòn: ma sát chủ yếu ở khớp chốt – ống lót, mòn làm xích giãn bước.',
-                    'standard_vi' => 'Xích truyền động thang cuốn của Universal Chains được thiết kế theo tiêu chuẩn ISO 606, kích thước lắp lẫn tương đương xích con lăn tiêu chuẩn dòng A và dòng B (mã xích theo hệ ISO/DIN). Hệ thống quản lý chất lượng ISO 9001.',
+                    'standard_vi' => 'Xích truyền động thang cuốn nhập khẩu chính hãng được thiết kế theo tiêu chuẩn ISO 606, kích thước lắp lẫn tương đương xích con lăn tiêu chuẩn dòng A và dòng B (mã xích theo hệ ISO/DIN). Hệ thống quản lý chất lượng ISO 9001.',
                     'maintenance_vi' => 'Chưa xác định tuổi thọ và chu kỳ thay thế riêng cho xích tay vịn. Nên bôi trơn đều để giảm ma sát và ăn mòn, kiểm tra độ mòn và độ giãn bước, đồng thời làm sạch bụi bẩn bám trên xích. Khi đo bước, chọn đoạn xích thẳng, không xoắn, dùng thước cặp đo từ tâm chốt này đến tâm chốt kế tiếp và so với thông số xích mới.',
                     'image' => '/images/products/thanhkhang/xich-tay-vin/handrail-16b-1-sheet-vi.webp',
                     'images' => ['/images/products/thanhkhang/xich-tay-vin/handrail-16b-1-sheet-vi.webp'],
@@ -1712,7 +1712,7 @@ class ThanhKhangProductCatalogSeeder extends Seeder
 • Vật liệu thường dùng của hãng cho xích con lăn: má xích dùng thép 45, 40Mn, 45Mn, 40Cr, 42CrMo, 35CrMn, 50CrMo, 50CrV hoặc thép không gỉ; ống lót dùng thép carbon thấp (10, 20, 20Mn), thép 35 hoặc 40Cr cho xích chịu tải nặng; chốt ưu tiên thép 55CrSi.
 • Xử lý nhiệt: chốt, ống lót và con lăn đều được nhiệt luyện để đạt độ cứng và chống mòn.
 • Vị trí hao mòn: ma sát chủ yếu ở khớp chốt – ống lót, mòn làm xích giãn bước.',
-                    'standard_vi' => 'Xích truyền động thang cuốn của Universal Chains được thiết kế theo tiêu chuẩn ISO 606, kích thước lắp lẫn tương đương xích con lăn tiêu chuẩn dòng A và dòng B (mã xích theo hệ ISO/DIN). Hệ thống quản lý chất lượng ISO 9001.',
+                    'standard_vi' => 'Xích truyền động thang cuốn nhập khẩu chính hãng được thiết kế theo tiêu chuẩn ISO 606, kích thước lắp lẫn tương đương xích con lăn tiêu chuẩn dòng A và dòng B (mã xích theo hệ ISO/DIN). Hệ thống quản lý chất lượng ISO 9001.',
                     'maintenance_vi' => 'Chưa xác định tuổi thọ và chu kỳ thay thế riêng cho xích tay vịn. Nên bôi trơn đều để giảm ma sát và ăn mòn, kiểm tra độ mòn và độ giãn bước, đồng thời làm sạch bụi bẩn bám trên xích. Khi đo bước, chọn đoạn xích thẳng, không xoắn, dùng thước cặp đo từ tâm chốt này đến tâm chốt kế tiếp và so với thông số xích mới.',
                     'image' => '/images/products/thanhkhang/xich-tay-vin/handrail-16b-2-sheet-vi.webp',
                     'images' => ['/images/products/thanhkhang/xich-tay-vin/handrail-16b-2-sheet-vi.webp'],
@@ -1752,7 +1752,7 @@ class ThanhKhangProductCatalogSeeder extends Seeder
 • Vật liệu thường dùng của hãng cho xích con lăn: má xích dùng thép 45, 40Mn, 45Mn, 40Cr, 42CrMo, 35CrMn, 50CrMo, 50CrV hoặc thép không gỉ; ống lót dùng thép carbon thấp (10, 20, 20Mn), thép 35 hoặc 40Cr cho xích chịu tải nặng; chốt ưu tiên thép 55CrSi.
 • Xử lý nhiệt: chốt, ống lót và con lăn đều được nhiệt luyện để đạt độ cứng và chống mòn.
 • Vị trí hao mòn: ma sát chủ yếu ở khớp chốt – ống lót, mòn làm xích giãn bước.',
-                    'standard_vi' => 'Xích truyền động thang cuốn của Universal Chains được thiết kế theo tiêu chuẩn ISO 606, kích thước lắp lẫn tương đương xích con lăn tiêu chuẩn dòng A và dòng B (mã xích theo hệ ISO/DIN). Hệ thống quản lý chất lượng ISO 9001.',
+                    'standard_vi' => 'Xích truyền động thang cuốn nhập khẩu chính hãng được thiết kế theo tiêu chuẩn ISO 606, kích thước lắp lẫn tương đương xích con lăn tiêu chuẩn dòng A và dòng B (mã xích theo hệ ISO/DIN). Hệ thống quản lý chất lượng ISO 9001.',
                     'maintenance_vi' => 'Chưa xác định tuổi thọ và chu kỳ thay thế riêng cho xích tay vịn. Nên bôi trơn đều để giảm ma sát và ăn mòn, kiểm tra độ mòn và độ giãn bước, đồng thời làm sạch bụi bẩn bám trên xích. Khi đo bước, chọn đoạn xích thẳng, không xoắn, dùng thước cặp đo từ tâm chốt này đến tâm chốt kế tiếp và so với thông số xích mới.',
                     'image' => '/images/products/thanhkhang/xich-tay-vin/handrail-16a-2-sheet-vi.webp',
                     'images' => ['/images/products/thanhkhang/xich-tay-vin/handrail-16a-2-sheet-vi.webp'],
@@ -1792,7 +1792,7 @@ class ThanhKhangProductCatalogSeeder extends Seeder
 • Vật liệu thường dùng của hãng cho xích con lăn: má xích dùng thép 45, 40Mn, 45Mn, 40Cr, 42CrMo, 35CrMn, 50CrMo, 50CrV hoặc thép không gỉ; ống lót dùng thép carbon thấp (10, 20, 20Mn), thép 35 hoặc 40Cr cho xích chịu tải nặng; chốt ưu tiên thép 55CrSi.
 • Xử lý nhiệt: chốt, ống lót và con lăn đều được nhiệt luyện để đạt độ cứng và chống mòn.
 • Vị trí hao mòn: ma sát chủ yếu ở khớp chốt – ống lót, mòn làm xích giãn bước.',
-                    'standard_vi' => 'Xích truyền động thang cuốn của Universal Chains được thiết kế theo tiêu chuẩn ISO 606, kích thước lắp lẫn tương đương xích con lăn tiêu chuẩn dòng A và dòng B (mã xích theo hệ ISO/DIN). Hệ thống quản lý chất lượng ISO 9001.',
+                    'standard_vi' => 'Xích truyền động thang cuốn nhập khẩu chính hãng được thiết kế theo tiêu chuẩn ISO 606, kích thước lắp lẫn tương đương xích con lăn tiêu chuẩn dòng A và dòng B (mã xích theo hệ ISO/DIN). Hệ thống quản lý chất lượng ISO 9001.',
                     'maintenance_vi' => 'Chưa xác định tuổi thọ và chu kỳ thay thế riêng cho xích tay vịn. Nên bôi trơn đều để giảm ma sát và ăn mòn, kiểm tra độ mòn và độ giãn bước, đồng thời làm sạch bụi bẩn bám trên xích. Khi đo bước, chọn đoạn xích thẳng, không xoắn, dùng thước cặp đo từ tâm chốt này đến tâm chốt kế tiếp và so với thông số xích mới.',
                     'image' => '/images/products/thanhkhang/xich-tay-vin/handrail-16aft-2-sheet-vi.webp',
                     'images' => ['/images/products/thanhkhang/xich-tay-vin/handrail-16aft-2-sheet-vi.webp'],
@@ -4368,7 +4368,7 @@ class ThanhKhangProductCatalogSeeder extends Seeder
                     $payload['compare_at_price'] = null;
                 }
                 if ($hasMaterialCol) {
-                    $payload['material'] = 'Thép hợp kim / Thép carbon nhiệt luyện (Universal Chains)';
+                    $payload['material'] = 'Thép hợp kim / Thép carbon nhiệt luyện (Hàng nhập khẩu chính hãng)';
                 }
                 if ($hasLeadTimeCol) {
                     $payload['lead_time'] = 'Liên hệ đặt hàng & báo giá B2B';
@@ -4418,7 +4418,7 @@ class ThanhKhangProductCatalogSeeder extends Seeder
                         'seo_slug' => $item['slug_vi'],
                         'description' => $item['desc_vi'],
                         'content' => $contentVi,
-                        'seo_meta_title' => $item['title_vi'] . ' - Thành Khang Tecsat',
+                        'seo_meta_title' => $item['title_vi'] . ' - Thành Khang',
                         'seo_meta_description' => mb_substr($item['desc_vi'], 0, 160),
                     ]
                 );
@@ -4429,10 +4429,10 @@ class ThanhKhangProductCatalogSeeder extends Seeder
                         'title' => $item['title_en'],
                         'slug' => $item['slug_en'],
                         'seo_slug' => $item['slug_en'],
-                        'description' => $item['title_en'] . ' (' . $item['display_code'] . ') - Universal Chains industrial component distributed by Thanh Khang Tecsat.',
+                        'description' => $item['title_en'] . ' (' . $item['display_code'] . ') - Genuine imported industrial component distributed by Thanh Khang.',
                         'content' => $contentEn,
-                        'seo_meta_title' => $item['title_en'] . ' - Thanh Khang Tecsat',
-                        'seo_meta_description' => $item['title_en'] . ' (' . $item['display_code'] . ') distributed by Thanh Khang Tecsat.',
+                        'seo_meta_title' => $item['title_en'] . ' - Thanh Khang',
+                        'seo_meta_description' => $item['title_en'] . ' (' . $item['display_code'] . ') distributed by Thanh Khang.',
                     ]
                 );
 
@@ -4510,7 +4510,7 @@ class ThanhKhangProductCatalogSeeder extends Seeder
                 'slug' => $vi['slug'],
                 'seo_slug' => $vi['slug'],
                 'description' => $vi['desc'],
-                'seo_meta_title' => $vi['title'] . ' - Thành Khang Tecsat',
+                'seo_meta_title' => $vi['title'] . ' - Thành Khang',
                 'seo_meta_description' => $vi['desc'],
             ]
         );
@@ -4522,7 +4522,7 @@ class ThanhKhangProductCatalogSeeder extends Seeder
                 'slug' => $en['slug'],
                 'seo_slug' => $en['slug'],
                 'description' => $en['desc'],
-                'seo_meta_title' => $en['title'] . ' - Thanh Khang Tecsat',
+                'seo_meta_title' => $en['title'] . ' - Thanh Khang',
                 'seo_meta_description' => $en['desc'],
             ]
         );

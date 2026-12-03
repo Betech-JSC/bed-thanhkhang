@@ -32,7 +32,7 @@
                         Messenger
                     </a>
                     <a
-                        :href="$page.props.global?.general_zalo || $page.props.global?.zalo || 'https://zalo.me/0967732665'"
+                        :href="$page.props.global?.general_zalo || $page.props.global?.zalo || $page.props.global?.social_zalo || 'https://zalo.me/42371340851284318'"
                         target="_blank"
                         rel="noopener noreferrer nofollow"
                         class="text-sm text-blue-600 hover:underline"
@@ -60,7 +60,7 @@
             <JPicture src="/assets/images/icon-messenger.webp" alt="icon messenger" class="picture-cover" />
         </a>
         <a
-            :href="$page.props.global?.general_zalo || $page.props.global?.zalo || 'https://zalo.me/0967732665'"
+            :href="$page.props.global?.general_zalo || $page.props.global?.zalo || $page.props.global?.social_zalo || 'https://zalo.me/42371340851284318'"
             target="_blank"
             rel="noopener noreferrer nofollow"
             class="w-12 h-12 rounded-full flex items-center justify-center"

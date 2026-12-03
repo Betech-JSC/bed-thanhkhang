@@ -4,13 +4,578 @@ namespace Database\Seeders;
 
 use App\Models\Policy\Policy;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ThanhKhangPolicySeeder extends Seeder
 {
     /**
+     * Canonical Thành Khang policy definitions aligned with the official Google Doc brief (VI & EN).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function policiesData(): array
+    {
+        return [
+            [
+                'position' => 1,
+                'status' => Policy::STATUS_ACTIVE,
+                'alt_en_slugs' => [],
+                'vi' => [
+                    'title' => 'Chính sách bán hàng',
+                    'slug' => 'chinh-sach-ban-hang',
+                    'seo_slug' => 'chinh-sach-ban-hang',
+                    'seo_meta_title' => 'Chính sách bán hàng - Thành Khang',
+                    'seo_meta_description' => 'Chính sách bán hàng Thành Khang: 100% sản phẩm chính hãng đầy đủ CO, CQ, Test Report, hóa đơn VAT, giao hàng toàn quốc và báo giá nhanh 24/7.',
+                    'content' => <<<'HTML'
+<h3>Sản phẩm chính hãng – Đầy đủ chứng từ</h3>
+<p>Toàn bộ sản phẩm do Thành Khang phân phối là <strong>hàng chính hãng 100%</strong>, được nhập khẩu trực tiếp từ nhà sản xuất. Mỗi đơn hàng đều có đầy đủ:</p>
+<ul>
+    <li><strong>CO (Certificate of Origin)</strong> – Chứng nhận xuất xứ</li>
+    <li><strong>CQ (Certificate of Quality)</strong> – Chứng nhận chất lượng</li>
+    <li><strong>Test Report</strong> – Báo cáo đánh giá kiểm tra sản phẩm trước xuất xưởng</li>
+    <li>Hóa đơn VAT hợp lệ theo quy định</li>
+</ul>
+<p>Các sản phẩm xích truyền động do Thành Khang phân phối đều được dán nhãn truy xuất chứng từ nhập khẩu tương ứng.</p>
+
+<h3>Giao hàng toàn quốc – Đúng tiến độ dự án</h3>
+<ul>
+    <li>Giao hàng đến <strong>chân công trình, nhà máy, kho</strong> trên toàn quốc</li>
+    <li>Thời gian giao hàng: trong ngày hoặc từ 1-5 ngày làm việc (dao động tuỳ khu vực địa lý) đối với hàng sẵn trong kho; đối với hàng đặt trước – thời gian giao hàng đảm bảo theo tiến độ được thống nhất với khách hàng.</li>
+    <li>Sản phẩm được đóng gói theo tiêu chuẩn xuất khẩu, đảm bảo vận chuyển an toàn tới tận tay khách hàng</li>
+</ul>
+
+<h3>Tư vấn kỹ thuật – Trước và sau khi mua hàng</h3>
+<ul>
+    <li>Thành Khang luôn sẵn sàng <strong>tư vấn lựa chọn đúng chủng loại, kích thước, thông số</strong> theo từng ứng dụng cụ thể</li>
+    <li>Hỗ trợ kiểm tra tương thích sản phẩm theo thiết bị thực tế của khách hàng</li>
+</ul>
+
+<h3>Báo giá &amp; Đặt hàng</h3>
+<ul>
+    <li>Báo giá nhanh 24/7 ngay sau khi nhận được yêu cầu</li>
+    <li>Đặt hàng qua email, điện thoại hoặc trực tiếp tại văn phòng/showroom</li>
+    <li>Đơn đặt hàng rõ ràng, minh bạch cho tất cả các đơn hàng.</li>
+</ul>
+HTML,
+                ],
+                'en' => [
+                    'title' => 'Sales Policy',
+                    'slug' => 'sales-policy',
+                    'seo_slug' => 'sales-policy',
+                    'seo_meta_title' => 'Sales Policy - Thanh Khang',
+                    'seo_meta_description' => 'Thanh Khang Sales Policy: 100% genuine imported products with full CO, CQ, Test Report, VAT invoices, nationwide delivery, and 24/7 fast quotations.',
+                    'content' => <<<'HTML'
+<h3>Genuine Products – Complete Documentation</h3>
+<p>All products distributed by Thanh Khang are <strong>100% genuine</strong>, imported directly from manufacturers. Every order is accompanied by complete documentation:</p>
+<ul>
+    <li><strong>CO (Certificate of Origin)</strong> – Proof of product origin</li>
+    <li><strong>CQ (Certificate of Quality)</strong> – Proof of product quality</li>
+    <li><strong>Test Report</strong> – Pre-shipment factory inspection and evaluation report</li>
+    <li>Valid VAT invoice in accordance with applicable regulations</li>
+</ul>
+<p>All drive and transmission chains distributed by Thanh Khang carry traceability labels linked to their corresponding import documentation.</p>
+
+<h3>Nationwide Delivery – On Project Schedule</h3>
+<ul>
+    <li>Delivery directly to <strong>project sites, factories, and warehouses</strong> nationwide</li>
+    <li>Delivery time: same day or within 1–5 business days (depending on geographic region) for in-stock items; for pre-order items, delivery timelines are guaranteed according to the schedule agreed upon with the customer.</li>
+    <li>Products are packed to export standards to ensure safe transit directly to customers</li>
+</ul>
+
+<h3>Technical Consultation – Before and After Purchase</h3>
+<ul>
+    <li>Thanh Khang is always ready to <strong>advise on selecting the right product type, dimensions, and specifications</strong> for each specific application</li>
+    <li>Support for verifying product compatibility with the customer's actual equipment</li>
+</ul>
+
+<h3>Quotation &amp; Ordering</h3>
+<ul>
+    <li>Fast 24/7 quotations immediately upon receiving inquiries</li>
+    <li>Ordering via email, phone, or directly at our office/showroom</li>
+    <li>Clear and transparent purchase orders for every transaction.</li>
+</ul>
+HTML,
+                ],
+            ],
+            [
+                'position' => 2,
+                'status' => Policy::STATUS_ACTIVE,
+                'alt_en_slugs' => [],
+                'vi' => [
+                    'title' => 'Chính sách bảo hành',
+                    'slug' => 'chinh-sach-bao-hanh',
+                    'seo_slug' => 'chinh-sach-bao-hanh',
+                    'seo_meta_title' => 'Chính sách bảo hành - Thành Khang',
+                    'seo_meta_description' => 'Chính sách bảo hành chính hãng 12 tháng tại Thành Khang, điều kiện áp dụng và quy trình tiếp nhận xử lý bảo hành trong vòng 24 giờ.',
+                    'content' => <<<'HTML'
+<p><strong>Bảo hành chính hãng – Yên tâm vận hành</strong></p>
+
+<h3>Thời gian bảo hành</h3>
+<ul>
+    <li><strong>12 tháng</strong> kể từ ngày xuất hóa đơn (hoặc theo điều kiện bảo hành của nhà sản xuất, tùy điều kiện nào đến trước)</li>
+    <li>Áp dụng cho toàn bộ sản phẩm chính hãng do Thành Khang phân phối</li>
+</ul>
+
+<h3>Điều kiện được bảo hành</h3>
+<ul>
+    <li>Sản phẩm bị lỗi do <strong>lỗi nhà sản xuất</strong>: vật liệu, gia công, kết cấu</li>
+    <li>Còn trong thời hạn bảo hành và có đầy đủ chứng từ mua hàng (hóa đơn, phiếu xuất kho)</li>
+    <li>Sản phẩm không bị tác động bởi các yếu tố ngoại cảnh: lắp đặt sai kỹ thuật, vận hành sai thông số, tai nạn, hóa chất ăn mòn ngoài tiêu chuẩn</li>
+</ul>
+
+<h3>Quy trình xử lý bảo hành</h3>
+<ol>
+    <li>Khách hàng thông báo lỗi → Thành Khang tiếp nhận trong vòng <strong>24 giờ</strong></li>
+    <li>Kiểm tra &amp; xác nhận lỗi (tại công trình hoặc tại kho kỹ thuật)</li>
+    <li><strong>Đổi sản phẩm mới</strong> hoặc xử lý kỹ thuật – hoàn thành trong thời gian thỏa thuận</li>
+</ol>
+
+<h3>Các trường hợp không áp dụng bảo hành</h3>
+<ul>
+    <li>Hao mòn tự nhiên trong quá trình sử dụng</li>
+    <li>Lắp đặt không đúng hướng dẫn kỹ thuật</li>
+    <li>Tự ý sửa chữa, thay đổi kết cấu sản phẩm</li>
+    <li>Sản phẩm bị hư hại do thiên tai, tai nạn</li>
+</ul>
+
+<p><strong>Hotline hỗ trợ bảo hành:</strong> <a href="tel:0967732665">0967732665</a> | <strong>Email:</strong> <a href="mailto:info@dvktthanhkhang.vn">info@dvktthanhkhang.vn</a></p>
+HTML,
+                ],
+                'en' => [
+                    'title' => 'Warranty Policy',
+                    'slug' => 'warranty-policy',
+                    'seo_slug' => 'warranty-policy',
+                    'seo_meta_title' => 'Warranty Policy - Thanh Khang',
+                    'seo_meta_description' => 'Official 12-month warranty policy at Thanh Khang covering manufacturer defects with 24-hour intake and transparent technical resolution.',
+                    'content' => <<<'HTML'
+<p><strong>Official Manufacturer Warranty – Peace of Mind in Operation</strong></p>
+
+<h3>Warranty Period</h3>
+<ul>
+    <li><strong>12 months</strong> from the invoice issue date (or according to the manufacturer's warranty terms, whichever comes first)</li>
+    <li>Applies to all genuine products distributed by Thanh Khang</li>
+</ul>
+
+<h3>Warranty Eligibility Conditions</h3>
+<ul>
+    <li>Products defective due to <strong>manufacturing faults</strong>: materials, machining, or structural defects</li>
+    <li>Within the valid warranty period with complete purchase documentation (invoice, warehouse delivery note)</li>
+    <li>Products not affected by external factors: improper installation, operation outside rated specifications, accidents, or exposure to corrosive chemicals beyond standard limits</li>
+</ul>
+
+<h3>Warranty Claim Process</h3>
+<ol>
+    <li>Customer reports the defect → Thanh Khang acknowledges receipt within <strong>24 hours</strong></li>
+    <li>Inspection and defect verification (on-site at the project or at our technical warehouse)</li>
+    <li><strong>Replacement with a new product</strong> or technical remediation – completed within the agreed timeframe</li>
+</ol>
+
+<h3>Warranty Exclusions</h3>
+<ul>
+    <li>Normal wear and tear during operation</li>
+    <li>Installation not in accordance with technical instructions</li>
+    <li>Unauthorized repair or structural modification of the product</li>
+    <li>Product damage caused by natural disasters or accidents</li>
+</ul>
+
+<p><strong>Warranty Support Hotline:</strong> <a href="tel:0967732665">0967732665</a> | <strong>Email:</strong> <a href="mailto:info@dvktthanhkhang.vn">info@dvktthanhkhang.vn</a></p>
+HTML,
+                ],
+            ],
+            [
+                'position' => 3,
+                'status' => Policy::STATUS_ACTIVE,
+                'alt_en_slugs' => [],
+                'vi' => [
+                    'title' => 'Chính sách thanh toán',
+                    'slug' => 'chinh-sach-thanh-toan',
+                    'seo_slug' => 'chinh-sach-thanh-toan',
+                    'seo_meta_title' => 'Chính sách thanh toán - Thành Khang',
+                    'seo_meta_description' => 'Chính sách thanh toán chuyển khoản ngân hàng, xuất hóa đơn VAT và điều khoản đặt cọc theo từng loại đơn hàng tại Thành Khang.',
+                    'content' => <<<'HTML'
+<h3>Hình thức thanh toán</h3>
+<ul>
+    <li><strong>Chuyển khoản ngân hàng</strong> – áp dụng cho tất cả đơn hàng</li>
+    <li>Hóa đơn VAT xuất ngay sau khi xác nhận thanh toán</li>
+</ul>
+
+<h3>Điều khoản thanh toán theo từng loại đơn hàng</h3>
+<p><strong>Đơn hàng có sẵn trong kho:</strong></p>
+<ul>
+    <li>Thanh toán <strong>100% trước khi giao hàng</strong> – áp dụng cho khách hàng mới</li>
+    <li>Khách hàng có hợp đồng dài hạn: thanh toán theo điều khoản hợp đồng đã ký</li>
+</ul>
+
+<p><strong>Đơn hàng đặt trước (nhập theo yêu cầu):</strong></p>
+<ul>
+    <li>Đặt cọc <strong>30–50%</strong> giá trị đơn hàng khi xác nhận đặt hàng</li>
+    <li>Thanh toán phần còn lại trước khi giao hàng.</li>
+</ul>
+
+<p><strong>Đơn hàng giá trị lớn / dự án:</strong></p>
+<ul>
+    <li>Điều khoản thanh toán theo thỏa thuận trong hợp đồng kinh tế</li>
+    <li>Xuất hóa đơn theo tiến độ nghiệm thu</li>
+</ul>
+
+<h3>Lưu ý quan trọng</h3>
+<ul>
+    <li>Đơn hàng chỉ được xử lý và sắp xếp giao hàng sau khi xác nhận thanh toán</li>
+    <li>Mọi thay đổi về điều khoản thanh toán sẽ được thỏa thuận bằng văn bản trước khi đặt hàng</li>
+</ul>
+HTML,
+                ],
+                'en' => [
+                    'title' => 'Payment Policy',
+                    'slug' => 'payment-policy',
+                    'seo_slug' => 'payment-policy',
+                    'seo_meta_title' => 'Payment Policy - Thanh Khang',
+                    'seo_meta_description' => 'Thanh Khang Payment Policy covering bank transfers, VAT invoice issuance, and payment terms for in-stock, pre-order, and project orders.',
+                    'content' => <<<'HTML'
+<h3>Payment Methods</h3>
+<ul>
+    <li><strong>Bank transfer</strong> – applicable to all orders</li>
+    <li>VAT invoices are issued promptly upon payment confirmation</li>
+</ul>
+
+<h3>Payment Terms by Order Type</h3>
+<p><strong>In-stock orders:</strong></p>
+<ul>
+    <li><strong>100% payment prior to delivery</strong> – applicable to new customers</li>
+    <li>Customers with long-term contracts: payment according to the signed contract terms</li>
+</ul>
+
+<p><strong>Pre-orders (imported on request):</strong></p>
+<ul>
+    <li><strong>30–50% deposit</strong> of the order value upon order confirmation</li>
+    <li>Remaining balance paid prior to delivery.</li>
+</ul>
+
+<p><strong>High-value / project orders:</strong></p>
+<ul>
+    <li>Payment terms as agreed in the commercial contract</li>
+    <li>Invoices issued according to acceptance milestones</li>
+</ul>
+
+<h3>Important Notes</h3>
+<ul>
+    <li>Orders are processed and scheduled for delivery only after payment confirmation</li>
+    <li>Any modifications to payment terms must be agreed upon in writing prior to placing the order</li>
+</ul>
+HTML,
+                ],
+            ],
+            [
+                'position' => 4,
+                'status' => Policy::STATUS_ACTIVE,
+                'alt_en_slugs' => [],
+                'vi' => [
+                    'title' => 'Chính sách vận chuyển',
+                    'slug' => 'chinh-sach-van-chuyen',
+                    'seo_slug' => 'chinh-sach-van-chuyen',
+                    'seo_meta_title' => 'Chính sách vận chuyển - Thành Khang',
+                    'seo_meta_description' => 'Chính sách vận chuyển toàn quốc của Thành Khang: bảng thời gian giao hàng theo khu vực, phí vận chuyển, quy chuẩn đóng gói và trách nhiệm giao nhận.',
+                    'content' => <<<'HTML'
+<h3>Phạm vi giao hàng</h3>
+<ul>
+    <li>Toàn quốc</li>
+    <li>Giao đến <strong>tận công trình, nhà máy, kho bãi</strong> theo yêu cầu khách hàng</li>
+</ul>
+
+<h3>Thời gian giao hàng</h3>
+<table>
+    <thead>
+        <tr>
+            <th>Khu vực</th>
+            <th>Hàng có sẵn</th>
+            <th>Hàng đặt trước</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>Hà Nội &amp; lân cận</td>
+            <td>1–2 ngày làm việc</td>
+            <td>Theo lịch nhập hàng</td>
+        </tr>
+        <tr>
+            <td>Các tỉnh miền Bắc</td>
+            <td>2–4 ngày làm việc</td>
+            <td>Theo lịch nhập hàng</td>
+        </tr>
+        <tr>
+            <td>Miền Trung &amp; Miền Nam</td>
+            <td>3–5 ngày làm việc</td>
+            <td>Theo lịch nhập hàng</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>Phí vận chuyển</h3>
+<ul>
+    <li><strong>Miễn phí vận chuyển</strong> cho đơn hàng đạt giá trị tối thiểu theo thỏa thuận</li>
+    <li>Đơn hàng dưới mức tối thiểu: phí vận chuyển tính theo thực tế (cước vận chuyển + đóng gói)</li>
+    <li>Hàng cồng kềnh, hàng kỹ thuật đặc biệt: báo phí vận chuyển riêng trước khi xác nhận đơn</li>
+</ul>
+
+<h3>Đóng gói &amp; Bảo quản hàng hóa</h3>
+<ul>
+    <li>Hàng được đóng gói <strong>theo tiêu chuẩn xuất xưởng</strong> của nhà sản xuất</li>
+    <li>Sản phẩm nhạy cảm (tay vịn cao su, linh kiện điện tử) được gia cố thêm để tránh va đập và ảnh hưởng nhiệt độ trong quá trình vận chuyển</li>
+    <li>Có biên bản bàn giao hàng hóa kèm theo mỗi lô hàng</li>
+</ul>
+
+<h3>Trách nhiệm trong vận chuyển</h3>
+<ul>
+    <li>Thành Khang chịu trách nhiệm với hàng hóa đến thời điểm <strong>bàn giao cho đơn vị vận chuyển</strong></li>
+    <li>Khách hàng kiểm tra hàng ngay khi nhận; khiếu nại về hư hỏng/thiếu hàng trong quá trình vận chuyển cần được báo trong vòng <strong>24 giờ</strong> kể từ khi nhận hàng</li>
+</ul>
+HTML,
+                ],
+                'en' => [
+                    'title' => 'Shipping Policy',
+                    'slug' => 'shipping-policy',
+                    'seo_slug' => 'shipping-policy',
+                    'seo_meta_title' => 'Shipping Policy - Thanh Khang',
+                    'seo_meta_description' => 'Thanh Khang Shipping Policy: nationwide delivery coverage, regional lead-time table, shipping fees, export packaging, and transit responsibilities.',
+                    'content' => <<<'HTML'
+<h3>Delivery Coverage</h3>
+<ul>
+    <li>Nationwide</li>
+    <li>Direct delivery to <strong>project sites, factories, and warehouses</strong> as requested by customers</li>
+</ul>
+
+<h3>Delivery Timeframes</h3>
+<table>
+    <thead>
+        <tr>
+            <th>Region</th>
+            <th>In-Stock Items</th>
+            <th>Pre-Order Items</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>Hanoi &amp; Surrounding Areas</td>
+            <td>1–2 business days</td>
+            <td>According to import schedule</td>
+        </tr>
+        <tr>
+            <td>Northern Provinces</td>
+            <td>2–4 business days</td>
+            <td>According to import schedule</td>
+        </tr>
+        <tr>
+            <td>Central &amp; Southern Vietnam</td>
+            <td>3–5 business days</td>
+            <td>According to import schedule</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>Shipping Fees</h3>
+<ul>
+    <li><strong>Free shipping</strong> for orders meeting the agreed minimum order value</li>
+    <li>Orders below the minimum threshold: shipping fee charged at actual cost (freight + packaging)</li>
+    <li>Oversized or specialized technical cargo: shipping fees quoted separately prior to order confirmation</li>
+</ul>
+
+<h3>Packaging &amp; Cargo Protection</h3>
+<ul>
+    <li>Goods are packed according to the manufacturer's <strong>factory-export standards</strong></li>
+    <li>Sensitive products (rubber handrails, electronic components) receive additional reinforcement to prevent impact damage and temperature effects during transit</li>
+    <li>Each shipment is accompanied by a formal goods handover receipt</li>
+</ul>
+
+<h3>Transit Responsibility</h3>
+<ul>
+    <li>Thanh Khang is responsible for the goods up to the moment of <strong>handover to the shipping carrier</strong></li>
+    <li>Customers should inspect goods immediately upon receipt; any claims regarding transit damage or shortages must be reported within <strong>24 hours</strong> of delivery</li>
+</ul>
+HTML,
+                ],
+            ],
+            [
+                'position' => 5,
+                'status' => Policy::STATUS_ACTIVE,
+                'alt_en_slugs' => ['return-exchange-policy'],
+                'vi' => [
+                    'title' => 'Chính sách đổi trả hàng',
+                    'slug' => 'chinh-sach-doi-tra',
+                    'seo_slug' => 'chinh-sach-doi-tra',
+                    'seo_meta_title' => 'Chính sách đổi trả hàng - Thành Khang',
+                    'seo_meta_description' => 'Điều kiện đổi trả, thời hạn yêu cầu, quy trình thực hiện trong 5–7 ngày làm việc và các trường hợp không áp dụng đổi trả tại Thành Khang.',
+                    'content' => <<<'HTML'
+<h3>Điều kiện đổi trả</h3>
+<p>Thành Khang chấp nhận đổi/trả hàng trong các trường hợp sau:</p>
+<ul>
+    <li><strong>Hàng giao sai chủng loại, sai quy cách</strong> so với đơn hàng đã xác nhận</li>
+    <li><strong>Hàng bị hư hỏng trong quá trình vận chuyển</strong> – có biên bản xác nhận khi nhận hàng</li>
+    <li><strong>Hàng có lỗi nhà sản xuất</strong> – xác định trong quá trình kiểm tra nhập kho hoặc trong thời gian bảo hành</li>
+</ul>
+
+<h3>Thời hạn yêu cầu đổi trả</h3>
+<ul>
+    <li>Đổi/trả do giao sai, hư hỏng vận chuyển: trong vòng <strong>24 giờ</strong> kể từ khi nhận hàng</li>
+    <li>Đổi/trả do lỗi nhà sản xuất: trong thời hạn bảo hành (12 tháng)</li>
+</ul>
+
+<h3>Quy trình thực hiện</h3>
+<ol>
+    <li>Khách hàng thông báo qua hotline hoặc email, kèm <strong>ảnh/video mô tả lỗi</strong> và chứng từ mua hàng</li>
+    <li>Thành Khang xác nhận tiếp nhận trong vòng <strong>24 giờ</strong> và thống nhất phương án xử lý</li>
+    <li>Khách hàng hoàn trả hàng (nguyên đai, nguyên kiện, đầy đủ phụ kiện kèm theo)</li>
+    <li>Thành Khang <strong>đổi hàng mới</strong> hoặc <strong>hoàn tiền</strong> theo thỏa thuận trong vòng 5–7 ngày làm việc</li>
+</ol>
+
+<h3>Các trường hợp không áp dụng đổi trả</h3>
+<ul>
+    <li>Hàng đã được lắp đặt, sử dụng hoặc tác động kỹ thuật</li>
+    <li>Hàng không còn nguyên vẹn bao bì gốc do lỗi của khách hàng</li>
+    <li>Khách hàng tự ý đặt hàng sai thông số, sai model – không đúng với tư vấn kỹ thuật đã xác nhận</li>
+    <li>Yêu cầu đổi trả vượt quá thời hạn quy định</li>
+</ul>
+HTML,
+                ],
+                'en' => [
+                    'title' => 'Return & Exchange Policy',
+                    'slug' => 'return-refund-policy',
+                    'seo_slug' => 'return-refund-policy',
+                    'seo_meta_title' => 'Return & Exchange Policy - Thanh Khang',
+                    'seo_meta_description' => 'Thanh Khang Return & Exchange Policy: eligibility conditions, claim deadlines, 5–7 business day resolution workflow, and exclusions.',
+                    'content' => <<<'HTML'
+<h3>Return &amp; Exchange Eligibility</h3>
+<p>Thanh Khang accepts returns or exchanges under the following circumstances:</p>
+<ul>
+    <li><strong>Wrong product type or incorrect specifications delivered</strong> compared to the confirmed purchase order</li>
+    <li><strong>Goods damaged during transit</strong> – supported by a signed delivery inspection record upon receipt</li>
+    <li><strong>Manufacturing defects</strong> – identified during incoming warehouse inspection or within the warranty period</li>
+</ul>
+
+<h3>Return Request Deadlines</h3>
+<ul>
+    <li>Returns/exchanges due to wrong delivery or transit damage: within <strong>24 hours</strong> of receipt</li>
+    <li>Returns/exchanges due to manufacturing defects: within the warranty period (12 months)</li>
+</ul>
+
+<h3>Return Procedure</h3>
+<ol>
+    <li>Customer notifies Thanh Khang via hotline or email, attaching <strong>photos/videos of the defect</strong> and purchase documents</li>
+    <li>Thanh Khang confirms receipt within <strong>24 hours</strong> and agrees on the resolution plan</li>
+    <li>Customer returns the goods (intact seals, original packaging, and all accompanying accessories)</li>
+    <li>Thanh Khang provides a <strong>new replacement</strong> or <strong>refund</strong> as agreed within 5–7 business days</li>
+</ol>
+
+<h3>Non-Returnable Cases</h3>
+<ul>
+    <li>Goods that have been installed, used, or technically altered</li>
+    <li>Goods whose original packaging is damaged due to customer fault</li>
+    <li>Orders placed independently by the customer with incorrect specifications or model numbers contrary to confirmed technical advice</li>
+    <li>Return requests submitted past the prescribed deadline</li>
+</ul>
+HTML,
+                ],
+            ],
+            [
+                'position' => 6,
+                'status' => Policy::STATUS_ACTIVE,
+                'alt_en_slugs' => [],
+                'vi' => [
+                    'title' => 'Chính sách bảo mật thông tin',
+                    'slug' => 'chinh-sach-bao-mat',
+                    'seo_slug' => 'chinh-sach-bao-mat',
+                    'seo_meta_title' => 'Chính sách bảo mật thông tin - Thành Khang',
+                    'seo_meta_description' => 'Cam kết bảo vệ thông tin cá nhân và thông tin kinh doanh của khách hàng theo quy định pháp luật Việt Nam tại Thành Khang.',
+                    'content' => <<<'HTML'
+<p>Thành Khang cam kết bảo vệ thông tin cá nhân và thông tin kinh doanh của khách hàng theo đúng quy định pháp luật Việt Nam về bảo vệ dữ liệu cá nhân.</p>
+
+<h3>Thông tin chúng tôi thu thập</h3>
+<p>Chúng tôi chỉ thu thập các thông tin cần thiết cho việc cung cấp dịch vụ, bao gồm:</p>
+<ul>
+    <li>Thông tin liên hệ: họ tên, số điện thoại, email, địa chỉ doanh nghiệp</li>
+    <li>Thông tin giao dịch: lịch sử đặt hàng, yêu cầu báo giá, hợp đồng</li>
+    <li>Thông tin kỹ thuật: thông số thiết bị, yêu cầu kỹ thuật liên quan đến đơn hàng</li>
+</ul>
+
+<h3>Mục đích sử dụng thông tin</h3>
+<p>Thông tin khách hàng được sử dụng <strong>chỉ</strong> cho các mục đích sau:</p>
+<ul>
+    <li>Xử lý đơn hàng, báo giá và cung cấp dịch vụ hỗ trợ kỹ thuật</li>
+    <li>Liên hệ xác nhận đơn hàng, thông báo tiến độ giao hàng</li>
+    <li>Cung cấp thông tin sản phẩm mới, chương trình hợp tác theo yêu cầu</li>
+    <li>Tuân thủ nghĩa vụ pháp lý (kế toán, thuế, hải quan)</li>
+</ul>
+
+<h3>Cam kết bảo mật</h3>
+<ul>
+    <li><strong>Không bán, cho thuê hoặc chia sẻ</strong> thông tin khách hàng với bên thứ ba vì mục đích thương mại</li>
+    <li>Thông tin chỉ được chia sẻ với đối tác vận chuyển, nhà máy sản xuất trong phạm vi cần thiết để thực hiện đơn hàng</li>
+    <li>Hệ thống lưu trữ dữ liệu được bảo mật và kiểm soát truy cập nội bộ chặt chẽ</li>
+</ul>
+
+<h3>Quyền của khách hàng</h3>
+<p>Khách hàng có quyền:</p>
+<ul>
+    <li><strong>Yêu cầu xem, chỉnh sửa</strong> thông tin cá nhân đang được lưu trữ</li>
+    <li><strong>Yêu cầu xóa</strong> thông tin khi không còn nhu cầu giao dịch</li>
+    <li><strong>Từ chối nhận</strong> thông tin tiếp thị bất kỳ lúc nào</li>
+</ul>
+<p>Để thực hiện các quyền trên, vui lòng liên hệ trực tiếp qua email hoặc hotline của công ty.</p>
+<p><strong>Liên hệ về bảo mật thông tin:</strong> Email: <a href="mailto:info@dvktthanhkhang.vn">info@dvktthanhkhang.vn</a> | Hotline: <a href="tel:0967732665">0967732665</a></p>
+HTML,
+                ],
+                'en' => [
+                    'title' => 'Privacy Policy',
+                    'slug' => 'privacy-policy',
+                    'seo_slug' => 'privacy-policy',
+                    'seo_meta_title' => 'Privacy Policy - Thanh Khang',
+                    'seo_meta_description' => 'Thanh Khang Privacy Policy detailing our commitment to protecting customer personal and business data under Vietnamese data protection law.',
+                    'content' => <<<'HTML'
+<p>Thanh Khang is committed to protecting customers' personal and business information in full compliance with Vietnamese laws on personal data protection.</p>
+
+<h3>Information We Collect</h3>
+<p>We collect only the information necessary to provide our services, including:</p>
+<ul>
+    <li>Contact information: full name, phone number, email address, and business address</li>
+    <li>Transaction information: order history, quotation requests, and contracts</li>
+    <li>Technical information: equipment specifications and technical requirements related to orders</li>
+</ul>
+
+<h3>Purpose of Information Use</h3>
+<p>Customer information is used <strong>solely</strong> for the following purposes:</p>
+<ul>
+    <li>Processing orders, preparing quotations, and providing technical support services</li>
+    <li>Contacting customers to confirm orders and provide delivery progress updates</li>
+    <li>Sharing information on new products and partnership programs upon request</li>
+    <li>Complying with legal obligations (accounting, taxation, and customs)</li>
+</ul>
+
+<h3>Confidentiality Commitments</h3>
+<ul>
+    <li>We <strong>do not sell, lease, or share</strong> customer information with third parties for commercial purposes</li>
+    <li>Information is shared only with logistics partners and manufacturing plants strictly as required to fulfill orders</li>
+    <li>Our data storage systems are secured with strict internal access controls</li>
+</ul>
+
+<h3>Customer Rights</h3>
+<p>Customers have the right to:</p>
+<ul>
+    <li><strong>Request access to or correction of</strong> stored personal information</li>
+    <li><strong>Request deletion</strong> of information when no longer conducting transactions</li>
+    <li><strong>Opt out of receiving</strong> marketing communications at any time</li>
+</ul>
+<p>To exercise these rights, please contact us directly via our company email or hotline.</p>
+<p><strong>Privacy Contact:</strong> Email: <a href="mailto:info@dvktthanhkhang.vn">info@dvktthanhkhang.vn</a> | Hotline: <a href="tel:0967732665">0967732665</a></p>
+HTML,
+                ],
+            ],
+        ];
+    }
+
+    /**
      * Run the database seeds.
-     * Safe, idempotent seeder using updateOrCreate for 6 B2B Policies (VI / EN).
+     * Safe, idempotent seeder matching existing records by slug (preserving policy IDs & slugs).
      *
      * @return void
      */
@@ -18,288 +583,44 @@ class ThanhKhangPolicySeeder extends Seeder
     {
         error_reporting(E_ALL & ~E_DEPRECATED);
 
-        $policies = [
-            [
-                'position' => 1,
-                'status' => Policy::STATUS_ACTIVE,
-                'vi' => [
-                    'title' => 'Chính sách bán hàng & Báo giá B2B',
-                    'slug' => 'chinh-sach-ban-hang',
-                    'seo_slug' => 'chinh-sach-ban-hang',
-                    'seo_meta_title' => 'Chính sách bán hàng & Báo giá B2B - Thành Khang Tecsat',
-                    'seo_meta_description' => 'Chính sách bán hàng, quy trình tiếp nhận RFQ, báo giá theo khối lượng dự án và hợp đồng cung ứng phụ tùng công nghiệp tại Thành Khang Tecsat.',
-                    'content' => '
-                        <h3>1. Phạm vi cung ứng & Đối tượng phục vụ</h3>
-                        <p>Công ty TNHH Dịch vụ Kỹ thuật Thành Khang Tecsat chuyên cung ứng vật tư, linh kiện cơ khí chính xác cho thang cuốn, thang nâng ô tô tự động, hệ thống băng tải hành lý sân bay, dây chuyền đóng gói công nghiệp và các giải pháp quạt trần công nghiệp BLDC tiết kiệm điện. Khách hàng mục tiêu của chúng tôi bao gồm các ban quản lý tòa nhà thương mại, nhà thầu cơ điện (M&E), cảng hàng không, nhà máy sản xuất và trung tâm logistics trên toàn quốc.</p>
-                        
-                        <h3>2. Quy trình báo giá kỹ thuật (RFQ)</h3>
-                        <p>Mọi yêu cầu báo giá được tiếp nhận qua Hotline/Zalo: <strong>0967732665</strong> hoặc Email: <strong>info@dvktthanhkhang.vn</strong>. Đội ngũ kỹ sư Thành Khang cam kết phản hồi báo giá chi tiết trong vòng 2 – 4 giờ làm việc kể từ khi nhận đủ thông số kỹ thuật (mã phụ tùng, bản vẽ, bước xích, tải trọng đứt, điều kiện môi trường làm việc).</p>
+        if (!Schema::hasTable('policies') || !Schema::hasTable('policy_translations')) {
+            return;
+        }
 
-                        <h3>3. Hiệu lực báo giá & Chính sách giá theo số lượng</h3>
-                        <p>Bảng báo giá RFQ có hiệu lực trong vòng 30 ngày làm việc. Thành Khang Tecsat áp dụng chính sách chiết khấu bậc thang hấp dẫn cho các đơn hàng mua sỉ, đơn hàng dự án quy mô lớn và các hợp đồng bảo trì định kỳ dài hạn.</p>
+        $now = now();
 
-                        <h3>4. Hợp đồng kinh tế & Hóa đơn chứng từ</h3>
-                        <p>100% đơn hàng B2B đều được xác lập bằng hợp đồng kinh tế hoặc đơn đặt hàng (PO) hợp pháp. Chúng tôi cung cấp đầy đủ hóa đơn GTGT (VAT 8% hoặc 10% theo quy định hiện hành) và bộ chứng chỉ xuất xưởng, chứng nhận nguồn gốc xuất xứ (CO) và chứng nhận chất lượng (CQ) của nhà sản xuất.</p>
-                    ',
-                ],
-                'en' => [
-                    'title' => 'B2B Sales & Quotation Policy',
-                    'slug' => 'sales-policy',
-                    'seo_slug' => 'sales-policy',
-                    'seo_meta_title' => 'B2B Sales & Quotation Policy - Thanh Khang Tecsat',
-                    'seo_meta_description' => 'Official B2B sales policies, RFQ intake guidelines, volume pricing tiers, and commercial supply contracts at Thanh Khang Tecsat.',
-                    'content' => '
-                        <h3>1. Scope of Supply & Target Customers</h3>
-                        <p>Thanh Khang Tecsat Technical Services Co., Ltd specializes in supplying precision mechanical parts and engineered components for escalators, automated car parking lifts, airport baggage handling systems, industrial packaging lines, and energy-saving BLDC HVLS ceiling fans. We proudly serve commercial facility managers, M&E contractors, airport authorities, industrial plants, and logistics hubs nationwide.</p>
-                        
-                        <h3>2. Technical RFQ Quotation Procedure</h3>
-                        <p>All quotation requests submitted via Hotline/Zalo (+84 967 732 665) or Email (info@dvktthanhkhang.vn) receive detailed technical responses within 2 to 4 business hours once part numbers, engineering drawings, chain pitch, and operating conditions are verified.</p>
-
-                        <h3>3. Quotation Validity & Tiered Volume Pricing</h3>
-                        <p>Official quotations are valid for 30 business days. We provide competitive tiered discounts for wholesale purchases, infrastructure project packages, and annual framework maintenance agreements.</p>
-
-                        <h3>4. Commercial Contracts & Documentation</h3>
-                        <p>100% of B2B transactions are formalized via commercial contracts or formal Purchase Orders (PO). Deliveries are accompanied by full Value Added Tax (VAT) invoices and complete Certificates of Origin (CO) and Certificates of Quality (CQ).</p>
-                    ',
-                ],
-            ],
-            [
-                'position' => 2,
-                'status' => Policy::STATUS_ACTIVE,
-                'vi' => [
-                    'title' => 'Chính sách thanh toán B2B',
-                    'slug' => 'chinh-sach-thanh-toan',
-                    'seo_slug' => 'chinh-sach-thanh-toan',
-                    'seo_meta_title' => 'Chính sách thanh toán B2B - Thành Khang Tecsat',
-                    'seo_meta_description' => 'Hình thức thanh toán chuyển khoản doanh nghiệp, điều khoản đặt cọc và hạn mức công nợ B2B tại Thành Khang Tecsat.',
-                    'content' => '
-                        <h3>1. Hình thức thanh toán</h3>
-                        <p>Thành Khang Tecsat chấp nhận thanh toán qua tài khoản ngân hàng chính thức của công ty. Toàn bộ thông tin chuyển khoản được ghi rõ trên hợp đồng kinh tế và hóa đơn điện tử.</p>
-
-                        <h3>2. Tiến độ thanh toán tiêu chuẩn cho đơn hàng thương mại</h3>
-                        <ul>
-                            <li><strong>Đợt 1 (Tạm ứng):</strong> Thanh toán 30% - 50% giá trị hợp đồng ngay sau khi hai bên ký kết hợp đồng kinh tế hoặc xác nhận PO.</li>
-                            <li><strong>Đợt 2 (Tất toán):</strong> Thanh toán 50% - 70% giá trị còn lại ngay khi nhận thông báo giao hàng và trước khi bàn giao vật tư tại kho/công trình.</li>
-                        </ul>
-
-                        <h3>3. Chính sách công nợ & Hạn mức tín dụng cho đối tác chiến lược</h3>
-                        <p>Đối với các đối tác nhà thầu M&E, ban quản lý tòa nhà, sân bay và khách hàng thân thiết có lịch sử giao dịch uy tín, Thành Khang Tecsat hỗ trợ chính sách công nợ linh hoạt từ 15 đến 30 ngày kể từ ngày ký biên bản bàn giao và xuất hóa đơn VAT.</p>
-                    ',
-                ],
-                'en' => [
-                    'title' => 'B2B Payment Policy',
-                    'slug' => 'payment-policy',
-                    'seo_slug' => 'payment-policy',
-                    'seo_meta_title' => 'B2B Payment Policy - Thanh Khang Tecsat',
-                    'seo_meta_description' => 'Corporate bank transfer methods, advance deposit terms, and flexible credit payment terms for strategic B2B partners at Thanh Khang Tecsat.',
-                    'content' => '
-                        <h3>1. Payment Methods</h3>
-                        <p>Thanh Khang Tecsat conducts transactions exclusively via official corporate bank accounts. Banking details are explicitly documented in commercial agreements and official electronic VAT invoices.</p>
-
-                        <h3>2. Standard Payment Milestones</h3>
-                        <ul>
-                            <li><strong>Milestone 1 (Advance Deposit):</strong> 30% to 50% of the total contract value upon contract execution or PO confirmation.</li>
-                            <li><strong>Milestone 2 (Balance Settlement):</strong> 50% to 70% upon delivery dispatch notice or prior to physical site handover.</li>
-                        </ul>
-
-                        <h3>3. Credit Terms for Strategic Corporate Partners</h3>
-                        <p>For verified long-term corporate partners, M&E contractors, and airport facilities with strong credit histories, we offer flexible 15-day to 30-day payment credit terms upon delivery acceptance and VAT invoice issuance.</p>
-                    ',
-                ],
-            ],
-            [
-                'position' => 3,
-                'status' => Policy::STATUS_ACTIVE,
-                'vi' => [
-                    'title' => 'Chính sách vận chuyển & Giao nhận công nghiệp',
-                    'slug' => 'chinh-sach-van-chuyen',
-                    'seo_slug' => 'chinh-sach-van-chuyen',
-                    'seo_meta_title' => 'Chính sách vận chuyển công nghiệp - Thành Khang Tecsat',
-                    'seo_meta_description' => 'Quy chuẩn vận chuyển vật tư nặng, đóng kiện gỗ pallet chống va đập và thời gian giao nhận hàng toàn quốc tại Thành Khang Tecsat.',
-                    'content' => '
-                        <h3>1. Phạm vi giao hàng toàn quốc</h3>
-                        <p>Thành Khang Tecsat giao hàng trực tiếp đến tận chân công trình, nhà máy, kho bãi hoặc cảng hàng không trên phạm vi toàn quốc (Hà Nội, TP.HCM, Đà Nẵng, Hải Phòng, Cần Thơ và các khu công nghiệp trọng điểm).</p>
-
-                        <h3>2. Quy chuẩn đóng gói bảo vệ linh kiện cơ khí</h3>
-                        <p>Các phụ tùng tải nặng như xích bậc thang cuốn, xích lá bãi đỗ xe và xích băng tải được bôi dầu bảo quản chống gỉ sét, bọc màng co PE chống ẩm và cố định chắc chắn trong thùng kiện gỗ pallet tiêu chuẩn xuất khẩu, đảm bảo an toàn tuyệt đối trong quá trình bốc xếp và vận tải.</p>
-
-                        <h3>3. Thời gian giao hàng cam kết</h3>
-                        <ul>
-                            <li><strong>Hàng có sẵn tại kho (Hà Nội):</strong> Giao ngay trong ngày tại nội thành Hà Nội hoặc từ 24 - 48 giờ đối với các tỉnh lân cận và TP. Hồ Chí Minh.</li>
-                            <li><strong>Hàng đặt sản xuất hoặc nhập khẩu đặc chủng:</strong> Tiến độ từ 7 - 25 ngày làm việc tùy thuộc vào quy mô đơn hàng và thông số kỹ thuật đặc thù.</li>
-                        </ul>
-                    ',
-                ],
-                'en' => [
-                    'title' => 'Industrial Shipping & Delivery Policy',
-                    'slug' => 'shipping-policy',
-                    'seo_slug' => 'shipping-policy',
-                    'seo_meta_title' => 'Industrial Shipping & Delivery Policy - Thanh Khang Tecsat',
-                    'seo_meta_description' => 'Nationwide delivery logistics, heavy-duty pallet crating standards, and transit lead times at Thanh Khang Tecsat.',
-                    'content' => '
-                        <h3>1. Nationwide Logistics Coverage</h3>
-                        <p>Thanh Khang Tecsat delivers directly to job sites, manufacturing facilities, airport maintenance hangars, and central logistics hubs across Vietnam (Hanoi, Ho Chi Minh City, Da Nang, Hai Phong, and major industrial zones).</p>
-
-                        <h3>2. Industrial Packaging & Protection Standards</h3>
-                        <p>Heavy-duty escalator chains, car lift leaf chains, and conveyor components are coated with anti-corrosion lubricants, wrapped in protective moisture-barrier PE film, and securely crated on export-standard wooden pallets to withstand freight stresses.</p>
-
-                        <h3>3. Committed Delivery Timelines</h3>
-                        <ul>
-                            <li><strong>In-stock Warehouse Items (Hanoi):</strong> Same-day dispatch within Hanoi; 24 to 48 hours for nationwide destinations including Ho Chi Minh City.</li>
-                            <li><strong>Custom Fabricated / Imported Items:</strong> 7 to 25 business days depending on engineering specifications and order volume.</li>
-                        </ul>
-                    ',
-                ],
-            ],
-            [
-                'position' => 4,
-                'status' => Policy::STATUS_ACTIVE,
-                'vi' => [
-                    'title' => 'Chính sách đổi trả & Xử lý sự cố kỹ thuật',
-                    'slug' => 'chinh-sach-doi-tra',
-                    'seo_slug' => 'chinh-sach-doi-tra',
-                    'seo_meta_title' => 'Chính sách đổi trả & Xử lý sự cố - Thành Khang Tecsat',
-                    'seo_meta_description' => 'Điều kiện đổi trả linh kiện, cam kết đổi mới 1:1 đối với lỗi sản xuất và quy trình xử lý khiếu nại kỹ thuật tại Thành Khang Tecsat.',
-                    'content' => '
-                        <h3>1. Cam kết đổi mới 1:1 miễn phí</h3>
-                        <p>Thành Khang Tecsat cam kết đổi mới 100% không phát sinh bất kỳ chi phí nào đối với các trường hợp:</p>
-                        <ul>
-                            <li>Sản phẩm giao sai quy cách, sai mã SKU, sai bước xích hoặc sai thông số kỹ thuật so với hợp đồng đã ký.</li>
-                            <li>Sản phẩm phát sinh lỗi vật liệu, nứt vỡ hoặc biến dạng cơ học do lỗi từ nhà máy sản xuất.</li>
-                            <li>Hàng hóa bị hư hại vật lý trong quá trình vận chuyển do Thành Khang chịu trách nhiệm giao nhận.</li>
-                        </ul>
-
-                        <h3>2. Thời hạn tiếp nhận và thời gian xử lý</h3>
-                        <p>Khách hàng vui lòng kiểm tra và gửi văn bản thông báo sự cố trong vòng 03 ngày làm việc kể từ thời điểm nhận hàng. Đội ngũ kỹ sư Thành Khang sẽ có mặt kiểm tra hiện trường (hoặc thẩm định hồ sơ kỹ thuật) trong vòng 24 giờ và tiến hành xuất đổi vật tư mới trong vòng 2 - 5 ngày làm việc.</p>
-
-                        <h3>3. Điều kiện từ chối đổi trả</h3>
-                        <p>Không áp dụng đổi trả đối với sản phẩm bị biến dạng do lắp đặt sai kỹ thuật, vận hành quá tải trọng cho phép, bảo dưỡng sai cách hoặc không sử dụng chất bôi trơn theo khuyến cáo của hãng.</p>
-                    ',
-                ],
-                'en' => [
-                    'title' => 'Return, Replacement & Technical Claims Policy',
-                    'slug' => 'return-refund-policy',
-                    'seo_slug' => 'return-refund-policy',
-                    'seo_meta_title' => 'Return, Replacement & Claims Policy - Thanh Khang Tecsat',
-                    'seo_meta_description' => 'Component return eligibility, 1:1 replacement guarantees for manufacturing defects, and claim resolution lead times at Thanh Khang Tecsat.',
-                    'content' => '
-                        <h3>1. 100% Free 1:1 Replacement Guarantee</h3>
-                        <p>Thanh Khang Tecsat provides immediate 1:1 replacements free of charge under the following circumstances:</p>
-                        <ul>
-                            <li>Components delivered with incorrect specifications, mismatched part numbers, wrong chain pitches, or deviations from confirmed drawings.</li>
-                            <li>Manufacturing flaws, material defects, or structural failure detected prior to commissioning.</li>
-                            <li>Physical transit damage sustained during transportation arranged by Thanh Khang Tecsat.</li>
-                        </ul>
-
-                        <h3>2. Claim Submission & Resolution Window</h3>
-                        <p>Clients are requested to submit technical inspection notices within 3 business days of delivery. Our technical engineers will conduct site inspections or remote technical evaluations within 24 hours and dispatch replacement units within 2 to 5 business days.</p>
-
-                        <h3>3. Ineligibility Exclusions</h3>
-                        <p>Returns are not accepted for components subjected to incorrect installation alignment, operating beyond rated tensile/load capacities, or inadequate lubrication contrary to manufacturer guidelines.</p>
-                    ',
-                ],
-            ],
-            [
-                'position' => 5,
-                'status' => Policy::STATUS_ACTIVE,
-                'vi' => [
-                    'title' => 'Chính sách bảo hành & Dịch vụ kỹ thuật',
-                    'slug' => 'chinh-sach-bao-hanh',
-                    'seo_slug' => 'chinh-sach-bao-hanh',
-                    'seo_meta_title' => 'Chính sách bảo hành & Dịch vụ kỹ thuật - Thành Khang Tecsat',
-                    'seo_meta_description' => 'Thời hạn bảo hành 12 - 24 tháng, dịch vụ hỗ trợ kỹ thuật bảo trì định kỳ và cam kết chất lượng của Thành Khang Tecsat.',
-                    'content' => '
-                        <h3>1. Thời hạn bảo hành tiêu chuẩn</h3>
-                        <p>Toàn bộ linh kiện cơ khí, xích tải công nghiệp, tay vịn thang cuốn và hệ thống quạt trần công nghiệp BLDC do Thành Khang Tecsat cung ứng được bảo hành chính hãng từ <strong>12 đến 24 tháng</strong> (tùy theo từng nhóm chủng loại sản phẩm và điều khoản hợp đồng).</p>
-
-                        <h3>2. Phạm vi bảo hành hợp lệ</h3>
-                        <p>Bảo hành áp dụng cho mọi lỗi kỹ thuật phát sinh từ vật liệu, quá trình gia công nhiệt luyện, độ dão đứt gãy xích bất thường hoặc lỗi hỏng hóc động cơ điện BLDC trong điều kiện vận hành bình thường theo đúng khuyến cáo kỹ thuật của nhà sản xuất.</p>
-
-                        <h3>3. Dịch vụ hỗ trợ kỹ thuật đồng hành trọn đời</h3>
-                        <p>Bên cạnh bảo hành theo hợp đồng, Thành Khang Tecsat duy trì kênh hỗ trợ kỹ thuật 24/7. Chúng tôi sẵn sàng hỗ trợ kiểm tra độ mòn xích, đo độ căng tay vịn, tư vấn dung sai lắp ráp và đề xuất phương án bảo trì phòng ngừa sự cố cho hệ thống thiết bị của quý khách hàng.</p>
-                    ',
-                ],
-                'en' => [
-                    'title' => 'Warranty & Technical Services Policy',
-                    'slug' => 'warranty-policy',
-                    'seo_slug' => 'warranty-policy',
-                    'seo_meta_title' => 'Warranty & Technical Services Policy - Thanh Khang Tecsat',
-                    'seo_meta_description' => '12 to 24-month comprehensive product warranties, preventive maintenance support, and engineering advisory from Thanh Khang Tecsat.',
-                    'content' => '
-                        <h3>1. Standard Warranty Coverage Period</h3>
-                        <p>All precision mechanical spare parts, industrial conveyor chains, escalator handrails, and BLDC HVLS fans supplied by Thanh Khang Tecsat carry official manufacturer warranties ranging from <strong>12 to 24 months</strong> depending on component classification.</p>
-
-                        <h3>2. Warranty Eligibility</h3>
-                        <p>Warranties cover material fatigue, heat-treatment anomalies, abnormal chain elongation, or BLDC motor drive failures occurring during normal operation under recommended manufacturer working parameters.</p>
-
-                        <h3>3. Lifetime Technical Advisory & Site Support</h3>
-                        <p>In addition to contractual warranties, Thanh Khang Tecsat provides round-the-clock technical advisory. We assist with chain elongation inspections, handrail tension tuning, alignment clearances, and predictive maintenance planning throughout the operational lifecycle.</p>
-                    ',
-                ],
-            ],
-            [
-                'position' => 6,
-                'status' => Policy::STATUS_ACTIVE,
-                'vi' => [
-                    'title' => 'Chính sách bảo mật thông tin doanh nghiệp',
-                    'slug' => 'chinh-sach-bao-mat',
-                    'seo_slug' => 'chinh-sach-bao-mat',
-                    'seo_meta_title' => 'Chính sách bảo mật thông tin doanh nghiệp - Thành Khang Tecsat',
-                    'seo_meta_description' => 'Cam kết bảo mật tuyệt đối bản vẽ kỹ thuật, hồ sơ dự án và thông tin thương mại B2B tại Thành Khang Tecsat.',
-                    'content' => '
-                        <h3>1. Thu thập & Mục đích sử dụng dữ liệu doanh nghiệp</h3>
-                        <p>Thành Khang Tecsat chỉ thu thập các thông tin cần thiết phục vụ giao dịch B2B, bao gồm: tên công ty, mã số thuế, địa chỉ trụ sở, thông tin người liên hệ, bản vẽ kỹ thuật CAD/PDF và thông số vận hành của công trình/nhà xưởng.</p>
-
-                        <h3>2. Cam kết bảo mật bản vẽ kỹ thuật & Bí mật thương mại</h3>
-                        <p>Mọi bản vẽ kỹ thuật, sơ đồ bố trí mặt bằng băng tải và thông tin dự án do khách hàng cung cấp đều được coi là tài sản sở hữu trí tuệ mật. Thành Khang Tecsat cam kết không tiết lộ, sao chép hoặc chuyển giao cho bất kỳ bên thứ ba nào khi chưa có sự chấp thuận bằng văn bản của khách hàng (sẵn sàng ký thỏa thuận bảo mật NDA trước khi tiếp nhận dự án).</p>
-
-                        <h3>3. Lưu trữ an toàn & Xử lý dữ liệu</h3>
-                        <p>Dữ liệu hợp đồng và tài liệu kỹ thuật được lưu trữ an toàn trên hệ thống máy chủ nội bộ được mã hóa. Chúng tôi cam kết không kinh doanh hoặc khai thác dữ liệu khách hàng cho bất kỳ mục đích thương mại ngoài luồng nào khác.</p>
-                    ',
-                ],
-                'en' => [
-                    'title' => 'Corporate Privacy & Data Protection Policy',
-                    'slug' => 'privacy-policy',
-                    'seo_slug' => 'privacy-policy',
-                    'seo_meta_title' => 'Corporate Privacy Policy - Thanh Khang Tecsat',
-                    'seo_meta_description' => 'Strict confidentiality guarantees regarding technical drawings, CAD specifications, project files, and B2B commercial data at Thanh Khang Tecsat.',
-                    'content' => '
-                        <h3>1. Data Collection & Business Purpose</h3>
-                        <p>Thanh Khang Tecsat collects corporate data strictly for executing B2B transactions: legal business names, tax IDs, operational facility addresses, representative contacts, and engineering CAD/PDF drawings.</p>
-
-                        <h3>2. Strict Non-Disclosure & Intellectual Property Protection</h3>
-                        <p>All engineering schematics, conveyor layout designs, and project files provided by clients are treated as strictly confidential trade secrets. Thanh Khang Tecsat commits to signing formal Non-Disclosure Agreements (NDA) and will never disclose or share design data with unauthorized third parties.</p>
-
-                        <h3>3. Secure Storage & Integrity</h3>
-                        <p>Technical dossiers and commercial records are archived within encrypted internal systems. We never sell, lease, or commercially exploit client data.</p>
-                    ',
-                ],
-            ],
-        ];
-
-        foreach ($policies as $data) {
+        foreach (self::policiesData() as $data) {
             $slugVi = $data['vi']['slug'];
             $slugEn = $data['en']['slug'];
+            $enSlugs = array_values(array_unique(array_merge([$slugEn], $data['alt_en_slugs'] ?? [])));
 
-            // Find existing policy by translation slug
+            // Match existing policy by VI slug first, then fallback to EN/legacy slugs.
             $existingTrans = DB::table('policy_translations')
+                ->where('locale', 'vi')
                 ->where('slug', $slugVi)
-                ->orWhere('slug', $slugEn)
                 ->first();
+
+            if (!$existingTrans) {
+                $existingTrans = DB::table('policy_translations')
+                    ->where('locale', 'en')
+                    ->whereIn('slug', $enSlugs)
+                    ->first();
+            }
 
             if ($existingTrans) {
                 $policyId = $existingTrans->policy_id;
                 DB::table('policies')->where('id', $policyId)->update([
                     'position' => $data['position'],
                     'status' => $data['status'],
-                    'updated_at' => now(),
+                    'deleted_at' => null,
+                    'updated_at' => $now,
                 ]);
             } else {
                 $policyId = DB::table('policies')->insertGetId([
                     'position' => $data['position'],
                     'status' => $data['status'],
-                    'created_at' => now(),
-                    'updated_at' => now(),
+                    'created_at' => $now,
+                    'updated_at' => $now,
                 ]);
             }
 
@@ -330,6 +651,13 @@ class ThanhKhangPolicySeeder extends Seeder
             );
         }
 
-        Policy::clearPolicyCaches();
+        if (class_exists(Policy::class)) {
+            Policy::clearPolicyCaches();
+        } else {
+            foreach (config('app.locales', ['vi', 'en']) as $locale) {
+                Cache::forget('inertia_layout_shared_data_' . $locale);
+                Cache::forget('policies_index_' . $locale);
+            }
+        }
     }
 }

@@ -644,7 +644,7 @@ export default {
                     icon: 'pi pi-box',
                     iconBg: 'bg-emerald-50 text-emerald-600',
                     title: 'Quản lý Sản phẩm & Linh kiện',
-                    summary: 'Đăng tải và quản lý các dòng xích bậc thang cuốn, xích tải công nghiệp Universal Chains, phụ tùng thang nâng và quạt BLDC với đầy đủ thông số kỹ thuật song ngữ.',
+                    summary: 'Đăng tải và quản lý các dòng xích bậc thang cuốn, xích tải công nghiệp nhập khẩu chính hãng, phụ tùng thang nâng và quạt BLDC với đầy đủ thông số kỹ thuật song ngữ.',
                     steps: [
                         'Nhấn "Thêm mới" hoặc chọn sản phẩm cần cập nhật từ danh sách.',
                         'Điền Tiêu đề và Mô tả sản phẩm ở cả 2 tab Tiếng Việt (VI) và English (EN).',
@@ -740,7 +740,7 @@ export default {
                         'Nhấn "Thêm bài viết mới" và nhập Tiêu đề hấp dẫn, chuẩn từ khóa SEO.',
                         'Soạn thảo nội dung bằng trình biên tập Rich Text (hỗ trợ chèn tiêu đề H2, H3, bảng so sánh và ảnh minh họa).',
                         'Tải lên Ảnh đại diện bài viết (tỉ lệ 16:9, kích thước chuẩn 1200x675px).',
-                        'Chọn Danh mục bài viết tương ứng và gắn các thẻ Tag liên quan (Xích thang cuốn, Universal Chains, Quạt BLDC, Bảo trì...).',
+                        'Chọn Danh mục bài viết tương ứng và gắn các thẻ Tag liên quan (Xích thang cuốn, Xích tải công nghiệp, Quạt BLDC, Bảo trì...).',
                         'Điền Meta Title, Meta Description, kiểm tra đường dẫn Slug không dấu và chuyển sang trạng thái "Xuất bản (PUBLISHED)".',
                     ],
                     tips: 'Chèn liên kết nội bộ (Internal Link) trỏ về trang Sản phẩm hoặc form Báo giá B2B trong thân bài viết để tăng tỉ lệ chuyển đổi.',

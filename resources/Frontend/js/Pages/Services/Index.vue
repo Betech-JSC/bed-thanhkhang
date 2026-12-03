@@ -75,8 +75,8 @@ const pageTitle = computed(() =>
 
 const pageDescription = computed(() =>
     currentLocale.value === 'en'
-        ? 'Thành Khang supplies OEM escalator spare parts, Universal Chains industrial conveyors, and energy-saving BLDC HVLS ceiling fans.'
-        : translate('Thành Khang cung cấp phụ tùng thang cuốn - thang máy, hệ thống băng tải & xích công nghiệp Universal Chains, và quạt trần công nghiệp BLDC HVLS chuẩn OEM.')
+        ? 'Thành Khang supplies OEM escalator spare parts, genuine imported industrial conveyors, and energy-saving BLDC HVLS ceiling fans.'
+        : translate('Thành Khang cung cấp phụ tùng thang cuốn - thang máy, hệ thống băng tải & xích công nghiệp nhập khẩu chính hãng, và quạt trần công nghiệp BLDC HVLS chuẩn OEM.')
 )
 
 const fallbackServicesVi = [
@@ -104,7 +104,7 @@ const fallbackServicesVi = [
         slug: 'xich-tai-cong-nghiep',
         category: '02 / GIẢI PHÁP',
         title: 'Hệ thống Băng tải & Xích tải Công nghiệp',
-        subtitle: 'Độ bền truyền động chuẩn Universal Chains.',
+        subtitle: 'Độ bền truyền động chuẩn công nghiệp nhập khẩu chính hãng.',
         description:
             'Giải pháp xích tải hành lý sân bay, xích thang nâng ô tô bãi đỗ xe thông minh, xích chốt rỗng và dây chuyền đóng gói chịu tải nặng với thép hợp kim tôi cao tần & Inox 304/316.',
         image: '/images/products/thanhkhang/xich-dan-dong-chinh/drive-chain.webp',
@@ -161,7 +161,7 @@ const fallbackServicesEn = [
         slug: 'xich-tai-cong-nghiep',
         category: '02 / SOLUTION',
         title: 'Conveyor Systems & Industrial Chains',
-        subtitle: 'Universal Chains transmission durability.',
+        subtitle: 'Genuine imported industrial transmission durability.',
         description:
             'Airport baggage handling chains, automated car-lift parking chains, hollow-pin chains, and packaging conveyor lines crafted from heat-treated alloy steel and SUS304/316.',
         image: '/images/products/thanhkhang/xich-dan-dong-chinh/drive-chain.webp',

@@ -30,7 +30,7 @@ class ThanhKhangHomeCategoriesCtaSeeder extends Seeder
                 'link' => '/san-pham',
                 'primary_cta_text' => 'Khám phá toàn bộ sản phẩm',
                 'primary_cta_link' => '/san-pham',
-                'alt' => 'Khám phá toàn bộ sản phẩm Thành Khang Tecsat',
+                'alt' => 'Khám phá toàn bộ sản phẩm Thành Khang',
             ],
             'en' => [
                 'title' => 'EXPLORE ALL PRODUCTS',
@@ -38,7 +38,7 @@ class ThanhKhangHomeCategoriesCtaSeeder extends Seeder
                 'link' => '/en/products',
                 'primary_cta_text' => 'Explore all products',
                 'primary_cta_link' => '/en/products',
-                'alt' => 'Explore all products - Thanh Khang Tecsat',
+                'alt' => 'Explore all products - Thanh Khang',
             ],
         ];
 

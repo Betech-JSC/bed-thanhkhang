@@ -557,8 +557,8 @@ class CmsSyncIntegrationTest extends TestCase
         // Verify 5 material/supply dictionary entries in resources/lang/en/ui.php
         $enUi = trans('ui', [], 'en');
         $this->assertSame(
-            'Heat-Treated Alloy / Carbon Steel (Universal Chains)',
-            $enUi['Thép hợp kim / Thép carbon nhiệt luyện (Universal Chains)'] ?? null
+            'Heat-Treated Alloy / Carbon Steel (Genuine Imported)',
+            $enUi['Thép hợp kim / Thép carbon nhiệt luyện (Hàng nhập khẩu chính hãng)'] ?? null
         );
         $this->assertSame('High-Tensile Alloy Steel', $enUi['Thép hợp kim cường độ cao'] ?? null);
         $this->assertSame('Heat-Treated Carbon Steel', $enUi['Thép carbon nhiệt luyện'] ?? null);

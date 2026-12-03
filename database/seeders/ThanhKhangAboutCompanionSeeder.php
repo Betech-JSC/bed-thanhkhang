@@ -38,7 +38,7 @@ class ThanhKhangAboutCompanionSeeder extends Seeder
                     'primary_cta_text' => 'Liên hệ tư vấn',
                     'primary_cta_link' => '/lien-he',
                     'link' => '/lien-he',
-                    'alt' => 'Tư vấn & Cung ứng - Thành Khang Tecsat',
+                    'alt' => 'Tư vấn & Cung ứng - Thành Khang',
                 ],
                 'en' => [
                     'title' => 'Consulting & Supply',
@@ -46,7 +46,7 @@ class ThanhKhangAboutCompanionSeeder extends Seeder
                     'primary_cta_text' => 'Contact for Consultation',
                     'primary_cta_link' => '/en/contact',
                     'link' => '/en/contact',
-                    'alt' => 'Consulting & Supply - Thanh Khang Tecsat',
+                    'alt' => 'Consulting & Supply - Thanh Khang',
                 ],
             ],
             [
@@ -58,7 +58,7 @@ class ThanhKhangAboutCompanionSeeder extends Seeder
                     'primary_cta_text' => 'Liên hệ hỗ trợ',
                     'primary_cta_link' => '/lien-he',
                     'link' => '/lien-he',
-                    'alt' => 'Hỗ trợ kỹ thuật & hậu mãi - Thành Khang Tecsat',
+                    'alt' => 'Hỗ trợ kỹ thuật & hậu mãi - Thành Khang',
                 ],
                 'en' => [
                     'title' => 'Technical Support & After-Sales',
@@ -66,7 +66,7 @@ class ThanhKhangAboutCompanionSeeder extends Seeder
                     'primary_cta_text' => 'Contact for Support',
                     'primary_cta_link' => '/en/contact',
                     'link' => '/en/contact',
-                    'alt' => 'Technical Support & After-Sales - Thanh Khang Tecsat',
+                    'alt' => 'Technical Support & After-Sales - Thanh Khang',
                 ],
             ],
         ];

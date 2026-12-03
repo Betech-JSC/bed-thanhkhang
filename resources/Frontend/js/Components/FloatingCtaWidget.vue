@@ -146,8 +146,7 @@ export default {
                 const digits = trimmed.replace(/[^\d]/g, '')
                 if (digits) return `https://zalo.me/${digits}`
             }
-            const fallbackDigits = this.cleanPhone.replace(/^\+/, '')
-            return fallbackDigits ? `https://zalo.me/${fallbackDigits}` : ''
+            return 'https://zalo.me/42371340851284318'
         },
     },
     watch: {

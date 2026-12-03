@@ -1706,7 +1706,7 @@ class ProductsPageCmsTest extends TestCase
         DB::table('settings')
             ->where('group', 'general')
             ->where('name', 'product_detail_origin')
-            ->update(['val' => 'Trung Quốc']);
+            ->update(['val' => 'Hàng nhập khẩu chính hãng']);
         Config::clearBrandCaches();
 
         // 2. Build 2-tier category tree + Brand + Linked Post/Document + 6 Products + 2 FAQs
@@ -1759,8 +1759,8 @@ class ProductsPageCmsTest extends TestCase
             'position' => 1,
         ]);
         DB::table('brand_translations')->insert([
-            ['brand_id' => $brand->id, 'locale' => 'vi', 'title' => 'Universal Chains OEM', 'slug' => 'universal-chains-oem'],
-            ['brand_id' => $brand->id, 'locale' => 'en', 'title' => 'Universal Chains OEM', 'slug' => 'universal-chains-oem'],
+            ['brand_id' => $brand->id, 'locale' => 'vi', 'title' => 'Thanh Khang OEM', 'slug' => 'thanh-khang-oem'],
+            ['brand_id' => $brand->id, 'locale' => 'en', 'title' => 'Thanh Khang OEM', 'slug' => 'thanh-khang-oem'],
         ]);
 
         $mainProduct = Product::create([
@@ -1891,8 +1891,8 @@ class ProductsPageCmsTest extends TestCase
         $viProps = $viRes['props'];
 
         $this->assertSame([
-            'brand' => 'Universal Chains',
-            'origin' => 'Trung Quốc',
+            'brand' => 'Hàng nhập khẩu chính hãng',
+            'origin' => 'Hàng nhập khẩu chính hãng',
             'warranty' => '12 tháng',
             'condition' => 'Full box',
             'stock_status' => 'Còn hàng',
@@ -1905,8 +1905,8 @@ class ProductsPageCmsTest extends TestCase
         $this->assertSame('Xích thang cuốn', $viProps['product']['breadcrumbs'][1]['title']);
         $this->assertSame('xich-thang-cuon', $viProps['product']['breadcrumbs'][1]['slug']);
 
-        $this->assertSame('Universal Chains OEM', $viProps['product']['brand']['title']);
-        $this->assertSame('Universal Chains OEM', $viProps['product']['brand_name']);
+        $this->assertSame('Thanh Khang OEM', $viProps['product']['brand']['title']);
+        $this->assertSame('Thanh Khang OEM', $viProps['product']['brand_name']);
         $this->assertNull($viProps['product']['origin']);
         $this->assertCount(1, $viProps['product']['posts']);
         $this->assertSame('Datasheet Xích TL133', $viProps['product']['posts'][0]['title']);
@@ -1926,8 +1926,8 @@ class ProductsPageCmsTest extends TestCase
         $enProps = $enRes['props'];
 
         $this->assertSame([
-            'brand' => 'Universal Chains',
-            'origin' => 'China',
+            'brand' => 'Genuine Imported Products',
+            'origin' => 'Genuine Imported',
             'warranty' => '12 months',
             'condition' => 'Full box',
             'stock_status' => 'In stock',
@@ -2076,7 +2076,7 @@ class ProductsPageCmsTest extends TestCase
         $this->assertSame('Gọi Hotline: 0967 732 665', $viPdp['ctaBanner']['primary_cta_text']);
         $this->assertSame('tel:0967732665', $viPdp['ctaBanner']['primary_cta_link']);
         $this->assertSame('Liên hệ qua Zalo', $viPdp['ctaBanner']['secondary_cta_text']);
-        $this->assertSame('https://zalo.me/0967732665', $viPdp['ctaBanner']['secondary_cta_link']);
+        $this->assertSame('https://zalo.me/42371340851284318', $viPdp['ctaBanner']['secondary_cta_link']);
         $this->assertSame('/assets/images/banners/global-cta-desktop.webp', $viPdp['ctaBanner']['image']['url']);
         $this->assertSame('/assets/images/banners/global-cta-mobile.webp', $viPdp['ctaBanner']['image_mobile']['url']);
 
@@ -2086,7 +2086,7 @@ class ProductsPageCmsTest extends TestCase
         $this->assertSame('Call Hotline: 0967 732 665', $enPdp['ctaBanner']['primary_cta_text']);
         $this->assertSame('tel:0967732665', $enPdp['ctaBanner']['primary_cta_link']);
         $this->assertSame('Contact via Zalo', $enPdp['ctaBanner']['secondary_cta_text']);
-        $this->assertSame('https://zalo.me/0967732665', $enPdp['ctaBanner']['secondary_cta_link']);
+        $this->assertSame('https://zalo.me/42371340851284318', $enPdp['ctaBanner']['secondary_cta_link']);
         $this->assertSame('/assets/images/banners/global-cta-desktop.webp', $enPdp['ctaBanner']['image']['url']);
         $this->assertSame('/assets/images/banners/global-cta-mobile.webp', $enPdp['ctaBanner']['image_mobile']['url']);
     }

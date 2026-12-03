@@ -22,12 +22,12 @@ class ThanhKhangHomeTrustSeeder extends Seeder
         $bannerTranslations = [
             'vi' => [
                 'title' => 'Vì sao khách hàng tin tưởng chọn Thành Khang?',
-                'description' => '5 giá trị cốt lõi tạo nên niềm tin của các đối tác công nghiệp tại Thành Khang Tecsat',
+                'description' => '5 giá trị cốt lõi tạo nên niềm tin của các đối tác công nghiệp tại Thành Khang',
                 'alt' => 'Vì sao khách hàng tin tưởng chọn Thành Khang?',
             ],
             'en' => [
                 'title' => 'Why Do Customers Trust Thanh Khang?',
-                'description' => "5 core values behind industrial partners' trust in Thanh Khang Tecsat",
+                'description' => "5 core values behind industrial partners' trust in Thanh Khang",
                 'alt' => 'Why Do Customers Trust Thanh Khang?',
             ],
         ];

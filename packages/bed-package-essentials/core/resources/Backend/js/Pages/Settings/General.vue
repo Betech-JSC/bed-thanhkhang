@@ -117,7 +117,7 @@
                             :field="{
                                 label: 'Số / Link Zalo tư vấn kỹ thuật',
                                 name: 'general_zalo',
-                                placeholder: 'VD: 0967732665 hoặc https://zalo.me/0967732665',
+                                placeholder: 'VD: https://zalo.me/42371340851284318',
                             }"
                         />
                         <Field
@@ -619,7 +619,7 @@
                                 :field="{
                                     label: 'Thương hiệu mặc định (VI)',
                                     name: 'product_detail_brand',
-                                    placeholder: 'VD: Universal Chains',
+                                    placeholder: 'VD: Hàng nhập khẩu chính hãng',
                                 }"
                             />
                             <Field
@@ -627,7 +627,7 @@
                                 :field="{
                                     label: 'Thương hiệu mặc định (EN)',
                                     name: 'product_detail_brand_en',
-                                    placeholder: 'Để trống tự động lấy Tiếng Việt',
+                                    placeholder: 'VD: Genuine Imported Products (để trống lấy Tiếng Việt)',
                                 }"
                             />
                         </div>
@@ -637,7 +637,7 @@
                                 :field="{
                                     label: 'Xuất xứ mặc định (VI)',
                                     name: 'product_detail_origin',
-                                    placeholder: 'VD: Trung Quốc',
+                                    placeholder: 'VD: Hàng nhập khẩu chính hãng',
                                 }"
                             />
                             <Field
@@ -645,7 +645,7 @@
                                 :field="{
                                     label: 'Xuất xứ mặc định (EN)',
                                     name: 'product_detail_origin_en',
-                                    placeholder: 'VD: China (để trống lấy Tiếng Việt)',
+                                    placeholder: 'VD: Genuine Imported (để trống lấy Tiếng Việt)',
                                 }"
                             />
                         </div>

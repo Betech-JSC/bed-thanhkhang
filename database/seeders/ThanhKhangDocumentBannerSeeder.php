@@ -26,13 +26,13 @@ class ThanhKhangDocumentBannerSeeder extends Seeder
                 $heroTranslations = [
                     'vi' => [
                         'title' => 'TÀI LIỆU & CATALOGUE',
-                        'description' => 'Tải xuống catalogue sản phẩm, data sheet thông số kỹ thuật và hướng dẫn bảo trì chính hãng được phân phối bởi Thành Khang Tecsat',
-                        'alt' => 'Tài liệu & Catalogue - Thành Khang Tecsat',
+                        'description' => 'Tải xuống catalogue sản phẩm, data sheet thông số kỹ thuật và hướng dẫn bảo trì chính hãng được phân phối bởi Thành Khang',
+                        'alt' => 'Tài liệu & Catalogue - Thành Khang',
                     ],
                     'en' => [
                         'title' => 'DOCUMENTS & CATALOGUES',
-                        'description' => 'Download product catalogues, technical data sheets, and official maintenance manuals distributed by Thanh Khang Tecsat.',
-                        'alt' => 'Documents & Catalogues - Thanh Khang Tecsat',
+                        'description' => 'Download product catalogues, technical data sheets, and official maintenance manuals distributed by Thanh Khang.',
+                        'alt' => 'Documents & Catalogues - Thanh Khang',
                     ],
                 ];
 

@@ -38,8 +38,8 @@ class ThanhKhangGlobalCtaBannerSeeder extends Seeder
                 'primary_cta_text' => 'Gọi Hotline: 0967 732 665',
                 'primary_cta_link' => 'tel:0967732665',
                 'secondary_cta_text' => 'Liên hệ qua Zalo',
-                'secondary_cta_link' => 'https://zalo.me/0967732665',
-                'alt' => 'Cần tư vấn hoặc báo giá nhanh - Thành Khang Tecsat',
+                'secondary_cta_link' => 'https://zalo.me/42371340851284318',
+                'alt' => 'Cần tư vấn hoặc báo giá nhanh - Thành Khang',
             ],
             'en' => [
                 'title' => 'NEED CONSULTATION OR A QUICK QUOTE?',
@@ -47,8 +47,8 @@ class ThanhKhangGlobalCtaBannerSeeder extends Seeder
                 'primary_cta_text' => 'Call Hotline: 0967 732 665',
                 'primary_cta_link' => 'tel:0967732665',
                 'secondary_cta_text' => 'Contact via Zalo',
-                'secondary_cta_link' => 'https://zalo.me/0967732665',
-                'alt' => 'Need consultation or a quick quote - Thanh Khang Tecsat',
+                'secondary_cta_link' => 'https://zalo.me/42371340851284318',
+                'alt' => 'Need consultation or a quick quote - Thanh Khang',
             ],
         ];
 

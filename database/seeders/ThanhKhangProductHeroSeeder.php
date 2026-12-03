@@ -29,12 +29,12 @@ class ThanhKhangProductHeroSeeder extends Seeder
             'vi' => [
                 'title' => 'SẢN PHẨM',
                 'description' => 'Linh kiện truyền động, băng tải và thang máy chính hãng, kèm tư vấn kỹ thuật chọn đúng loại cho công trình của bạn',
-                'alt' => 'Sản phẩm - Thành Khang Tecsat',
+                'alt' => 'Sản phẩm - Thành Khang',
             ],
             'en' => [
                 'title' => 'PRODUCTS',
                 'description' => 'Genuine transmission components, conveyor systems, and escalator parts with technical selection consulting for your project',
-                'alt' => 'Products - Thanh Khang Tecsat',
+                'alt' => 'Products - Thanh Khang',
             ],
         ];
 

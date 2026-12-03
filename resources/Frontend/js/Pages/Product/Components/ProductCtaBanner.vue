@@ -392,14 +392,35 @@ const secondaryTarget = computed(() =>
     firstNonEmptyString(resolvedBanner.value?.secondary_target, resolvedBanner.value?.target)
 )
 
+const DEFAULT_ZALO_OA_URL = 'https://zalo.me/42371340851284318'
+
+function normalizeZaloUrl(raw) {
+    if (typeof raw !== 'string') return ''
+    const trimmed = raw.trim()
+    if (!trimmed || trimmed === '#') return ''
+    if (/^https?:\/\//i.test(trimmed)) return trimmed
+    if (/^zalo\.me\//i.test(trimmed)) return `https://${trimmed}`
+    const digits = trimmed.replace(/[^\d]/g, '')
+    if (digits) return `https://zalo.me/${digits}`
+    return ''
+}
+
 const secondaryHref = computed(() => {
     if (!secondaryText.value) return ''
-    const custom = normalizeActionUrl(firstNonEmptyString(resolvedBanner.value?.secondary_cta_link))
+    const rawSecondary = firstNonEmptyString(resolvedBanner.value?.secondary_cta_link)
+    const isZaloCta = /zalo/i.test(secondaryText.value)
+    const custom = isZaloCta ? normalizeZaloUrl(rawSecondary) : normalizeActionUrl(rawSecondary)
     if (custom) return custom
-    if (/zalo/i.test(secondaryText.value)) {
-        const customZalo = normalizeActionUrl(firstNonEmptyString(siteConfig.value.zalo))
+    if (isZaloCta) {
+        const customZalo = normalizeZaloUrl(
+            firstNonEmptyString(
+                siteConfig.value.general_zalo,
+                siteConfig.value.zalo,
+                siteConfig.value.social_zalo
+            )
+        )
         if (customZalo) return customZalo
-        if (cleanPhone.value) return `https://zalo.me/${cleanPhone.value.replace(/^\+/, '')}`
+        return DEFAULT_ZALO_OA_URL
     }
     if (cleanPhone.value) return `tel:${cleanPhone.value}`
     return contactHref.value

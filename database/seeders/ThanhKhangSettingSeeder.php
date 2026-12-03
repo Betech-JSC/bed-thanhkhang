@@ -10,7 +10,7 @@ class ThanhKhangSettingSeeder extends Seeder
 {
     /**
      * Run the database seeds.
-     * Safe, idempotent seeder using updateOrInsert for B2B Thanh Khang Tecsat settings.
+     * Safe, idempotent seeder using updateOrInsert for B2B Thanh Khang settings.
      *
      * @return void
      */
@@ -51,7 +51,7 @@ class ThanhKhangSettingSeeder extends Seeder
                 'title_en' => 'Technical Intake',
                 'subtitle' => 'Tiếp nhận thông số & mã phụ tùng',
                 'subtitle_en' => 'Part Number & Specs Survey',
-                'description' => 'Khách hàng gửi mã phụ tùng, bản vẽ kỹ thuật hoặc thông số chi tiết cần thay thế. Kỹ sư Thành Khang Tecsat tiếp nhận và phân tích yêu cầu kỹ thuật.',
+                'description' => 'Khách hàng gửi mã phụ tùng, bản vẽ kỹ thuật hoặc thông số chi tiết cần thay thế. Kỹ sư Thành Khang tiếp nhận và phân tích yêu cầu kỹ thuật.',
                 'description_en' => 'Clients provide part numbers, technical drawings, or physical dimensions. Our engineers review and verify technical specifications.',
                 'client_prep' => 'Cung cấp mã phụ tùng, thông số kỹ thuật (bước xích, tải trọng, kích thước) hoặc hình ảnh linh kiện thực tế.',
                 'client_prep_en' => 'Provide part numbers, dimensional drawings, pitch/tensile specs, or photos of existing components.',
@@ -164,20 +164,20 @@ class ThanhKhangSettingSeeder extends Seeder
         }, $stepsVi);
 
         $generalSettings = [
-            'general_business_name' => 'Công ty TNHH Dịch vụ Kỹ thuật Thành Khang Tecsat',
-            'general_business_name_vi' => 'Công ty TNHH Dịch vụ Kỹ thuật Thành Khang Tecsat',
-            'general_business_name_en' => 'Thanh Khang Tecsat Technical Services Co., Ltd',
-            'company_name' => 'Công ty TNHH Dịch vụ Kỹ thuật Thành Khang Tecsat',
-            'company_name_en' => 'Thanh Khang Tecsat Technical Services Co., Ltd',
+            'general_business_name' => 'Công ty TNHH Dịch vụ Kỹ thuật Thành Khang',
+            'general_business_name_vi' => 'Công ty TNHH Dịch vụ Kỹ thuật Thành Khang',
+            'general_business_name_en' => 'Thanh Khang Technical Services Co., Ltd',
+            'company_name' => 'Công ty TNHH Dịch vụ Kỹ thuật Thành Khang',
+            'company_name_en' => 'Thanh Khang Technical Services Co., Ltd',
 
-            'general_site_name' => 'Thành Khang Tecsat - Thiết bị công nghiệp & Phụ tùng thang cuốn',
-            'general_site_name_vi' => 'Thành Khang Tecsat - Thiết bị công nghiệp & Phụ tùng thang cuốn',
-            'general_site_name_en' => 'Thanh Khang Tecsat - Industrial Equipment & Escalator Spare Parts',
-            'site_name' => 'Thành Khang Tecsat - Thiết bị công nghiệp & Phụ tùng thang cuốn',
-            'site_name_en' => 'Thanh Khang Tecsat - Industrial Equipment & Escalator Spare Parts',
+            'general_site_name' => 'Thành Khang - Thiết bị công nghiệp & Phụ tùng thang cuốn',
+            'general_site_name_vi' => 'Thành Khang - Thiết bị công nghiệp & Phụ tùng thang cuốn',
+            'general_site_name_en' => 'Thanh Khang - Industrial Equipment & Escalator Spare Parts',
+            'site_name' => 'Thành Khang - Thiết bị công nghiệp & Phụ tùng thang cuốn',
+            'site_name_en' => 'Thanh Khang - Industrial Equipment & Escalator Spare Parts',
 
-            'tax_code' => '107621881',
-            'general_tax_code' => '107621881',
+            'tax_code' => '0107621881',
+            'general_tax_code' => '0107621881',
 
             'general_phone' => '0967732665',
             'phone' => '0967732665',
@@ -186,9 +186,9 @@ class ThanhKhangSettingSeeder extends Seeder
             'general_email' => 'info@dvktthanhkhang.vn',
             'email' => 'info@dvktthanhkhang.vn',
 
-            'general_zalo' => 'https://zalo.me/0967732665',
-            'zalo' => 'https://zalo.me/0967732665',
-            'social_zalo' => 'https://zalo.me/0967732665',
+            'general_zalo' => 'https://zalo.me/42371340851284318',
+            'zalo' => 'https://zalo.me/42371340851284318',
+            'social_zalo' => 'https://zalo.me/42371340851284318',
 
             'general_address' => 'Tầng 25, Tòa nhà TNR, 54A Nguyễn Chí Thanh, Phường Láng Thượng, Quận Đống Đa, Hà Nội',
             'general_address_vi' => 'Tầng 25, Tòa nhà TNR, 54A Nguyễn Chí Thanh, Phường Láng Thượng, Quận Đống Đa, Hà Nội',
@@ -267,11 +267,11 @@ class ThanhKhangSettingSeeder extends Seeder
             [
                 'position' => 1,
                 'vi' => [
-                    'question' => 'Tôi chưa có mã phụ tùng hoặc bản vẽ chính xác, Thành Khang Tecsat có hỗ trợ khảo sát tại hiện trường không?',
-                    'answer' => 'Có. Đội ngũ kỹ sư cơ khí của Thành Khang Tecsat sẵn sàng hỗ trợ khảo sát thực tế tại công trình/nhà xưởng, đo đạc bước xích, kích thước con lăn, tải trọng vận hành và đối chiếu bảng mã tương thích từ các hãng sản xuất gốc để tư vấn đúng linh kiện thay thế.',
+                    'question' => 'Tôi chưa có mã phụ tùng hoặc bản vẽ chính xác, Thành Khang có hỗ trợ khảo sát tại hiện trường không?',
+                    'answer' => 'Có. Đội ngũ kỹ sư cơ khí của Thành Khang sẵn sàng hỗ trợ khảo sát thực tế tại công trình/nhà xưởng, đo đạc bước xích, kích thước con lăn, tải trọng vận hành và đối chiếu bảng mã tương thích từ các hãng sản xuất gốc để tư vấn đúng linh kiện thay thế.',
                 ],
                 'en' => [
-                    'question' => 'I do not have the exact part number or drawing yet, does Thanh Khang Tecsat provide on-site technical surveys?',
+                    'question' => 'I do not have the exact part number or drawing yet, does Thanh Khang provide on-site technical surveys?',
                     'answer' => 'Yes. Our mechanical engineering team provides on-site facility visits to inspect operating equipment, measure chain pitch, roller diameters, and dynamic loads, cross-referencing OEM catalogues to recommend the exact replacement part.',
                 ],
             ],
@@ -279,7 +279,7 @@ class ThanhKhangSettingSeeder extends Seeder
                 'position' => 2,
                 'vi' => [
                     'question' => 'Để nhận được bảng báo giá kỹ thuật (RFQ) nhanh và chính xác nhất, tôi cần cung cấp những thông tin gì?',
-                    'answer' => 'Quý khách vui lòng cung cấp mã phụ tùng (Part Number), bản vẽ kỹ thuật (nếu có), bước xích, tải trọng làm việc, số lượng cần đặt và địa điểm giao hàng. Kỹ sư Thành Khang Tecsat sẽ phản hồi báo giá RFQ chi tiết trong vòng 2 - 4 giờ làm việc.',
+                    'answer' => 'Quý khách vui lòng cung cấp mã phụ tùng (Part Number), bản vẽ kỹ thuật (nếu có), bước xích, tải trọng làm việc, số lượng cần đặt và địa điểm giao hàng. Kỹ sư Thành Khang sẽ phản hồi báo giá RFQ chi tiết trong vòng 2 - 4 giờ làm việc.',
                 ],
                 'en' => [
                     'question' => 'What information should I provide to get the fastest and most accurate RFQ quotation?',
@@ -289,11 +289,11 @@ class ThanhKhangSettingSeeder extends Seeder
             [
                 'position' => 3,
                 'vi' => [
-                    'question' => 'Thành Khang Tecsat có cung cấp phụ tùng thang cuốn, xích tải theo quy cách phi tiêu chuẩn hoặc custom không?',
+                    'question' => 'Thành Khang có cung cấp phụ tùng thang cuốn, xích tải theo quy cách phi tiêu chuẩn hoặc custom không?',
                     'answer' => 'Hoàn toàn có! Bên cạnh các quy chuẩn ISO, DIN, ANSI tiêu chuẩn, chúng tôi nhận gia công xích tải gắn tai gá đặc thù, xích lá chịu tải cực lớn, đĩa xích phi tiêu chuẩn và con lăn bọc Polyurethane theo bản vẽ kỹ thuật riêng của khách hàng.',
                 ],
                 'en' => [
-                    'question' => 'Does Thanh Khang Tecsat supply non-standard or custom attachment chains and sprockets?',
+                    'question' => 'Does Thanh Khang supply non-standard or custom attachment chains and sprockets?',
                     'answer' => 'Absolutely! Beyond standard ISO, DIN, and ANSI specifications, we supply specialized attachment conveyor chains, heavy-duty leaf chains, custom-bored sprockets, and cast Polyurethane rollers tailored to bespoke engineering drawings.',
                 ],
             ],
@@ -311,11 +311,11 @@ class ThanhKhangSettingSeeder extends Seeder
             [
                 'position' => 5,
                 'vi' => [
-                    'question' => 'Sản phẩm do Thành Khang Tecsat cung ứng có đầy đủ chứng chỉ CO/CQ và hóa đơn VAT không?',
+                    'question' => 'Sản phẩm do Thành Khang cung ứng có đầy đủ chứng chỉ CO/CQ và hóa đơn VAT không?',
                     'answer' => '100% sản phẩm cung ứng cho khách hàng B2B đều có đầy đủ chứng nhận nguồn gốc xuất xứ (CO), chứng nhận chất lượng xuất xưởng (CQ), hóa đơn giá trị gia tăng (VAT) hợp lệ và biên bản nghiệm thu bàn giao.',
                 ],
                 'en' => [
-                    'question' => 'Do products supplied by Thanh Khang Tecsat include complete CO/CQ certifications and VAT invoices?',
+                    'question' => 'Do products supplied by Thanh Khang include complete CO/CQ certifications and VAT invoices?',
                     'answer' => '100% of our B2B commercial shipments include official Certificates of Origin (CO), factory Certificates of Quality (CQ), electronic VAT invoices, and formal acceptance handover documentation.',
                 ],
             ],
@@ -323,11 +323,11 @@ class ThanhKhangSettingSeeder extends Seeder
                 'position' => 6,
                 'vi' => [
                     'question' => 'Chính sách bảo hành và hỗ trợ kỹ thuật sau bàn giao như thế nào?',
-                    'answer' => 'Toàn bộ linh kiện cơ khí, xích tải và quạt trần công nghiệp BLDC được bảo hành chính hãng từ 12 đến 24 tháng. Đội ngũ kỹ sư Thành Khang Tecsat luôn sẵn sàng hỗ trợ kỹ thuật 24/7, tư vấn căn chỉnh dung sai và bảo trì định kỳ trọn đời sản phẩm.',
+                    'answer' => 'Toàn bộ linh kiện cơ khí, xích tải và quạt trần công nghiệp BLDC được bảo hành chính hãng từ 12 đến 24 tháng. Đội ngũ kỹ sư Thành Khang luôn sẵn sàng hỗ trợ kỹ thuật 24/7, tư vấn căn chỉnh dung sai và bảo trì định kỳ trọn đời sản phẩm.',
                 ],
                 'en' => [
                     'question' => 'What is the warranty policy and technical support after delivery?',
-                    'answer' => 'All mechanical components, conveyor chains, and BLDC industrial HVLS fans carry official 12 to 24-month manufacturer warranties. Thanh Khang Tecsat provides round-the-clock 24/7 technical advisory, alignment guidance, and preventive maintenance support.',
+                    'answer' => 'All mechanical components, conveyor chains, and BLDC industrial HVLS fans carry official 12 to 24-month manufacturer warranties. Thanh Khang provides round-the-clock 24/7 technical advisory, alignment guidance, and preventive maintenance support.',
                 ],
             ],
         ];

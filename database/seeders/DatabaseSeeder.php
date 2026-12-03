@@ -22,7 +22,7 @@ class DatabaseSeeder extends Seeder
     {
         error_reporting(E_ALL & ~E_DEPRECATED);
 
-        // Call all official Thanh Khang Tecsat seeders in deterministic order
+        // Call all official Thanh Khang seeders in deterministic order
         $this->call([
             RoleSeeder::class,
             ThanhKhangSettingSeeder::class,
