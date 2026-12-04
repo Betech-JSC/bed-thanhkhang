@@ -85,40 +85,22 @@
         <!-- ======================================================== -->
         <section class="pt-6 pb-10 lg:pt-10 lg:pb-20">
             <div class="app-container-narrow grid grid-cols-1 lg:grid-cols-[448px_minmax(0,627px)] lg:justify-between gap-8 lg:gap-10">
-                <!-- Left: Support & Commitments (939:2658) -->
+                <!-- Left: Support & Commitments (mapped to match QuotePopupModal) -->
                 <div class="flex flex-col gap-7">
                     <div class="flex flex-col gap-3">
                         <h2 class="!text-h2-mobile lg:!text-pc-h5 font-bold text-dark">
-                            {{ tt('Nhận tư vấn kỹ thuật & báo giá nhanh trong 2 giờ') }}
+                            {{ tt('Báo giá & tư vấn chọn vật tư') }}
                         </h2>
                         <p class="text-body-md text-ink-body">
-                            {{ tt('Cung cấp thông số kỹ thuật, mã linh kiện hoặc nhu cầu dự án của bạn. Đội ngũ kỹ sư Thành Khang sẽ kiểm tra tồn kho và đề xuất giải pháp tối ưu nhất') }}
+                            {{ tt('Để lại thông tin để nhận báo giá và tư vấn lựa chọn tay vịn Semperit, xích thang cuốn, xích công nghiệp, quạt công nghiệp chính hãng.') }}
                         </p>
                     </div>
-                    <ul class="flex flex-col gap-5">
-                        <li v-for="item in assurances" :key="item.key" class="flex items-start gap-4">
-                            <span class="w-10 h-10 rounded-[8px] bg-gray-modern-100 inline-flex items-center justify-center shrink-0">
-                                <svg
-                                    v-if="item.kind === 'tool'"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="2"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    width="20"
-                                    height="20"
-                                    class="w-5 h-5 text-[#697586]"
-                                    aria-hidden="true"
-                                >
-                                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
-                                </svg>
-                                <img v-else :src="item.icon" alt="" aria-hidden="true" width="20" height="20" class="w-5 h-5" />
+                    <ul class="flex flex-col gap-4">
+                        <li v-for="item in assurances" :key="item.key" class="flex items-center gap-3.5">
+                            <span class="w-10 h-10 rounded-btn bg-surface-100 inline-flex items-center justify-center shrink-0">
+                                <img :src="item.icon" alt="" aria-hidden="true" width="20" height="20" class="w-5 h-5 object-contain" />
                             </span>
-                            <span class="flex flex-col gap-1 min-w-0">
-                                <span class="text-body-md font-bold text-dark">{{ item.title }}</span>
-                                <span class="text-body-sm text-ink-body">{{ item.description }}</span>
-                            </span>
+                            <span class="text-body-md font-bold text-dark min-w-0">{{ item.title }}</span>
                         </li>
                     </ul>
                 </div>
@@ -479,20 +461,22 @@ const assurances = computed(() => [
     {
         key: 'check',
         icon: '/assets/figma/quote-popup/icon-check-circle.svg',
-        title: trans('Sản phẩm chính hãng – Đầy đủ CO/CQ'),
-        description: trans('Cam kết đúng nguồn gốc, đúng thông số kỹ thuật và chính sách bảo hành minh bạch từ nhà sản xuất.'),
-    },
-    {
-        key: 'tool',
-        kind: 'tool',
-        title: trans('Kỹ sư tư vấn trực tiếp theo ứng dụng'),
-        description: trans('Hỗ trợ đọc bản vẽ, đo thông số xích con lăn, linh kiện thang cuốn, thang nâng ô tô & dây chuyền công nghiệp.'),
+        title: trans('Tư vấn chọn đúng mã & quy cách vật tư'),
     },
     {
         key: 'truck',
         icon: '/assets/figma/quote-popup/icon-truck.svg',
-        title: trans('Kho hàng sẵn – Giao nhanh toàn quốc 24/7'),
-        description: trans('Đáp ứng kịp thời tiến độ công trình và nhu cầu thay thế khẩn cấp, hạn chế tối đa thời gian dừng máy.'),
+        title: trans('Giao hàng tận chân công trình'),
+    },
+    {
+        key: 'file-check',
+        icon: '/assets/figma/quote-popup/icon-file-check.svg',
+        title: trans('Đầy đủ CO/CQ, hóa đơn VAT'),
+    },
+    {
+        key: 'warranty',
+        icon: '/assets/figma/quote-popup/icon-coins-hand.svg',
+        title: trans('Cam kết bảo hành chính hãng'),
     },
 ])
 

@@ -1,16 +1,17 @@
 <template>
     <Teleport to="body">
         <Transition
-            enter-active-class="transition duration-200 ease-out"
+            enter-active-class="transition-opacity duration-200 ease-out"
             enter-from-class="opacity-0"
             enter-to-class="opacity-100"
-            leave-active-class="transition duration-150 ease-in"
+            leave-active-class="transition-opacity duration-150 ease-in"
             leave-from-class="opacity-100"
             leave-to-class="opacity-0"
+            @after-leave="onModalAfterLeave"
         >
             <div
                 v-if="isOpen"
-                class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-[2px] px-4 md:px-8 py-4 lg:py-6 overflow-hidden overscroll-none"
+                class="quote-modal-backdrop fixed inset-0 z-[9999] flex items-center justify-center bg-black/65 px-4 md:px-8 py-4 lg:py-6 overflow-hidden overscroll-none"
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="quote-popup-title"
@@ -58,7 +59,6 @@
                                         src="/assets/figma/quote-popup/chain-texture.webp"
                                         alt=""
                                         class="w-full h-full object-cover max-w-none"
-                                        loading="lazy"
                                         decoding="async"
                                     />
                                 </div>
@@ -76,7 +76,6 @@
                                         src="/assets/figma/quote-popup/chain-texture.webp"
                                         alt=""
                                         class="w-full h-full object-cover max-w-none"
-                                        loading="lazy"
                                         decoding="async"
                                     />
                                 </div>
@@ -128,12 +127,12 @@
 
                     <!-- Right Column: Interactive Quote Form -->
                     <div
-                        class="relative z-10 min-w-0 max-w-full flex-1 bg-surface-200 backdrop-blur-[3px] rounded-btn p-5 sm:p-6 lg:p-8 flex flex-col justify-between gap-4 md:gap-5"
+                        class="relative z-10 min-w-0 max-w-full flex-1 bg-surface-200 rounded-btn p-5 sm:p-6 lg:p-8 lg:min-h-[636px] flex flex-col justify-between gap-4 md:gap-5"
                     >
                         <!-- Success View -->
                         <div
                             v-if="isSubmitted"
-                            class="flex flex-col items-center justify-center text-center py-8 sm:py-12 gap-4"
+                            class="flex flex-col flex-1 items-center justify-center text-center py-8 sm:py-12 gap-4"
                         >
                             <div
                                 class="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center"
@@ -171,7 +170,7 @@
                         </div>
 
                         <!-- Form View -->
-                        <form id="quote-popup-form" v-else class="flex flex-col gap-3.5 md:gap-4" novalidate @submit.prevent="handleSubmit">
+                        <form id="quote-popup-form" v-else class="flex flex-col flex-1 gap-3.5 md:gap-4" novalidate @submit.prevent="handleSubmit">
                             <!-- 2-Tab Selector: Yêu cầu báo giá | Tư vấn chọn sản phẩm -->
                             <div
                                 role="tablist"
@@ -526,7 +525,7 @@
                                 type="submit"
                                 :disabled="isLoading"
                                 data-testid="quote-popup-submit"
-                                class="hidden lg:flex w-full min-h-[46px] bg-primary hover:bg-primary-hover active:bg-primary-active disabled:opacity-60 disabled:cursor-not-allowed text-surface font-sans font-semibold text-body-sm md:text-body-md leading-[1.25] px-6 py-2.5 rounded-cta transition-colors items-center justify-center gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                class="hidden lg:flex lg:mt-auto w-full min-h-[46px] bg-primary hover:bg-primary-hover active:bg-primary-active disabled:opacity-60 disabled:cursor-not-allowed text-surface font-sans font-semibold text-body-sm md:text-body-md leading-[1.25] px-6 py-2.5 rounded-cta transition-colors items-center justify-center gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                             >
                                 <span
                                     v-if="isLoading"
@@ -1084,16 +1083,41 @@ const handleKeydown = (event) => {
     }
 }
 
+let previousBodyPaddingRight = ''
+let isScrollLocked = false
+
 const syncBodyScrollLock = (locked) => {
-    if (typeof document === 'undefined') return
+    if (typeof document === 'undefined' || typeof window === 'undefined') return
     const shouldLock = Boolean(locked)
-    document.documentElement.classList.toggle('overflow-hidden', shouldLock)
-    document.body.classList.toggle('overflow-hidden', shouldLock)
+    if (shouldLock === isScrollLocked) return
+
+    if (shouldLock) {
+        const scrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth)
+        previousBodyPaddingRight = document.body.style.paddingRight
+        if (scrollbarWidth > 0) {
+            document.body.style.paddingRight = `${scrollbarWidth}px`
+        }
+        document.documentElement.classList.add('overflow-hidden')
+        document.body.classList.add('overflow-hidden')
+        isScrollLocked = true
+    } else {
+        document.documentElement.classList.remove('overflow-hidden')
+        document.body.classList.remove('overflow-hidden')
+        document.body.style.paddingRight = previousBodyPaddingRight
+        previousBodyPaddingRight = ''
+        isScrollLocked = false
+    }
+}
+
+const onModalAfterLeave = () => {
+    if (!isOpen.value) {
+        syncBodyScrollLock(false)
+    }
 }
 
 watch([isOpen, openCount], ([open]) => {
-    syncBodyScrollLock(open)
     if (open) {
+        syncBodyScrollLock(true)
         if (isSubmitted.value) {
             resetForm()
         }
@@ -1115,6 +1139,11 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.quote-modal-backdrop {
+    will-change: opacity;
+    contain: layout style;
+}
+
 .quote-chain-wrap {
     position: absolute;
     display: none;
@@ -1122,6 +1151,8 @@ onBeforeUnmount(() => {
     justify-content: center;
     z-index: 0;
     opacity: 1;
+    contain: layout paint;
+    transform: translateZ(0);
 }
 
 .quote-chain-rot {
