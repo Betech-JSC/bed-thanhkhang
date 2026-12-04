@@ -127,7 +127,7 @@
 
                     <!-- Right Column: Interactive Quote Form -->
                     <div
-                        class="relative z-10 min-w-0 max-w-full flex-1 bg-surface-200 rounded-btn p-5 sm:p-6 lg:p-8 lg:min-h-[636px] flex flex-col justify-between gap-4 md:gap-5"
+                        class="relative z-10 min-w-0 max-w-full flex-1 bg-surface-200 rounded-btn p-5 sm:p-6 lg:p-8 lg:min-h-[724px] flex flex-col justify-between gap-4 md:gap-5"
                     >
                         <!-- Success View -->
                         <div
