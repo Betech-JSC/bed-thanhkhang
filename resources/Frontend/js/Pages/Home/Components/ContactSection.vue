@@ -123,7 +123,7 @@
 
                 <!-- Right Column: Shared 2-Tab Quote & Consultation Form -->
                 <div
-                    class="w-full lg:w-[627px] lg:min-h-[760px] min-w-0 bg-surface-200 rounded-btn px-4 py-5 sm:p-6 lg:p-8 flex flex-col"
+                    class="w-full lg:w-[627px] lg:min-h-[862px] min-w-0 bg-surface-200 rounded-btn px-4 py-5 sm:p-6 lg:p-8 flex flex-col"
                 >
                     <QuoteConsultationForm
                         variant="page"
