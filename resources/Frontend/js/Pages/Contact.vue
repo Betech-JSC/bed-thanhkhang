@@ -105,66 +105,17 @@
                     </ul>
                 </div>
 
-                <!-- Right: Form (944:28704) -->
-                <form
-                    novalidate
-                    class="flex flex-col gap-6 lg:justify-between bg-gray-modern-200 rounded-[8px] p-5 sm:p-8 lg:p-10 lg:min-h-[508px]"
-                    @submit.prevent="submitContact"
+                <!-- Right: Shared 2-Tab Quote & Consultation Form -->
+                <div
+                    class="flex flex-col bg-surface-200 rounded-btn p-5 sm:p-8 lg:p-8 lg:min-h-[680px]"
                 >
-                    <div class="flex flex-col gap-4">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-y-4 sm:gap-x-3">
-                            <div v-for="field in formFields" :key="field.key" class="flex flex-col gap-1">
-                                <label :for="field.id" class="text-body-sm font-medium text-field-label">
-                                    {{ field.label }}<span v-if="field.required" class="text-field-required">*</span>
-                                </label>
-                                <input
-                                    :id="field.id"
-                                    v-model="form[field.key]"
-                                    :type="field.type"
-                                    :autocomplete="field.autocomplete"
-                                    :placeholder="field.placeholder"
-                                    :class="fieldClass(field.key)"
-                                    :aria-invalid="field.required ? !!fieldError(field.key) : undefined"
-                                    @input="clearFieldError(field.key)"
-                                />
-                                <p v-if="field.required && fieldError(field.key)" class="text-body-xs text-field-required">{{ fieldError(field.key) }}</p>
-                            </div>
-                        </div>
-                        <div class="flex flex-col gap-[6px]">
-                            <label for="contact-content" class="text-body-sm font-medium text-field-label">
-                                {{ tt('Lời nhắn') }}
-                            </label>
-                            <textarea
-                                id="contact-content"
-                                v-model="form.content"
-                                rows="5"
-                                :placeholder="tt('Nhập nội dung bạn cần báo giá (sản phẩm, số lượng, thời gian cần hàng...)')"
-                                :class="[fieldClass('content'), 'h-[150px] resize-none px-[14px] py-[10px]']"
-                            ></textarea>
-                        </div>
-                        <QuoteAttachmentInput
-                            id="contact-page-attachments"
-                            v-model="form.files"
-                            :error="attachmentError"
-                            :disabled="form.processing"
-                            variant="page"
-                            @clear-error="clearAttachmentError"
-                        />
-                        <p v-if="form.errors.error" class="text-body-sm text-field-required" role="alert">{{ form.errors.error }}</p>
-                    </div>
-
-                    <button
-                        type="submit"
-                        :disabled="form.processing"
-                        class="w-full inline-flex items-center justify-center gap-2 rounded-cta bg-primary hover:bg-primary-hover active:bg-primary-active text-surface text-body-md font-medium px-6 py-[10px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
-                    >
-                        <svg v-if="form.processing" class="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                        </svg>
-                        <span>{{ form.processing ? tt('Đang gửi yêu cầu...') : tt('Nhận tư vấn ngay') }}</span>
-                    </button>
-                </form>
+                    <QuoteConsultationForm
+                        variant="page"
+                        form-id="contact-page-form"
+                        :initial-context="initialContactContext"
+                        default-form-source="contact_page"
+                    />
+                </div>
             </div>
         </section>
 
@@ -344,33 +295,14 @@
                 </div>
             </div>
         </section>
-
-        <!-- SUCCESS MODAL -->
-        <BaseModal v-model="showSuccessModal" max-width="md" variant="light">
-            <div class="flex flex-col items-center text-center p-4 sm:p-6 space-y-4">
-                <h3 class="text-xl sm:text-2xl font-bold text-[#00284B]">{{ tt('Gửi yêu cầu thành công!') }}</h3>
-                <p class="text-[#4B5565] text-sm sm:text-base leading-relaxed">
-                    {{ tt('Hệ thống đã nhận được thông tin yêu cầu của bạn. Đội ngũ kỹ sư Thành Khang sẽ liên hệ và tư vấn phương án phù hợp trong thời gian sớm nhất.') }}
-                </p>
-                <button
-                    type="button"
-                    class="w-full mt-4 h-[44px] rounded-cta bg-primary text-white font-medium text-sm hover:bg-primary-hover transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4] focus-visible:ring-offset-2"
-                    @click="showSuccessModal = false"
-                >
-                    {{ tt('Đóng thông báo') }}
-                </button>
-            </div>
-        </BaseModal>
     </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, getCurrentInstance } from 'vue'
-import { Head, Link, useForm } from '@inertiajs/inertia-vue3'
+import { ref, computed, getCurrentInstance } from 'vue'
+import { Head, Link } from '@inertiajs/inertia-vue3'
 import { useTranslate } from '@/composables/useTranslate.js'
-import { validatePhoneNumber } from '@/lib/validator'
-import BaseModal from '@/Components/Base/BaseModal.vue'
-import QuoteAttachmentInput from '@/Components/QuoteAttachmentInput.vue'
+import QuoteConsultationForm from '@/Components/QuoteConsultationForm.vue'
 
 const props = defineProps({
     agencies: { type: Array, default: () => [] },
@@ -533,8 +465,8 @@ const toggleFaq = (index) => {
 }
 const faqItems = computed(() => (Array.isArray(props.faqs) ? props.faqs : []).filter((item) => item?.question))
 
-// ---------- Form ----------
-function buildInitialInquiryContent() {
+// ---------- Form Initial Context (from URL query params) ----------
+const initialContactContext = computed(() => {
     let params = null
     if (typeof window !== 'undefined' && window.location?.search) {
         params = new URLSearchParams(window.location.search)
@@ -544,198 +476,40 @@ function buildInitialInquiryContent() {
             params = new URLSearchParams(pageQuery)
         }
     }
-    if (!params) return ''
 
+    if (!params) {
+        return { tab: 'quote', source: 'contact_page' }
+    }
+
+    const tabParam = (params.get('tab') || '').trim().toLowerCase()
     const product = (params.get('product') || '').trim()
+    const sku = (params.get('sku') || '').trim()
     const category = (params.get('category') || '').trim()
     const material = (params.get('material') || '').trim()
     const color = (params.get('color') || '').trim()
 
-    if (!product && !category) return ''
-
-    const parts = []
-    if (product) {
-        parts.push(
-            isEn.value
-                ? `Product inquiry: ${product}`
-                : `${trans('Sản phẩm quan tâm')}: ${product}`
-        )
-    }
-    if (category) {
-        parts.push(
-            isEn.value
-                ? `Category: ${category}`
-                : `${trans('Danh mục')}: ${category}`
-        )
-    }
+    const noteParts = []
     if (material) {
-        parts.push(
-            isEn.value
-                ? `Material: ${material}`
-                : `${trans('Vật liệu')}: ${material}`
+        noteParts.push(
+            isEn.value ? `Material: ${material}` : `${trans('Vật liệu')}: ${material}`
         )
     }
     if (color) {
-        parts.push(
-            isEn.value
-                ? `Color: ${color}`
-                : `${trans('Màu sắc')}: ${color}`
+        noteParts.push(
+            isEn.value ? `Color: ${color}` : `${trans('Màu sắc')}: ${color}`
         )
     }
-    return parts.join('\n')
-}
 
-const form = useForm({
-    name: '',
-    company: '',
-    email: '',
-    phone: '',
-    content: buildInitialInquiryContent(),
-    files: [],
+    return {
+        tab: tabParam === 'consultation' ? 'consultation' : 'quote',
+        source: 'contact_page',
+        product,
+        sku,
+        category,
+        rootCategory: category,
+        note: noteParts.join('\n'),
+    }
 })
-const clientErrors = reactive({ name: '', email: '', phone: '' })
-const showSuccessModal = ref(false)
-
-const formFields = computed(() => [
-    {
-        key: 'name',
-        id: 'contact-name',
-        label: trans('Họ và tên'),
-        type: 'text',
-        autocomplete: 'name',
-        placeholder: trans('Nguyễn Văn A'),
-        required: true,
-    },
-    {
-        key: 'company',
-        id: 'contact-company',
-        label: trans('Tên công ty/ Đơn vị'),
-        type: 'text',
-        autocomplete: 'organization',
-        placeholder: trans('Công ty TNHH ABC'),
-        required: false,
-    },
-    {
-        key: 'email',
-        id: 'contact-email',
-        label: trans('Email'),
-        type: 'email',
-        autocomplete: 'email',
-        placeholder: 'example@congty.com',
-        required: true,
-    },
-    {
-        key: 'phone',
-        id: 'contact-phone',
-        label: trans('Số điện thoại'),
-        type: 'tel',
-        autocomplete: 'tel',
-        placeholder: '0901 234 567',
-        required: true,
-    },
-])
-
-const fieldError = (field) => clientErrors[field] || form.errors[field] || ''
-const attachmentError = computed(() => {
-    if (form.errors.images) return form.errors.images
-    if (form.errors['contact.images']) return form.errors['contact.images']
-    const indexedKey = Object.keys(form.errors || {}).find(
-        (k) => k.startsWith('contact.images.') || k.startsWith('images.')
-    )
-    return indexedKey ? form.errors[indexedKey] : ''
-})
-const clearAttachmentError = () => {
-    if (typeof form.clearErrors !== 'function') return
-    const keysToClear = Object.keys(form.errors || {}).filter(
-        (k) =>
-            k === 'images' ||
-            k === 'contact.images' ||
-            k.startsWith('contact.images.') ||
-            k.startsWith('images.')
-    )
-    if (keysToClear.length > 0) {
-        form.clearErrors(...keysToClear)
-    }
-}
-const clearFieldError = (field) => {
-    if (clientErrors[field]) {
-        clientErrors[field] = ''
-    }
-    if (typeof form.clearErrors === 'function') {
-        form.clearErrors(field)
-    }
-}
-const fieldClass = (field) => [
-    'w-full bg-white border rounded-[8px] px-3 py-2 text-body-md text-dark placeholder-field-placeholder shadow-xs transition-colors focus:outline-none focus:ring-2 focus:ring-secondary',
-    fieldError(field) ? 'border-field-required focus:border-field-required' : 'border-field-border hover:border-gray-modern-400 focus:border-primary',
-]
-
-const validate = () => {
-    clientErrors.name = ''
-    clientErrors.email = ''
-    clientErrors.phone = ''
-    let ok = true
-
-    if (!form.name || form.name.trim().length < 2) {
-        clientErrors.name = isEn.value ? 'Please enter your full name.' : trans('Vui lòng nhập họ và tên (tối thiểu 2 ký tự).')
-        ok = false
-    }
-    const email = (form.email || '').trim()
-    if (!email) {
-        clientErrors.email = isEn.value ? 'Please enter your email.' : trans('Vui lòng nhập email.')
-        ok = false
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        clientErrors.email = isEn.value ? 'Invalid email format.' : trans('Địa chỉ email không đúng định dạng.')
-        ok = false
-    }
-    const phoneCheck = validatePhoneNumber(form.phone, {
-        locale: isEn.value ? 'en' : 'vi',
-    })
-    if (!phoneCheck.valid) {
-        clientErrors.phone = isEn.value ? phoneCheck.message : trans(phoneCheck.message)
-        ok = false
-    }
-    return ok
-}
-
-const submitContact = () => {
-    if (!validate()) return
-
-    const hasFiles = Array.isArray(form.files) && form.files.length > 0
-
-    form.transform((data) => {
-        const { files, ...rest } = data
-        const contactPayload = {
-            type: 'CONTACT_FORM',
-            data: {
-                'Họ và tên': data.name,
-                'Tên công ty/ Đơn vị': data.company,
-                'Số điện thoại': data.phone,
-                Email: data.email,
-                'Lời nhắn': data.content,
-            },
-        }
-        if (Array.isArray(files) && files.length > 0) {
-            contactPayload.images = files
-        }
-        return {
-            ...rest,
-            contact: contactPayload,
-        }
-    })
-
-    const submitUrl = safeRoute('contact.store', undefined, '/contacts')
-
-    form.post(submitUrl, {
-        preserveScroll: true,
-        forceFormData: hasFiles,
-        onSuccess: () => {
-            showSuccessModal.value = true
-            form.reset()
-            form.files = []
-        },
-    })
-}
 </script>
 
 <style scoped>
