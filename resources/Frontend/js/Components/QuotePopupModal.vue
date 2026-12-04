@@ -129,7 +129,7 @@
 
                             <!-- Right Column: Shared 2-Tab Quote & Consultation Form -->
                             <div
-                                class="relative z-10 min-w-0 max-w-full flex-1 bg-surface-200 rounded-btn p-5 sm:p-6 lg:px-7 lg:py-5 lg:min-h-[724px] flex flex-col"
+                                class="relative z-10 min-w-0 max-w-full flex-1 bg-surface-200 rounded-btn p-5 sm:p-6 lg:px-7 lg:py-5 lg:min-h-[726px] flex flex-col"
                             >
                                 <QuoteConsultationForm
                                     variant="modal"
@@ -195,9 +195,9 @@
 </template>
 
 <script setup>
-import { computed, getCurrentInstance, onBeforeUnmount, reactive, watch } from 'vue'
-import { usePage } from '@inertiajs/inertia-vue3'
+import { computed, onBeforeUnmount, reactive, watch } from 'vue'
 import { useQuoteModal } from '@/composables/useQuoteModal'
+import { useTranslate } from '@/composables/useTranslate.js'
 import QuoteConsultationForm from '@/Components/QuoteConsultationForm.vue'
 
 const props = defineProps({
@@ -207,32 +207,7 @@ const props = defineProps({
     },
 })
 
-const instance = getCurrentInstance()
-const page = usePage()
-
-const translate = (text) => {
-    const globalTt = instance?.appContext?.config?.globalProperties?.tt
-    if (typeof globalTt === 'function') {
-        return globalTt.call(instance.proxy, text)
-    }
-    const proxyTt = instance?.proxy?.tt
-    if (typeof proxyTt === 'function') {
-        return proxyTt.call(instance.proxy, text)
-    }
-    return text
-}
-
-const pageProps = computed(() => {
-    const raw = page?.props
-    if (!raw) return {}
-    return raw.value !== undefined ? raw.value || {} : raw
-})
-
-const currentLocale = computed(() => {
-    const locale = pageProps.value?.locale
-    if (typeof locale === 'string') return locale
-    return locale?.current || 'vi'
-})
+const { translate, currentLocale, pageProps } = useTranslate()
 
 const siteConfig = computed(() => ({
     ...(pageProps.value?.global || {}),

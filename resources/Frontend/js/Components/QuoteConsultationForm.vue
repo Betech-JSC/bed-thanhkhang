@@ -467,7 +467,7 @@
 
 <script setup>
 import { computed, getCurrentInstance, nextTick, reactive, ref, watch } from 'vue'
-import { usePage } from '@inertiajs/inertia-vue3'
+import { useTranslate } from '@/composables/useTranslate.js'
 import { validatePhoneNumber } from '@/lib/validator'
 import QuoteAttachmentInput from '@/Components/QuoteAttachmentInput.vue'
 
@@ -506,31 +506,7 @@ const props = defineProps({
 const emit = defineEmits(['submitted', 'close', 'state-change'])
 
 const instance = getCurrentInstance()
-const page = usePage()
-
-const translate = (text) => {
-    const globalTt = instance?.appContext?.config?.globalProperties?.tt
-    if (typeof globalTt === 'function') {
-        return globalTt.call(instance.proxy, text)
-    }
-    const proxyTt = instance?.proxy?.tt
-    if (typeof proxyTt === 'function') {
-        return proxyTt.call(instance.proxy, text)
-    }
-    return text
-}
-
-const pageProps = computed(() => {
-    const raw = page?.props
-    if (!raw) return {}
-    return raw.value !== undefined ? raw.value || {} : raw
-})
-
-const currentLocale = computed(() => {
-    const locale = pageProps.value?.locale
-    if (typeof locale === 'string') return locale
-    return locale?.current || 'vi'
-})
+const { translate, currentLocale, pageProps } = useTranslate()
 
 const isModalVariant = computed(() => props.variant === 'modal')
 
