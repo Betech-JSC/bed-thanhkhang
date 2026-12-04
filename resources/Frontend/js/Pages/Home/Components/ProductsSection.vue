@@ -7,7 +7,10 @@
             <!-- Section Header (Figma 1171:41530 / 1190:6393) -->
             <div v-if="sectionHeading" class="flex items-center gap-2 lg:gap-[10px]">
                 <span class="w-[10px] h-[10px] lg:w-3 lg:h-3 rounded-[2px] bg-[#005EA4] shrink-0" aria-hidden="true" />
-                <h2 class="font-bold text-[16px] lg:text-[18px] leading-[24px] lg:leading-[1.6] text-[#005EA4]">
+                <h2
+                    class="font-bold text-[16px] lg:text-[18px] leading-[24px] lg:leading-[1.6] text-[#005EA4]"
+                    :style="ctaSubtitleStyle"
+                >
                     {{ sectionHeading }}
                 </h2>
             </div>
@@ -28,12 +31,12 @@
                 v-else
                 class="grid grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-[24px]"
             >
-                <!-- Tiles 1–5: Standard CMS Category Tiles (Figma 1264:48051..48056 — #C9E0FF fixed bg, image-only zoom on hover, locked 394px height) -->
+                <!-- Tiles 1–5: Standard CMS Category Tiles (Figma 1264:48051..48056 — #C9E0FF fixed bg, image-only zoom on hover, min-h 394px) -->
                 <Link
                     v-for="cat in validCategories"
                     :key="cat.id || cat.slug"
                     :href="cat.url || productsIndexUrl"
-                    class="group flex flex-col lg:h-[394px] bg-[#C9E0FF] rounded-[4px] overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]"
+                    class="group flex flex-col lg:min-h-[394px] bg-[#C9E0FF] rounded-[4px] overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]"
                 >
                     <div class="relative w-full aspect-[173/130] lg:aspect-auto lg:h-[308px] shrink-0 bg-[#FAFAFA] overflow-hidden">
                         <img
@@ -48,7 +51,7 @@
                         />
                     </div>
 
-                    <div class="flex items-center justify-between gap-2 px-3 py-2 min-h-[64px] lg:min-h-0 lg:gap-[10px] lg:px-[16px] lg:py-0 lg:h-[64px] lg:mt-[12px] lg:mb-[10px]">
+                    <div class="flex flex-1 items-center justify-between gap-2 px-3 py-2 min-h-[64px] lg:gap-[10px] lg:px-[16px] lg:py-2 lg:min-h-[86px]">
                         <h3
                             class="flex-1 min-w-0 font-medium text-[14px] lg:text-[20px] leading-[1.6] text-[#364152] uppercase break-words"
                         >
@@ -81,7 +84,7 @@
                     <Link
                         v-if="isInertiaLink(ctaLink)"
                         :href="ctaLink"
-                        class="group flex flex-col lg:h-[394px] bg-[#005EA4] lg:bg-[#C9E0FF] lg:hover:bg-[#005EA4] rounded-[4px] overflow-hidden transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]"
+                        class="group flex flex-col lg:min-h-[394px] bg-[#005EA4] lg:bg-[#C9E0FF] lg:hover:bg-[#005EA4] rounded-[4px] overflow-hidden transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]"
                     >
                         <div class="relative w-full aspect-[173/128] lg:aspect-auto lg:h-[308px] shrink-0 bg-[#FAFAFA] overflow-hidden">
                             <img
@@ -96,9 +99,10 @@
                             />
                         </div>
 
-                        <div class="flex items-center justify-between gap-2 px-3 py-2 min-h-[66px] lg:min-h-0 lg:gap-[10px] lg:px-[16px] lg:py-0 lg:h-[64px] lg:mt-[12px] lg:mb-[10px]">
+                        <div class="flex flex-1 items-center justify-between gap-2 px-3 py-2 min-h-[66px] lg:gap-[10px] lg:px-[16px] lg:py-2 lg:min-h-[86px]">
                             <h3
                                 class="flex-1 min-w-0 font-medium text-[14px] lg:text-[20px] leading-[1.6] text-[#FAFAFA] lg:text-[#364152] lg:group-hover:text-[#FAFAFA] uppercase break-words transition-colors duration-300"
+                                :style="ctaTitleStyle"
                             >
                                 <span
                                     v-for="(line, lineIdx) in splitTileTitle(ctaBanner.title)"
@@ -127,7 +131,7 @@
                     <a
                         v-else
                         :href="ctaLink"
-                        class="group flex flex-col lg:h-[394px] bg-[#005EA4] lg:bg-[#C9E0FF] lg:hover:bg-[#005EA4] rounded-[4px] overflow-hidden transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]"
+                        class="group flex flex-col lg:min-h-[394px] bg-[#005EA4] lg:bg-[#C9E0FF] lg:hover:bg-[#005EA4] rounded-[4px] overflow-hidden transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]"
                     >
                         <div class="relative w-full aspect-[173/128] lg:aspect-auto lg:h-[308px] shrink-0 bg-[#FAFAFA] overflow-hidden">
                             <img
@@ -142,9 +146,10 @@
                             />
                         </div>
 
-                        <div class="flex items-center justify-between gap-2 px-3 py-2 min-h-[66px] lg:min-h-0 lg:gap-[10px] lg:px-[16px] lg:py-0 lg:h-[64px] lg:mt-[12px] lg:mb-[10px]">
+                        <div class="flex flex-1 items-center justify-between gap-2 px-3 py-2 min-h-[66px] lg:gap-[10px] lg:px-[16px] lg:py-2 lg:min-h-[86px]">
                             <h3
                                 class="flex-1 min-w-0 font-medium text-[14px] lg:text-[20px] leading-[1.6] text-[#FAFAFA] lg:text-[#364152] lg:group-hover:text-[#FAFAFA] uppercase break-words transition-colors duration-300"
+                                :style="ctaTitleStyle"
                             >
                                 <span
                                     v-for="(line, lineIdx) in splitTileTitle(ctaBanner.title)"
@@ -180,6 +185,7 @@ import { computed, getCurrentInstance } from 'vue'
 import { Link } from '@inertiajs/inertia-vue3'
 import { useTranslate } from '@/composables/useTranslate.js'
 import EmptyState from '@/Components/EmptyState.vue'
+import { useBannerTypography } from '@/composables/useBannerTypography.js'
 
 const props = defineProps({
     categories: {
@@ -195,6 +201,10 @@ const props = defineProps({
         default: '',
     },
 })
+
+const { titleStyle: ctaTitleStyle, subtitleStyle: ctaSubtitleStyle } = useBannerTypography(
+    () => props.ctaBanner
+)
 
 const instance = getCurrentInstance()
 const { translate: t, isEn } = useTranslate()

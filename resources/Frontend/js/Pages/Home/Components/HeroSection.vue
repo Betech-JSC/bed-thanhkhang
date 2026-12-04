@@ -22,17 +22,17 @@
             />
         </div>
 
-        <!-- Height-Locked Hero Viewport (Mobile min-h 460px — Figma 1314:52003, Desktop exact 582px — Figma 1264:48232) -->
-        <div v-else class="relative w-full min-h-[460px] md:min-h-[480px] lg:h-[582px] lg:min-h-[582px] overflow-hidden">
+        <!-- Flexible Hero Viewport (Mobile min-h 460px — Figma 1314:52003, Desktop min-h 582px — Figma 1264:48232; grows cleanly for longer text) -->
+        <div v-else class="relative w-full min-h-[460px] md:min-h-[480px] lg:min-h-[582px] overflow-hidden">
             <!-- Horizontal Slide Track (translate-x, zero opacity blank flash) -->
             <div
-                class="flex h-full min-h-[460px] md:min-h-[480px] lg:h-[582px] lg:min-h-[582px] w-full transition-transform duration-500 ease-out will-change-transform"
+                class="flex items-stretch min-h-[460px] md:min-h-[480px] lg:min-h-[582px] w-full transition-transform duration-500 ease-out will-change-transform"
                 :style="{ transform: `translateX(-${activeIndex * 100}%)` }"
             >
                 <div
                     v-for="(slide, index) in normalizedSlides"
                     :key="slide.id || index"
-                    class="relative w-full h-full min-h-[460px] md:min-h-[480px] lg:h-[582px] lg:min-h-[582px] shrink-0 basis-full"
+                    class="relative w-full min-h-[460px] md:min-h-[480px] lg:min-h-[582px] shrink-0 basis-full flex flex-col"
                     role="group"
                     aria-roledescription="slide"
                     :aria-label="`${index + 1} / ${normalizedSlides.length}`"
@@ -75,13 +75,15 @@
 
                     <!-- Slide Content Container (1152px inner content width via .app-container-narrow, px-4 / md:px-8) -->
                     <div
-                        class="relative z-10 h-full min-h-[460px] md:min-h-[480px] lg:h-[582px] lg:min-h-[582px] app-container-narrow flex items-start md:items-end justify-between pt-7 pb-6 md:pb-10 md:pt-10 lg:pt-12 xl:pt-16"
+                        class="relative z-10 flex-1 min-h-[460px] md:min-h-[480px] lg:min-h-[582px] app-container-narrow flex items-center justify-between pt-8 md:pt-12 lg:pt-14"
+                        :class="normalizedSlides.length > 1 ? 'pb-24 md:pb-24 lg:pb-28' : 'pb-10 md:pb-14 lg:pb-16'"
                     >
-                        <div class="w-full max-w-[542px] flex flex-col items-start">
+                        <div class="w-full max-w-[580px] flex flex-col items-start">
                             <!-- Eyebrow (Figma 1264:48265 — exact 40.037% gradient stop) -->
                             <p
                                 v-if="slide.subtitle"
-                                class="w-full bg-[linear-gradient(90deg,#009FFF_0%,#C9E0FF_40.037%)] bg-clip-text text-transparent font-normal text-[18px] md:text-[24px] lg:text-[28px] leading-[1.6]"
+                                class="w-full bg-[linear-gradient(90deg,#009FFF_0%,#C9E0FF_40.037%)] bg-clip-text text-transparent font-normal text-[18px] md:text-[24px] lg:text-[28px] leading-[1.6] break-words"
+                                :style="getBannerTextStyle(slide, 'subtitle')"
                             >
                                 {{ slide.subtitle }}
                             </p>
@@ -90,7 +92,8 @@
                             <component
                                 :is="index === 0 ? 'h1' : 'p'"
                                 v-if="slide.title"
-                                class="mt-0 font-bold text-[28px] md:text-[38px] lg:text-[48px] leading-[36px] md:leading-[1.4] text-white uppercase tracking-normal"
+                                class="mt-0 font-bold text-[28px] md:text-[38px] lg:text-[48px] leading-[36px] md:leading-[1.4] text-white uppercase tracking-normal break-words"
+                                :style="getBannerTextStyle(slide, 'title')"
                             >
                                 {{ slide.title }}
                             </component>
@@ -98,7 +101,8 @@
                             <!-- Description (Figma 1264:48267 18px/1.6 Desktop, full text on Mobile) -->
                             <p
                                 v-if="slide.description"
-                                class="mt-2 font-medium text-[14px] md:text-[16px] lg:text-[18px] leading-[1.6] text-[#C9E0FF]"
+                                class="mt-2 font-medium text-[14px] md:text-[16px] lg:text-[18px] leading-[1.6] text-[#C9E0FF] break-words"
+                                :style="getBannerTextStyle(slide, 'description')"
                             >
                                 {{ slide.description }}
                             </p>
@@ -106,7 +110,7 @@
                             <!-- 2 Equal-Width CTA Buttons (Figma 1264:48268..48270 — w=542px -> 2x 263x49px via flex-1, gap-[16px]) -->
                             <div
                                 v-if="(slide.primary_cta_text && slide.primary_cta_link) || (slide.secondary_cta_text && slide.secondary_cta_link)"
-                                class="mt-4 md:mt-6 xl:mt-[48px] w-full flex flex-col md:flex-row gap-3 md:gap-[16px] items-stretch md:items-center"
+                                class="mt-5 md:mt-7 lg:mt-10 w-full max-w-[542px] flex flex-col md:flex-row gap-3 md:gap-[16px] items-stretch md:items-center"
                             >
                                 <Link
                                     v-if="slide.primary_cta_text && slide.primary_cta_link && isInertiaLink(slide.primary_cta_link)"
@@ -142,13 +146,6 @@
                                     {{ slide.secondary_cta_text }}
                                 </a>
                             </div>
-
-                            <!-- Reserve vertical space for fixed bottom slider controls so longer copy never overlaps controls -->
-                            <div
-                                v-if="normalizedSlides.length > 1"
-                                class="mt-4 h-[44px] md:mt-8 lg:mt-10 xl:mt-20 md:h-[10px]"
-                                aria-hidden="true"
-                            />
                         </div>
                     </div>
                 </div>
@@ -231,6 +228,7 @@
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { Link, usePage } from '@inertiajs/inertia-vue3'
 import EmptyState from '@/Components/EmptyState.vue'
+import { getBannerTextStyle } from '@/composables/useBannerTypography.js'
 
 const AUTOPLAY_INTERVAL_MS = 6000
 

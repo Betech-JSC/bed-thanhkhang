@@ -7,7 +7,7 @@
         <section
             id="product-cta-section"
             :aria-labelledby="ctaHeading ? 'product-cta-heading' : undefined"
-            class="aspect-[375/340] min-h-[320px] md:aspect-[1440/362] md:min-h-[300px] xl:min-h-0 w-full relative overflow-hidden bg-[#00284B] flex items-center"
+            class="min-h-[320px] md:min-h-[362px] w-full relative overflow-hidden bg-[#00284B] flex items-center"
         >
             <!-- CMS Background Banner Image (Desktop 1440x362 & Mobile 750x680) -->
             <template v-if="desktopBannerImageUrl">
@@ -106,12 +106,14 @@
                             v-if="ctaHeading"
                             id="product-cta-heading"
                             class="text-[20px] leading-[28px] md:text-[28px] md:leading-[45px] font-bold text-[#FAFAFA] uppercase break-words"
+                            :style="titleStyle"
                         >
                             {{ ctaHeading }}
                         </h2>
                         <p
                             v-if="ctaSubheading"
                             class="text-[14px] leading-[22px] md:text-[16px] md:leading-[26px] font-medium text-[#9AA4B2] break-words"
+                            :style="descriptionStyle"
                         >
                             {{ ctaSubheading }}
                         </p>
@@ -174,6 +176,7 @@
 <script setup>
 import { computed, getCurrentInstance, ref, watch } from 'vue'
 import { Link, usePage } from '@inertiajs/inertia-vue3'
+import { useBannerTypography } from '@/composables/useBannerTypography.js'
 
 const CHAIN_DECO_IMAGE = '/assets/images/homepage/contact-chain-deco.png'
 
@@ -228,6 +231,8 @@ const resolvedBanner = computed(
         resolveBannerObject(pageProps.value?.data?.banner?.BANNER_GLOBAL_CTA) ||
         null
 )
+
+const { titleStyle, descriptionStyle } = useBannerTypography(resolvedBanner)
 
 function safeRoute(name, params, fallback = '/') {
     const proxy = instance?.proxy

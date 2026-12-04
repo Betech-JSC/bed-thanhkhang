@@ -126,20 +126,24 @@ class Slider extends BaseModel
 
     public function transform()
     {
+        $locale = function_exists('current_locale') ? current_locale() : app()->getLocale();
+        $ownTranslation = $this->translate($locale, false);
+        $customFields = $ownTranslation ? $ownTranslation->custom_fields : $this->custom_fields;
+
         return [
             'id' => $this->id,
             'title' => $this->title,
-            'subtitle' => $this->subtitle ?? $this->custom_fields['subtitle'] ?? null,
+            'subtitle' => $this->subtitle ?? $customFields['subtitle'] ?? null,
             'description' => $this->description,
-            'primary_cta_text' => $this->primary_cta_text ?? $this->custom_fields['primary_cta_text'] ?? null,
-            'primary_cta_link' => $this->primary_cta_link ?? $this->custom_fields['primary_cta_link'] ?? null,
-            'secondary_cta_text' => $this->secondary_cta_text ?? $this->custom_fields['secondary_cta_text'] ?? null,
-            'secondary_cta_link' => $this->secondary_cta_link ?? $this->custom_fields['secondary_cta_link'] ?? null,
+            'primary_cta_text' => $this->primary_cta_text ?? $customFields['primary_cta_text'] ?? null,
+            'primary_cta_link' => $this->primary_cta_link ?? $customFields['primary_cta_link'] ?? null,
+            'secondary_cta_text' => $this->secondary_cta_text ?? $customFields['secondary_cta_text'] ?? null,
+            'secondary_cta_link' => $this->secondary_cta_link ?? $customFields['secondary_cta_link'] ?? null,
             'link' => $this->link,
             'is_video' => $this->is_video === 1 ? true : false,
             'position_display' => $this->position_display,
             'target' => $this->target,
-            'custom_fields' => $this->custom_fields,
+            'custom_fields' => $customFields,
             'image' => $this->imageDetail($this->image),
             'image_mobile' => $this->imageDetail($this->image_mobile),
         ];

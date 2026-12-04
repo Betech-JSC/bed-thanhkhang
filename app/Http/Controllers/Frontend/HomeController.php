@@ -71,6 +71,7 @@ class HomeController extends Controller
                             'link' => $slideArr['link'] ?? null,
                             'target' => $slideArr['target'] ?? null,
                             'is_video' => (bool) ($slideArr['is_video'] ?? false),
+                            'custom_fields' => $slideArr['custom_fields'] ?? null,
                             'image' => [
                                 'url' => $desktopUrl,
                                 'alt' => $img['alt'] ?? $fallbackAlt,
@@ -101,6 +102,7 @@ class HomeController extends Controller
                             'id' => $itemArr['id'] ?? null,
                             'url' => $normalizeLocalAssetUrl($img['url'] ?? null),
                             'alt' => $img['alt'] ?? $fallbackAlt,
+                            'custom_fields' => $itemArr['custom_fields'] ?? null,
                         ];
                     }, array_filter($rawAboutGalleryList)));
 
@@ -136,8 +138,10 @@ class HomeController extends Controller
 
                         return [
                             'id' => $itemArr['id'] ?? null,
+                            'subtitle' => $itemArr['subtitle'] ?? null,
                             'title' => $title,
                             'description' => (string) ($itemArr['description'] ?? ''),
+                            'custom_fields' => $itemArr['custom_fields'] ?? null,
                             'icon' => [
                                 'url' => $normalizeLocalAssetUrl($iconImg['url'] ?? null),
                                 'alt' => $iconImg['alt'] ?? strip_tags($title),
@@ -147,12 +151,15 @@ class HomeController extends Controller
 
                     $trustSection = (!empty($trustHeading) || !empty($trustItems) || !empty($trustBannerDesktopUrl))
                         ? [
+                            'subtitle' => $trustBannerArr['subtitle'] ?? null,
                             'heading' => $trustHeading,
                             'description' => $trustDescription,
+                            'custom_fields' => $trustBannerArr['custom_fields'] ?? null,
                             'banner' => [
                                 'url' => $trustBannerDesktopUrl,
                                 'mobile_url' => $trustBannerMobileUrl,
                                 'alt' => $trustBannerAlt,
+                                'custom_fields' => $trustBannerArr['custom_fields'] ?? null,
                             ],
                             'items' => $trustItems,
                         ]
@@ -190,17 +197,21 @@ class HomeController extends Controller
                             'number' => $stepNumber,
                             'title' => (string) ($stepArr['title'] ?? ''),
                             'description' => (string) ($stepArr['description'] ?? ''),
+                            'custom_fields' => $stepArr['custom_fields'] ?? null,
                         ];
                     }
 
                     $processSection = (!empty($processHeading) || !empty($processDescription) || !empty($processBannerDesktopUrl) || !empty($homeProcessSteps))
                         ? [
+                            'subtitle' => $processBannerArr['subtitle'] ?? null,
                             'heading' => $processHeading,
                             'description' => $processDescription,
+                            'custom_fields' => $processBannerArr['custom_fields'] ?? null,
                             'banner' => [
                                 'url' => $processBannerDesktopUrl,
                                 'mobile_url' => $processBannerMobileUrl,
                                 'alt' => $processBannerAlt,
+                                'custom_fields' => $processBannerArr['custom_fields'] ?? null,
                             ],
                             'steps' => $homeProcessSteps,
                         ]
@@ -267,9 +278,11 @@ class HomeController extends Controller
                             'id' => $rawCategoriesCta['id'] ?? null,
                             'title' => $ctaTitle,
                             'subtitle' => $rawCategoriesCta['subtitle'] ?? null,
+                            'description' => $rawCategoriesCta['description'] ?? null,
                             'link' => $rawCategoriesCta['primary_cta_link']
                                 ?? $rawCategoriesCta['link']
                                 ?? ($locale === 'en' ? '/en/products' : '/san-pham'),
+                            'custom_fields' => $rawCategoriesCta['custom_fields'] ?? null,
                             'image' => [
                                 'url' => $normalizeLocalAssetUrl($ctaImg['url'] ?? null),
                                 'alt' => $ctaImg['alt'] ?? strip_tags($ctaTitle),

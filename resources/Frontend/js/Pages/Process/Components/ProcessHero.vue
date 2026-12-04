@@ -3,7 +3,7 @@
         <!-- Hero Card Container (Figma Node 2701:5759, 1279x616px, borderRadius 16px) -->
         <div class="max-w-[1279px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-0">
             <div
-                class="relative w-full rounded-2xl overflow-hidden min-h-[500px] sm:min-h-[560px] lg:h-[616px] lg:min-h-[616px] flex flex-col justify-between lg:justify-end p-6 sm:p-10 lg:p-16"
+                class="relative w-full rounded-2xl overflow-hidden min-h-[500px] sm:min-h-[560px] lg:min-h-[616px] flex flex-col justify-between lg:justify-end p-6 sm:p-10 lg:p-16"
                 style="background: linear-gradient(0deg, #111322 10%, #1D4290 57%, #2970FF 94%);"
             >
                 <!-- Background Artwork Image (Figma Node 2701:5759 & 2701:5760 Mask Group) -->
@@ -20,17 +20,26 @@
                 <!-- Text Header Content (Figma Node 2701:5764: 599x224px, left: 64px, bottom: 64px, gap: 16px) -->
                 <div class="relative z-10 w-full max-w-[599px] sm:pr-[132px] lg:pr-0 flex flex-col gap-4">
                     <!-- Category (Figma Node 2701:5765: 16px / 22px / Regular / #D1E0FF) -->
-                    <p class="text-[#D1E0FF] text-sm sm:text-[16px] font-normal leading-[22px] uppercase select-none tracking-wide">
+                    <p
+                        class="text-[#D1E0FF] text-sm sm:text-[16px] font-normal leading-[22px] uppercase select-none tracking-wide break-words"
+                        :style="subtitleStyle"
+                    >
                         {{ tt(categoryText) }}
                     </p>
 
                     <!-- Main Headline (Figma Node 2701:5766: 38px / 46px / #FAFAFA / Bold) -->
-                    <h1 class="text-[#FAFAFA] text-2xl sm:text-3xl lg:text-[38px] lg:leading-[46px] font-bold uppercase whitespace-pre-line tracking-tight">
+                    <h1
+                        class="text-[#FAFAFA] text-2xl sm:text-3xl lg:text-[38px] lg:leading-[46px] font-bold uppercase whitespace-pre-line tracking-tight break-words"
+                        :style="titleStyle"
+                    >
                         {{ tt(headlineText) }}
                     </h1>
 
                     <!-- Description (Figma Node 2701:5767: 16px / 26px / #D1E0FF) -->
-                    <p class="text-[#D1E0FF] text-sm sm:text-[16px] leading-relaxed lg:leading-[26px] font-normal max-w-[599px]">
+                    <p
+                        class="text-[#D1E0FF] text-sm sm:text-[16px] leading-relaxed lg:leading-[26px] font-normal max-w-[599px] break-words"
+                        :style="descriptionStyle"
+                    >
                         {{ tt(descriptionText) }}
                     </p>
                 </div>
@@ -71,6 +80,7 @@
 import { computed } from 'vue'
 import { useTranslate } from '@/composables/useTranslate.js'
 import CircularBadge from '@/Components/CircularBadge.vue'
+import { useBannerTypography } from '@/composables/useBannerTypography.js'
 
 const props = defineProps({
     banner: {
@@ -78,6 +88,8 @@ const props = defineProps({
         default: () => null,
     },
 })
+
+const { titleStyle, subtitleStyle, descriptionStyle } = useBannerTypography(() => props.banner)
 
 const { translate, currentLocale } = useTranslate()
 

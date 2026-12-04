@@ -16,6 +16,7 @@
                     <dt
                         v-if="item.label"
                         class="text-[13px] sm:text-[14px] md:text-[16px] leading-[20px] sm:leading-[22px] md:leading-[26px] font-normal text-[#364152] break-words"
+                        :style="resolveStatLabelStyle(item)"
                     >
                         {{ item.label }}
                     </dt>
@@ -24,6 +25,7 @@
                     <dd
                         v-if="item.value"
                         class="text-[24px] sm:text-[28px] lg:text-[36px] leading-[1.35] lg:leading-[50px] font-bold text-[#005EA4] break-words"
+                        :style="getBannerTextStyle(item, 'title')"
                     >
                         {{ item.value }}
                     </dd>
@@ -35,6 +37,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { getBannerTextStyle, hasBannerFontSize } from '@/composables/useBannerTypography.js'
 
 const props = defineProps({
     statsItems: {
@@ -42,6 +45,13 @@ const props = defineProps({
         default: () => [],
     },
 })
+
+function resolveStatLabelStyle(item) {
+    if (hasBannerFontSize(item, 'subtitle')) {
+        return getBannerTextStyle(item, 'subtitle')
+    }
+    return getBannerTextStyle(item, 'description')
+}
 
 const validStats = computed(() => {
     if (!Array.isArray(props.statsItems)) return []
@@ -56,6 +66,7 @@ const validStats = computed(() => {
                 key: item.id ?? `${idx}-${label}-${value}`,
                 label,
                 value,
+                custom_fields: item.custom_fields ?? null,
             }
         })
         .filter(Boolean)

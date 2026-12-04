@@ -4,9 +4,9 @@
         id="documents-hero-section"
         class="relative w-full overflow-hidden bg-[#00284B]"
     >
-        <!-- Aspect-Ratio Locked Hero Viewport (Mobile 375/280, Desktop 1440/252 — Figma 1264:49120) -->
+        <!-- Flexible Hero Viewport (Mobile min-h 240px, Desktop min-h 252px — Figma 1264:49120; grows cleanly for longer text) -->
         <div
-            class="aspect-[375/280] min-h-[260px] md:aspect-[1440/252] md:min-h-[220px] xl:min-h-0 w-full relative overflow-hidden flex items-center"
+            class="min-h-[240px] md:min-h-[252px] w-full relative overflow-hidden flex items-center"
         >
             <!-- Dynamic CMS Hero Background Image -->
             <picture
@@ -44,12 +44,13 @@
             />
 
             <!-- Foreground Content Container (1152px inner via .app-container-narrow) -->
-            <div class="app-container-narrow relative z-10 py-8 md:py-[52px]">
-                <div class="max-w-[580px] flex flex-col gap-4 md:gap-6">
+            <div class="app-container-narrow relative z-10 py-8 md:py-10">
+                <div class="max-w-[580px] flex flex-col gap-4 md:gap-5">
                     <!-- Breadcrumb (Figma 1264:49124) -->
                     <nav
                         :aria-label="tt('Breadcrumb')"
                         class="flex items-center gap-2 text-[13px] md:text-[14px] leading-[22px]"
+                        :style="subtitleStyle"
                     >
                         <Link
                             :href="homeHref"
@@ -70,13 +71,15 @@
                     >
                         <h1
                             v-if="heroTitle"
-                            class="text-[26px] leading-[34px] md:text-[36px] md:leading-[50px] font-bold text-[#FAFAFA] uppercase tracking-normal"
+                            class="text-[26px] leading-[34px] md:text-[36px] md:leading-[50px] font-bold text-[#FAFAFA] uppercase tracking-normal break-words"
+                            :style="titleStyle"
                         >
                             {{ heroTitle }}
                         </h1>
                         <p
                             v-if="heroDescription"
-                            class="text-[13px] md:text-[14px] leading-[22px] text-[#E3E8EF] max-w-[470px]"
+                            class="text-[13px] md:text-[14px] leading-[22px] text-[#E3E8EF] max-w-[470px] break-words"
+                            :style="descriptionStyle"
                         >
                             {{ heroDescription }}
                         </p>
@@ -91,6 +94,7 @@
 import { computed, getCurrentInstance, ref, watch } from 'vue'
 import { Link } from '@inertiajs/inertia-vue3'
 import { useTranslate } from '@/composables/useTranslate.js'
+import { useBannerTypography } from '@/composables/useBannerTypography.js'
 
 const props = defineProps({
     heroBanner: {
@@ -98,6 +102,10 @@ const props = defineProps({
         default: null,
     },
 })
+
+const { titleStyle, subtitleStyle, descriptionStyle } = useBannerTypography(
+    () => props.heroBanner
+)
 
 const instance = getCurrentInstance()
 const { translate, isEn } = useTranslate()

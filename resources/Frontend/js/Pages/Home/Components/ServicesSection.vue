@@ -8,16 +8,19 @@
         <div v-if="trust?.heading" class="app-container-narrow mb-4 md:mb-6 lg:mb-8">
             <div class="flex items-start gap-2 lg:gap-[10px]">
                 <span class="mt-[7px] lg:mt-[9px] w-[10px] h-[10px] lg:w-3 lg:h-3 rounded-[2px] bg-[#005EA4] shrink-0" aria-hidden="true" />
-                <h2 class="font-bold text-[16px] lg:text-[18px] leading-[24px] lg:leading-[1.6] text-[#005EA4]">
+                <h2
+                    class="font-bold text-[16px] lg:text-[18px] leading-[24px] lg:leading-[1.6] text-[#005EA4]"
+                    :style="bannerTitleStyle"
+                >
                     {{ trust.heading }}
                 </h2>
             </div>
         </div>
 
-        <!-- Full-Bleed Trust Banner (Figma 1264:48080 — locked 578px Desktop; Figma 1314:52054 — min-h 611px Mobile) -->
+        <!-- Full-Bleed Trust Banner (Figma 1264:48080 — 578px default Desktop, expands cleanly for longer text; Figma 1314:52054 — min-h 611px Mobile) -->
         <div
             v-if="trustItems.length > 0"
-            class="relative w-full overflow-hidden bg-[#00284B] min-h-[611px] lg:min-h-0 lg:h-[578px] flex items-center"
+            class="relative w-full overflow-hidden bg-[#00284B] min-h-[611px] lg:min-h-[578px] flex items-center"
         >
             <!-- Background Photo -->
             <picture v-if="bannerUrl" class="absolute inset-0 block w-full h-full pointer-events-none select-none">
@@ -39,9 +42,9 @@
             <div class="absolute inset-0 bg-[#011229]/50 pointer-events-none" aria-hidden="true" />
 
             <template v-if="useWaveLayout">
-                <!-- Desktop 5-Node Wave Diagram (lg+, when <= 5 pillars) -->
+                <!-- Desktop 5-Node Wave Diagram (lg+, when <= 5 pillars; py-[159px] preserves 578px default height while giving generous top/bottom clearance) -->
                 <div
-                    class="hidden lg:flex items-center justify-center relative z-10 w-full"
+                    class="hidden lg:flex items-center justify-center relative z-10 w-full py-[159px]"
                 >
                 <div class="relative w-[1152px] h-[260px] shrink-0 lg:scale-[0.84] xl:scale-100 origin-center">
                     <!-- 4 Concave Metaball Bridges -->
@@ -147,10 +150,17 @@
                             class="absolute flex flex-col gap-[4px] leading-[1.6] break-words"
                             :class="DESKTOP_NODE_POSITIONS[idx].textClass"
                         >
-                            <h3 class="font-bold text-[24px] leading-[1.6] text-[#FAFAFA]">
+                            <h3
+                                class="font-bold text-[24px] leading-[1.5] text-[#FAFAFA]"
+                                :style="getBannerTextStyle(item, 'title')"
+                            >
                                 {{ item.title }}
                             </h3>
-                            <p v-if="item.description" class="font-medium text-[14px] leading-[1.6] text-[#F8FAFC]">
+                            <p
+                                v-if="item.description"
+                                class="font-medium text-[14px] leading-[1.55] text-[#F8FAFC]"
+                                :style="getBannerTextStyle(item, 'description')"
+                            >
                                 {{ item.description }}
                             </p>
                         </div>
@@ -216,10 +226,17 @@
                                     class="min-w-0 flex-1 pt-1"
                                     :class="idx < trustItems.length - 1 ? 'pb-9' : 'pb-0'"
                                 >
-                                    <h3 class="font-bold text-[16px] leading-[1.4] text-[#FAFAFA]">
+                                    <h3
+                                        class="font-bold text-[16px] leading-[1.4] text-[#FAFAFA]"
+                                        :style="getBannerTextStyle(item, 'title')"
+                                    >
                                         {{ item.title }}
                                     </h3>
-                                    <p v-if="item.description" class="mt-1 font-normal text-[13px] leading-[20px] text-[#E3E8EF]">
+                                    <p
+                                        v-if="item.description"
+                                        class="mt-1 font-normal text-[13px] leading-[20px] text-[#E3E8EF]"
+                                        :style="getBannerTextStyle(item, 'description')"
+                                    >
                                         {{ item.description }}
                                     </p>
                                 </div>
@@ -260,10 +277,17 @@
                                 </div>
                             </div>
                             <div class="min-w-0 flex-1 flex flex-col gap-0.5">
-                                <h3 class="font-bold text-[16px] leading-[1.6] text-[#FAFAFA]">
+                                <h3
+                                    class="font-bold text-[16px] leading-[1.6] text-[#FAFAFA]"
+                                    :style="getBannerTextStyle(item, 'title')"
+                                >
                                     {{ item.title }}
                                 </h3>
-                                <p v-if="item.description" class="font-normal text-[13px] leading-[20px] text-[#E3E8EF]">
+                                <p
+                                    v-if="item.description"
+                                    class="font-normal text-[13px] leading-[20px] text-[#E3E8EF]"
+                                    :style="getBannerTextStyle(item, 'description')"
+                                >
                                     {{ item.description }}
                                 </p>
                             </div>
@@ -277,32 +301,35 @@
 
 <script setup>
 import { computed } from 'vue'
+import { getBannerTextStyle } from '@/composables/useBannerTypography.js'
 
+// Top-row nodes (0, 2, 4) anchor upward via bottom-[156px] above top-[120px] circles so longer titles expand upward without colliding into icon circles.
+// Bottom-row nodes (1, 3) anchor downward via top-[160px] below top-0 circles with full clearance into bottom padding.
 const DESKTOP_NODE_POSITIONS = [
     {
         circleClass: 'left-0 top-[120px]',
         ring: '/assets/svg/homepage/trust-ring-outer.svg',
-        textClass: 'left-0 top-[-12px] w-[197px] text-left',
+        textClass: 'left-0 bottom-[156px] w-[228px] text-left',
     },
     {
         circleClass: 'left-[253px] top-0',
         ring: '/assets/svg/homepage/trust-ring-alt.svg',
-        textClass: 'left-[225px] top-[164px] w-[205px] text-center',
+        textClass: 'left-[208px] top-[160px] w-[230px] text-center',
     },
     {
         circleClass: 'left-[506px] top-[120px]',
         ring: '/assets/svg/homepage/trust-ring-outer.svg',
-        textClass: 'left-[478px] top-[-34px] w-[197px] text-center',
+        textClass: 'left-[461px] bottom-[156px] w-[230px] text-center',
     },
     {
         circleClass: 'left-[759px] top-0',
         ring: '/assets/svg/homepage/trust-ring-outer.svg',
-        textClass: 'left-[722px] top-[164px] w-[221px] text-center',
+        textClass: 'left-[714px] top-[160px] w-[230px] text-center',
     },
     {
         circleClass: 'left-[1012px] top-[120px]',
         ring: '/assets/svg/homepage/trust-ring-outer.svg',
-        textClass: 'left-[955px] top-[-12px] w-[197px] text-right',
+        textClass: 'right-0 bottom-[156px] w-[228px] text-right',
     },
 ]
 
@@ -312,6 +339,10 @@ const props = defineProps({
         default: () => null,
     },
 })
+
+const bannerTitleStyle = computed(() =>
+    getBannerTextStyle(props.trust?.banner || props.trust, 'title')
+)
 
 const trustItems = computed(() => {
     const list = props.trust?.items

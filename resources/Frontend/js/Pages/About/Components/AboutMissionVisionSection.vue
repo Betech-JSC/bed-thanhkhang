@@ -2,7 +2,7 @@
     <section
         v-if="hasContent"
         id="about-mission-vision-section"
-        class="relative w-full overflow-hidden bg-[#001427] aspect-[375/560] md:aspect-[1440/460] md:min-h-[360px] xl:min-h-0 flex flex-col"
+        class="relative w-full overflow-hidden bg-[#001427] min-h-[460px] flex flex-col"
     >
         <!-- Full-Bleed Clean Globe Background Banner (Figma 1171:41945 — anchored bottom) -->
         <picture
@@ -33,7 +33,7 @@
         />
 
         <!-- Foreground 2-Column Content (Figma 1171:41946 & 1171:41951: 1152px = 516px + 120px gap + 516px) -->
-        <div class="relative z-10 app-container-narrow py-8 md:py-12 lg:pt-[64px] lg:pb-6">
+        <div class="relative z-10 app-container-narrow py-10 md:py-14 lg:pt-[64px] lg:pb-16">
             <div
                 v-if="validItems.length > 0"
                 class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-12 lg:gap-[120px]"
@@ -46,7 +46,8 @@
                     <!-- Eyebrow Label (Figma 1171:41947 / 1171:41952 / Copy 1264:48461: 18px/29px 700 uppercase gradient #009FFF -> #C9E0FF, w-fit so gradient spans text width 0% -> 100%) -->
                     <p
                         v-if="item.subtitle"
-                        class="w-fit max-w-full font-bold text-[16px] leading-[26px] md:text-[18px] md:leading-[29px] uppercase bg-[linear-gradient(90deg,#009FFF_0%,#C9E0FF_100%)] bg-clip-text text-transparent"
+                        class="w-fit max-w-full font-bold text-[16px] leading-[26px] md:text-[18px] md:leading-[29px] uppercase bg-[linear-gradient(90deg,#009FFF_0%,#C9E0FF_100%)] bg-clip-text text-transparent break-words"
+                        :style="resolveItemTextStyle(item, 'subtitle')"
                     >
                         {{ item.subtitle }}
                     </p>
@@ -59,12 +60,14 @@
                         <h2
                             v-if="item.title"
                             class="font-bold text-[20px] leading-[30px] md:text-[24px] md:leading-[38px] text-[#FAFAFA] tracking-normal break-words"
+                            :style="resolveItemTextStyle(item, 'title')"
                         >
                             {{ item.title }}
                         </h2>
                         <p
                             v-if="item.description"
                             class="font-normal text-[14px] leading-[22px] md:text-[16px] md:leading-[26px] text-[#CDD5DF] break-words"
+                            :style="resolveItemTextStyle(item, 'description')"
                         >
                             {{ item.description }}
                         </p>
@@ -77,6 +80,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { getBannerTextStyle, hasBannerFontSize } from '@/composables/useBannerTypography.js'
 
 const props = defineProps({
     missionVisionSection: {
@@ -84,6 +88,13 @@ const props = defineProps({
         default: null,
     },
 })
+
+function resolveItemTextStyle(item, field) {
+    if (hasBannerFontSize(item, field)) {
+        return getBannerTextStyle(item, field)
+    }
+    return getBannerTextStyle(props.missionVisionSection?.banner || props.missionVisionSection, field)
+}
 
 const bannerFailed = ref(false)
 
@@ -153,6 +164,7 @@ const validItems = computed(() => {
                 subtitle,
                 title,
                 description,
+                custom_fields: item.custom_fields ?? null,
             }
         })
         .filter(Boolean)

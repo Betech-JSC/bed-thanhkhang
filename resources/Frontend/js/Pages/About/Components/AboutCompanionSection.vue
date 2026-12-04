@@ -65,12 +65,14 @@
                             <h3
                                 v-if="card.title"
                                 class="text-[20px] leading-[30px] md:text-[24px] md:leading-[38px] font-bold text-[#00284B] break-words"
+                                :style="getBannerTextStyle(card, 'title')"
                             >
                                 {{ card.title }}
                             </h3>
                             <p
                                 v-if="card.description"
                                 class="text-[14px] leading-[22px] md:text-[16px] md:leading-[26px] font-normal text-[#364152] break-words"
+                                :style="getBannerTextStyle(card, 'description')"
                             >
                                 {{ card.description }}
                             </p>
@@ -102,6 +104,7 @@
 <script setup>
 import { computed, reactive, watch } from 'vue'
 import { Link } from '@inertiajs/inertia-vue3'
+import { getBannerTextStyle } from '@/composables/useBannerTypography.js'
 
 const props = defineProps({
     companionSection: {
@@ -201,6 +204,7 @@ const validCards = computed(() => {
                 imageUrl,
                 imageMobileUrl,
                 imageAlt,
+                custom_fields: card.custom_fields ?? null,
             }
         })
         .filter(Boolean)

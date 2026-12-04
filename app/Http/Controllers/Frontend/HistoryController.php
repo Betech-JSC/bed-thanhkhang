@@ -77,6 +77,7 @@ class HistoryController extends Controller
                         'target' => $rawHeroBanner['target'] ?? null,
                         'is_video' => (bool) ($rawHeroBanner['is_video'] ?? false),
                         'position_display' => $rawHeroBanner['position_display'] ?? null,
+                        'custom_fields' => $rawHeroBanner['custom_fields'] ?? null,
                         'image' => [
                             'url' => $desktopUrl,
                             'alt' => $img['alt'] ?? $fallbackAlt,
@@ -107,6 +108,7 @@ class HistoryController extends Controller
                         'id' => $itemArr['id'] ?? null,
                         'url' => $normalizeLocalAssetUrl($img['url'] ?? null),
                         'alt' => $img['alt'] ?? $fallbackAlt,
+                        'custom_fields' => $itemArr['custom_fields'] ?? null,
                     ];
                 }, array_filter($rawStoryGalleryList)));
 
@@ -147,15 +149,18 @@ class HistoryController extends Controller
                         'subtitle' => (string) ($itemArr['subtitle'] ?? ''),
                         'title' => (string) ($itemArr['title'] ?? ''),
                         'description' => (string) ($itemArr['description'] ?? ''),
+                        'custom_fields' => $itemArr['custom_fields'] ?? null,
                     ];
                 }, array_filter($rawMvItemList)));
 
                 $missionVisionSection = (!empty($mvBannerDesktopUrl) || !empty($mvItems))
                     ? [
+                        'custom_fields' => $mvBannerArr['custom_fields'] ?? null,
                         'banner' => [
                             'url' => $mvBannerDesktopUrl,
                             'mobile_url' => $mvBannerMobileUrl,
                             'alt' => $mvBannerAlt,
+                            'custom_fields' => $mvBannerArr['custom_fields'] ?? null,
                         ],
                         'items' => $mvItems,
                     ]
@@ -185,6 +190,7 @@ class HistoryController extends Controller
                         'value' => $value,
                         'subtitle' => $label,
                         'title' => $value,
+                        'custom_fields' => $itemArr['custom_fields'] ?? null,
                     ];
                 }, array_filter($rawStatsList)));
 
@@ -219,6 +225,7 @@ class HistoryController extends Controller
                         'primary_cta_text' => $ctaText,
                         'primary_cta_link' => $ctaLink !== '' ? $ctaLink : null,
                         'target' => $itemArr['target'] ?? null,
+                        'custom_fields' => $itemArr['custom_fields'] ?? null,
                         'image' => [
                             'url' => $normalizeLocalAssetUrl($img['url'] ?? null),
                             'alt' => $img['alt'] ?? $fallbackAlt,

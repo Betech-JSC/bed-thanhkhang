@@ -1,9 +1,9 @@
 <template>
-    <!-- Section 1: Hero Banner — Sản phẩm (Figma Node 979:30380, 1440×252) -->
+    <!-- Section 1: Hero Banner — Sản phẩm (Figma Node 979:30380, 1440×252 default; expands cleanly for longer text) -->
     <section
         v-if="hasContent"
         id="product-hero-banner"
-        class="relative w-full overflow-hidden bg-[#00284B] aspect-[390/240] md:aspect-[1440/252] min-h-[220px] xl:min-h-0 flex items-center"
+        class="relative w-full overflow-hidden bg-[#00284B] min-h-[220px] md:min-h-[252px] flex items-center"
     >
         <!-- Background Image (Figma 979:30381 / CMS BANNER_PRODUCT_HERO) -->
         <picture
@@ -41,13 +41,14 @@
             aria-hidden="true"
         />
 
-        <!-- Foreground Content Container (Figma 979:30383: left 144px via .app-container-narrow, max-w 400px) -->
-        <div class="app-container-narrow relative z-10 py-6 md:py-0">
-            <div class="flex flex-col items-start gap-4 md:gap-6 max-w-[400px]">
+        <!-- Foreground Content Container (Figma 979:30383: left 144px via .app-container-narrow) -->
+        <div class="app-container-narrow relative z-10 py-8 md:py-10">
+            <div class="flex flex-col items-start gap-4 md:gap-5 max-w-[560px]">
                 <!-- Breadcrumb (Figma 979:30384) -->
                 <nav
                     :aria-label="tt('Breadcrumb')"
                     class="flex items-center gap-2 text-[14px] leading-[22px] font-sans"
+                    :style="subtitleStyle"
                 >
                     <Link
                         :href="homeHref"
@@ -68,13 +69,16 @@
                 >
                     <h1
                         v-if="heroTitle"
-                        class="!text-[28px] !leading-[38px] md:!text-[36px] md:!leading-[50px] font-bold text-[#FAFAFA] uppercase font-sans tracking-normal"
+                        class="font-bold text-[#FAFAFA] uppercase font-sans tracking-normal break-words"
+                        :class="hasTitleSize ? '' : '!text-[28px] !leading-[38px] md:!text-[36px] md:!leading-[50px]'"
+                        :style="titleStyle"
                     >
                         {{ heroTitle }}
                     </h1>
                     <p
                         v-if="heroDescription"
-                        class="text-[14px] leading-[22px] font-normal text-[#FAFAFA] font-sans"
+                        class="text-[14px] leading-[22px] font-normal text-[#FAFAFA] font-sans max-w-[470px] break-words"
+                        :style="descriptionStyle"
                     >
                         {{ heroDescription }}
                     </p>
@@ -88,6 +92,7 @@
 import { computed, getCurrentInstance, ref, watch } from 'vue'
 import { Link } from '@inertiajs/inertia-vue3'
 import { useTranslate } from '@/composables/useTranslate.js'
+import { useBannerTypography } from '@/composables/useBannerTypography.js'
 
 const props = defineProps({
     heroBanner: {
@@ -95,6 +100,10 @@ const props = defineProps({
         default: null,
     },
 })
+
+const { titleStyle, subtitleStyle, descriptionStyle, hasTitleSize } = useBannerTypography(
+    () => props.heroBanner
+)
 
 const instance = getCurrentInstance()
 const { translate, isEn } = useTranslate()

@@ -9,10 +9,16 @@
                 <div class="relative z-10 w-full flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 lg:gap-10">
                     <!-- Message Content (Figma Node 2352:11796 - 817px) -->
                     <div class="space-y-3 max-w-[817px]">
-                        <h2 class="text-2xl sm:text-3xl lg:text-[32px] font-bold text-[#FAFAFA] leading-tight lg:leading-[37px] font-sans">
+                        <h2
+                            class="text-2xl sm:text-3xl lg:text-[32px] font-bold text-[#FAFAFA] leading-tight lg:leading-[37px] font-sans break-words"
+                            :style="titleStyle"
+                        >
                             {{ tt(title) }}
                         </h2>
-                        <p class="text-base text-[#FAFAFA] leading-[26px] font-sans">
+                        <p
+                            class="text-base text-[#FAFAFA] leading-[26px] font-sans break-words"
+                            :style="descriptionStyle"
+                        >
                             {{ tt(description) }}
                         </p>
                     </div>
@@ -36,6 +42,7 @@
 import { computed } from 'vue'
 import { Link } from '@inertiajs/inertia-vue3'
 import { useTranslate } from '@/composables/useTranslate.js'
+import { useBannerTypography } from '@/composables/useBannerTypography.js'
 
 const props = defineProps({
     serviceSlug: {
@@ -58,6 +65,8 @@ const ctaData = computed(() => {
         null
     )
 })
+
+const { titleStyle, descriptionStyle } = useBannerTypography(ctaData)
 
 const title = computed(() => ctaData.value?.title || translate('Tạo nên phiên bản mang dấu ấn riêng'))
 const description = computed(() => {

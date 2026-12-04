@@ -9,6 +9,12 @@ class SliderTranslation extends BaseModel
 {
     use HasFactory;
 
+    public const TYPOGRAPHY_KEYS = [
+        'title_font_size',
+        'subtitle_font_size',
+        'description_font_size',
+    ];
+
     public $timestamps = false;
 
     public $fillable = [
@@ -33,6 +39,48 @@ class SliderTranslation extends BaseModel
         'image' => 'array',
         'custom_fields' => 'array'
     ];
+
+    protected static function booted()
+    {
+        static::saving(function (self $model) {
+            $model->custom_fields = self::cleanCustomFields($model->custom_fields);
+        });
+
+        static::saved(function () {
+            Slider::clearSliderCaches();
+        });
+
+        static::deleted(function () {
+            Slider::clearSliderCaches();
+        });
+    }
+
+    public static function cleanCustomFields($raw): ?array
+    {
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            $raw = json_last_error() === JSON_ERROR_NONE ? $decoded : null;
+        }
+
+        if (!is_array($raw)) {
+            return null;
+        }
+
+        $cleaned = $raw;
+        foreach (self::TYPOGRAPHY_KEYS as $key) {
+            if (!array_key_exists($key, $cleaned)) {
+                continue;
+            }
+            $value = $cleaned[$key];
+            if ($value === null || (is_string($value) && trim($value) === '')) {
+                unset($cleaned[$key]);
+            } elseif (is_int($value) || (is_string($value) && preg_match('/^\d+$/', trim($value)))) {
+                $cleaned[$key] = (int) $value;
+            }
+        }
+
+        return empty($cleaned) ? null : $cleaned;
+    }
 
     public function slider()
     {

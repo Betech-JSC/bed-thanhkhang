@@ -43,7 +43,7 @@
         <div class="relative z-10 w-full lg:max-w-[1216px] lg:mx-auto lg:px-8 lg:min-h-[954px] flex flex-col lg:flex-row lg:items-stretch lg:justify-between lg:gap-10">
             <!-- Left Column: Top-Aligned Sticky Intro Copy (Mobile carries full-bleed sprocket banner; Desktop overlays left visual panel) -->
             <div
-                class="relative w-full lg:w-[420px] xl:w-[488px] lg:shrink-0 bg-[#00284B] lg:bg-transparent min-h-[500px] aspect-[390/500] sm:aspect-auto sm:min-h-[420px] lg:aspect-auto lg:min-h-0 flex flex-col justify-start pt-8 pb-8 px-4 md:px-8 lg:justify-start lg:px-0 lg:pt-[80px] lg:pb-[90px]"
+                class="relative w-full lg:w-[420px] xl:w-[488px] lg:shrink-0 bg-[#00284B] lg:bg-transparent min-h-[420px] sm:min-h-[420px] lg:min-h-0 flex flex-col justify-start pt-8 pb-8 px-4 md:px-8 lg:justify-start lg:px-0 lg:pt-[80px] lg:pb-[90px]"
             >
                 <!-- Mobile/Tablet Background Image & Scrim Layer -->
                 <div class="lg:hidden absolute inset-0 overflow-hidden pointer-events-none select-none">
@@ -73,12 +73,14 @@
                     <h2
                         v-if="process?.heading"
                         class="font-bold text-[20px] sm:text-[24px] lg:text-[28px] leading-[1.4] lg:leading-[1.6] lg:min-h-[100px] text-[#FAFAFA] uppercase break-words"
+                        :style="bannerTitleStyle"
                     >
                         {{ process.heading }}
                     </h2>
                     <p
                         v-if="process?.description"
                         class="font-normal lg:font-medium text-[13px] sm:text-[14px] lg:text-[16px] leading-[1.6] text-[#E3E8EF] break-words"
+                        :style="bannerDescriptionStyle"
                     >
                         {{ process.description }}
                     </p>
@@ -119,16 +121,21 @@
                     >
                         <span
                             class="font-bold text-[44px] lg:text-[64px] leading-[48px] lg:leading-[1.6] text-[#C9E0FF] shrink-0 w-[32px] lg:w-[37px] text-center select-none"
+                            :style="getBannerTextStyle(step, 'subtitle')"
                         >
                             {{ step.number || String(idx + 1) }}
                         </span>
                         <div class="flex-1 min-w-0 flex flex-col gap-1 justify-center">
-                            <h3 class="font-bold text-[16px] lg:text-[20px] leading-[1.6] text-[#FAFAFA] lg:text-[#C9E0FF] break-words">
+                            <h3
+                                class="font-bold text-[16px] lg:text-[20px] leading-[1.6] text-[#FAFAFA] lg:text-[#C9E0FF] break-words"
+                                :style="getBannerTextStyle(step, 'title')"
+                            >
                                 {{ step.title }}
                             </h3>
                             <p
                                 v-if="step.description"
                                 class="font-normal text-[13px] lg:text-[16px] leading-[1.6] text-[#E3E8EF] lg:text-[#C9E0FF] break-words"
+                                :style="getBannerTextStyle(step, 'description')"
                             >
                                 {{ step.description }}
                             </p>
@@ -154,6 +161,7 @@
 import { computed, getCurrentInstance } from 'vue'
 import { usePage } from '@inertiajs/inertia-vue3'
 import EmptyState from '@/Components/EmptyState.vue'
+import { getBannerTextStyle, useBannerTypography } from '@/composables/useBannerTypography.js'
 
 const STEP_BG_CLASSES = [
     'bg-[#005EA4]',
@@ -175,6 +183,9 @@ const props = defineProps({
         default: () => null,
     },
 })
+
+const { titleStyle: bannerTitleStyle, descriptionStyle: bannerDescriptionStyle } =
+    useBannerTypography(() => props.process?.banner || props.process)
 
 const page = usePage()
 const instance = getCurrentInstance()

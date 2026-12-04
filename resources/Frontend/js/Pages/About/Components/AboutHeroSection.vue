@@ -4,8 +4,8 @@
         id="about-hero-section"
         class="w-full relative overflow-hidden bg-[#00284B]"
     >
-        <!-- Aspect-Ratio Locked Hero Viewport (Mobile 375/480, Desktop 1440/582 below 118px Header) -->
-        <div class="aspect-[375/480] md:aspect-[1440/582] w-full relative overflow-hidden">
+        <!-- Flexible Hero Viewport (Mobile min-h 460px, Desktop min-h 582px below Header; grows cleanly for longer text) -->
+        <div class="min-h-[460px] md:min-h-[500px] lg:min-h-[582px] w-full relative overflow-hidden flex flex-col">
             <!-- Dynamic CMS Hero Background Image -->
             <picture
                 v-if="desktopImageUrl"
@@ -43,7 +43,7 @@
 
             <!-- Foreground Content Container (Figma 1171:41895 / 1171:41923: 1280px inner via .app-container-wide, max-w 577px copy anchored bottom-left) -->
             <div
-                class="relative z-10 h-full app-container-wide flex items-end pb-8 md:pb-10 lg:pb-16 xl:pb-[120px] pt-8 md:pt-10"
+                class="relative z-10 flex-1 app-container-wide flex items-end pb-10 md:pb-12 lg:pb-16 xl:pb-[120px] pt-12 md:pt-16"
             >
                 <div class="w-full max-w-[577px] flex flex-col items-start gap-2">
                     <div
@@ -53,7 +53,8 @@
                         <!-- Eyebrow (Figma 1171:41925: 28px/45px 400, gradient 90deg #009FFF -> #C9E0FF) -->
                         <p
                             v-if="subtitle"
-                            class="w-full bg-[linear-gradient(90deg,#009FFF_0%,#C9E0FF_100%)] bg-clip-text text-transparent font-normal text-[18px] leading-[28px] md:text-[22px] md:leading-[34px] lg:text-[26px] lg:leading-[40px] xl:text-[28px] xl:leading-[45px]"
+                            class="w-full bg-[linear-gradient(90deg,#009FFF_0%,#C9E0FF_100%)] bg-clip-text text-transparent font-normal text-[18px] leading-[28px] md:text-[22px] md:leading-[34px] lg:text-[26px] lg:leading-[40px] xl:text-[28px] xl:leading-[45px] break-words"
+                            :style="subtitleStyle"
                         >
                             {{ subtitle }}
                         </p>
@@ -61,7 +62,8 @@
                         <!-- Main Page Heading H1 (Figma 1171:41926: 48px/67px 700 uppercase #FFFFFF, preserves 2-line break) -->
                         <h1
                             v-if="title"
-                            class="font-bold text-[28px] leading-[36px] sm:text-[32px] sm:leading-[42px] md:text-[34px] md:leading-[46px] lg:text-[42px] lg:leading-[58px] xl:text-[48px] xl:leading-[67px] text-white uppercase tracking-normal whitespace-pre-line"
+                            class="font-bold text-[28px] leading-[36px] sm:text-[32px] sm:leading-[42px] md:text-[34px] md:leading-[46px] lg:text-[42px] lg:leading-[58px] xl:text-[48px] xl:leading-[67px] text-white uppercase tracking-normal whitespace-pre-line break-words"
+                            :style="titleStyle"
                         >
                             {{ title }}
                         </h1>
@@ -70,7 +72,8 @@
                     <!-- Description (Figma 1171:41927: 18px/29px 500 #C9E0FF, max-w 577px) -->
                     <p
                         v-if="description"
-                        class="w-full max-w-[577px] font-medium text-[14px] leading-[22px] md:text-[15px] md:leading-[24px] lg:text-[16px] lg:leading-[26px] xl:text-[18px] xl:leading-[29px] text-[#C9E0FF]"
+                        class="w-full max-w-[577px] font-medium text-[14px] leading-[22px] md:text-[15px] md:leading-[24px] lg:text-[16px] lg:leading-[26px] xl:text-[18px] xl:leading-[29px] text-[#C9E0FF] break-words"
+                        :style="descriptionStyle"
                     >
                         {{ description }}
                     </p>
@@ -82,6 +85,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useBannerTypography } from '@/composables/useBannerTypography.js'
 
 const props = defineProps({
     heroBanner: {
@@ -89,6 +93,10 @@ const props = defineProps({
         default: null,
     },
 })
+
+const { titleStyle, subtitleStyle, descriptionStyle } = useBannerTypography(
+    () => props.heroBanner
+)
 
 const imageFailed = ref(false)
 

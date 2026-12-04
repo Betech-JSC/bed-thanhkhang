@@ -16,10 +16,16 @@
 
                 <!-- Left Content: Title & Invitation Text (Figma Node 2352:11796) -->
                 <div class="relative z-10 max-w-[817px] space-y-3">
-                    <h2 class="text-2xl sm:text-3xl lg:text-display-banner font-bold text-[#FAFAFA] leading-tight">
+                    <h2
+                        class="text-2xl sm:text-3xl lg:text-display-banner font-bold text-[#FAFAFA] leading-tight break-words"
+                        :style="titleStyle"
+                    >
                         {{ tt(title) }}
                     </h2>
-                    <p class="text-sm sm:text-base text-white/90 leading-relaxed lg:leading-[26px] font-normal">
+                    <p
+                        class="text-sm sm:text-base text-white/90 leading-relaxed lg:leading-[26px] font-normal break-words"
+                        :style="descriptionStyle"
+                    >
                         {{ tt(description) }}
                     </p>
                 </div>
@@ -45,6 +51,7 @@
 import { computed } from 'vue'
 import { Link } from '@inertiajs/inertia-vue3'
 import { useTranslate } from '@/composables/useTranslate.js'
+import { useBannerTypography } from '@/composables/useBannerTypography.js'
 
 const props = defineProps({
     banner: {
@@ -63,6 +70,8 @@ const ctaData = computed(() => {
         null
     )
 })
+
+const { titleStyle, descriptionStyle } = useBannerTypography(ctaData)
 
 const title = computed(() => ctaData.value?.title || translate('Tạo nên phiên bản mang dấu ấn riêng'))
 const description = computed(() => {
