@@ -15,7 +15,10 @@
                 ></div>
 
                 <!-- Left Content: Title & Invitation Text (Figma Node 2352:11796) -->
-                <div class="relative z-10 max-w-[817px] space-y-3">
+                <div
+                    class="relative z-10 w-full max-w-[817px] space-y-3"
+                    :style="boxAlignStyle"
+                >
                     <h2
                         class="text-2xl sm:text-3xl lg:text-display-banner font-bold text-[#FAFAFA] leading-tight break-words"
                         :style="titleStyle"
@@ -31,7 +34,7 @@
                 </div>
 
                 <!-- Right Action: CTA Button (Figma Node 2352:11799) -->
-                <div class="relative z-10 shrink-0">
+                <div class="relative z-10 shrink-0 flex" :style="flexJustifyStyle">
                     <Link
                         :href="contactHref"
                         class="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-[#F5F8FF] hover:bg-white text-[#111322] font-semibold text-sm sm:text-base transition-all duration-200 shadow-md hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] select-none text-center"
@@ -71,7 +74,8 @@ const ctaData = computed(() => {
     )
 })
 
-const { titleStyle, descriptionStyle } = useBannerTypography(ctaData)
+const { titleStyle, descriptionStyle, boxAlignStyle, flexJustifyStyle } =
+    useBannerTypography(ctaData)
 
 const title = computed(() => ctaData.value?.title || translate('Tạo nên phiên bản mang dấu ấn riêng'))
 const description = computed(() => {

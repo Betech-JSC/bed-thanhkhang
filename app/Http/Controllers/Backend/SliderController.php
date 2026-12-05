@@ -42,6 +42,7 @@ class SliderController extends Controller
         $rules['custom_fields.title_font_size'] = 'nullable|integer|min:14|max:72';
         $rules['custom_fields.subtitle_font_size'] = 'nullable|integer|min:12|max:48';
         $rules['custom_fields.description_font_size'] = 'nullable|integer|min:12|max:32';
+        $rules['custom_fields.text_align'] = 'nullable|string|in:' . implode(',', SliderTranslation::ALLOWED_TEXT_ALIGNS);
 
         if (!$request->has('custom_fields')) {
             return $rules;
@@ -63,10 +64,14 @@ class SliderController extends Controller
             return $rules;
         }
 
+        $isExplicitEmptyClear = empty($rawCustomFields);
         $normalized = $rawCustomFields;
+
         foreach (SliderTranslation::TYPOGRAPHY_KEYS as $key) {
             if (!array_key_exists($key, $normalized)) {
-                $normalized[$key] = null;
+                if ($isExplicitEmptyClear) {
+                    $normalized[$key] = null;
+                }
                 continue;
             }
 
@@ -77,6 +82,22 @@ class SliderController extends Controller
                 $normalized[$key] = $val;
             } elseif (is_string($val) && preg_match('/^-?\d+$/', trim($val))) {
                 $normalized[$key] = (int) trim($val);
+            }
+        }
+
+        foreach (SliderTranslation::ALIGNMENT_KEYS as $key) {
+            if (!array_key_exists($key, $normalized)) {
+                if ($isExplicitEmptyClear) {
+                    $normalized[$key] = null;
+                }
+                continue;
+            }
+
+            $val = $normalized[$key];
+            if ($val === null || (is_string($val) && trim($val) === '')) {
+                $normalized[$key] = null;
+            } elseif (is_string($val)) {
+                $normalized[$key] = strtolower(trim($val));
             }
         }
 
@@ -91,6 +112,11 @@ class SliderController extends Controller
                 : [];
 
             $normalized = array_merge($existingCustomFields, $normalized);
+        }
+
+        // Ensure normalized array stays non-empty so HasCrudActions EN->VI fallback does not overwrite explicit clears
+        if (empty($normalized)) {
+            $normalized['text_align'] = null;
         }
 
         $request->merge(['custom_fields' => $normalized]);

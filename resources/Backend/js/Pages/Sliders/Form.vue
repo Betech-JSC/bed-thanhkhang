@@ -27,21 +27,21 @@
                         placeholder: 'Cung cấp linh kiện thang cuốn, xích tải công nghiệp và giải pháp tiết kiệm điện hàng đầu...',
                     }" />
 
-                    <!-- Tùy chỉnh cỡ chữ hiển thị (Typography - Tùy chọn) -->
+                    <!-- Tùy chỉnh hiển thị chữ & căn lề (Typography & Alignment - Tùy chọn) -->
                     <div class="pt-4 mt-4 border-t border-slate-100">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                             <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">
-                                Tùy chỉnh cỡ chữ hiển thị (Tùy chọn)
+                                Tùy chỉnh hiển thị chữ &amp; căn lề (Tùy chọn)
                             </h4>
                             <button
                                 type="button"
                                 class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border transition-colors"
                                 :class="
-                                    hasCustomFontSize(form)
+                                    hasCustomTypography(form)
                                         ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer'
                                         : 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
                                 "
-                                :disabled="!hasCustomFontSize(form)"
+                                :disabled="!hasCustomTypography(form)"
                                 @click="resetTypography(form)"
                             >
                                 Khôi phục mặc định
@@ -49,7 +49,7 @@
                         </div>
 
                         <p class="text-xs text-slate-500 mb-3 leading-relaxed">
-                            Để trống để giữ cỡ chữ mặc định theo thiết kế. Trên Mobile cỡ chữ sẽ tự động thu nhỏ theo tỷ lệ để không vỡ bố cục.
+                            Để trống hoặc chọn Mặc định để giữ thiết kế gốc. Cỡ chữ và căn lề có thể tùy biến riêng cho từng ngôn ngữ VI / EN; trên Mobile cỡ chữ tự động thu nhỏ theo tỷ lệ.
                         </p>
 
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -142,6 +142,109 @@
                                     {{ errors['custom_fields.description_font_size'] }}
                                 </small>
                             </div>
+                        </div>
+
+                        <!-- Căn chỉnh lề nội dung (Text Alignment) -->
+                        <div class="field mt-4">
+                            <span class="flex items-center label mb-2">
+                                Căn chỉnh lề nội dung
+                            </span>
+                            <div
+                                class="inline-flex flex-wrap gap-1.5"
+                                role="radiogroup"
+                                aria-label="Căn chỉnh lề nội dung"
+                            >
+                                <button
+                                    v-for="option in textAlignOptions"
+                                    :key="option.value || 'default'"
+                                    type="button"
+                                    role="radio"
+                                    :aria-checked="(form.custom_fields?.text_align || '') === option.value"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded border transition-colors cursor-pointer"
+                                    :class="
+                                        (form.custom_fields?.text_align || '') === option.value
+                                            ? 'bg-primary text-white border-primary shadow-sm'
+                                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                                    "
+                                    @click="setTextAlign(form, option.value)"
+                                >
+                                    <!-- Default Icon -->
+                                    <svg
+                                        v-if="option.value === ''"
+                                        class="w-3.5 h-3.5 shrink-0"
+                                        viewBox="0 0 16 16"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                        aria-hidden="true"
+                                    >
+                                        <path d="M2.5 4h11M4.5 8h7M2.5 12h11" />
+                                    </svg>
+                                    <!-- Align Left Icon -->
+                                    <svg
+                                        v-else-if="option.value === 'left'"
+                                        class="w-3.5 h-3.5 shrink-0"
+                                        viewBox="0 0 16 16"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                        aria-hidden="true"
+                                    >
+                                        <path d="M2.5 3.5h11M2.5 6.5h7.5M2.5 9.5h11M2.5 12.5h7.5" />
+                                    </svg>
+                                    <!-- Align Center Icon -->
+                                    <svg
+                                        v-else-if="option.value === 'center'"
+                                        class="w-3.5 h-3.5 shrink-0"
+                                        viewBox="0 0 16 16"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                        aria-hidden="true"
+                                    >
+                                        <path d="M2.5 3.5h11M4.25 6.5h7.5M2.5 9.5h11M4.25 12.5h7.5" />
+                                    </svg>
+                                    <!-- Align Right Icon -->
+                                    <svg
+                                        v-else-if="option.value === 'right'"
+                                        class="w-3.5 h-3.5 shrink-0"
+                                        viewBox="0 0 16 16"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                        aria-hidden="true"
+                                    >
+                                        <path d="M2.5 3.5h11M6 6.5h7.5M2.5 9.5h11M6 12.5h7.5" />
+                                    </svg>
+                                    <!-- Align Justify Icon -->
+                                    <svg
+                                        v-else
+                                        class="w-3.5 h-3.5 shrink-0"
+                                        viewBox="0 0 16 16"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                        aria-hidden="true"
+                                    >
+                                        <path d="M2.5 3.5h11M2.5 6.5h11M2.5 9.5h11M2.5 12.5h11" />
+                                    </svg>
+                                    <span>{{ option.label }}</span>
+                                </button>
+                            </div>
+                            <small class="block text-xs text-slate-500 mt-1.5 leading-4">
+                                Chọn "Mặc định" để giữ nguyên bố cục căn lề gốc của vị trí banner.
+                            </small>
+                            <small
+                                v-if="errors && errors['custom_fields.text_align']"
+                                class="p-error block mt-1"
+                            >
+                                {{ errors['custom_fields.text_align'] }}
+                            </small>
                         </div>
                     </div>
 
@@ -245,6 +348,16 @@ const POSITION_TYPOGRAPHY_DEFAULTS = {
     HOME_PROCESS_STEPS: { title: 20, subtitle: 48, description: 16 },
 }
 
+const ALLOWED_TEXT_ALIGNS = ['left', 'center', 'right', 'justify']
+
+const TEXT_ALIGN_OPTIONS = [
+    { value: '', label: 'Mặc định' },
+    { value: 'left', label: 'Trái' },
+    { value: 'center', label: 'Giữa' },
+    { value: 'right', label: 'Phải' },
+    { value: 'justify', label: 'Căn đều' },
+]
+
 function normalizeCustomFields(raw) {
     const base =
         raw && typeof raw === 'object' && !Array.isArray(raw)
@@ -256,11 +369,14 @@ function normalizeCustomFields(raw) {
         return String(val)
     }
 
+    const rawAlign = typeof base.text_align === 'string' ? base.text_align.trim().toLowerCase() : ''
+
     return {
         ...base,
         title_font_size: normalizeValue(base.title_font_size),
         subtitle_font_size: normalizeValue(base.subtitle_font_size),
         description_font_size: normalizeValue(base.description_font_size),
+        text_align: ALLOWED_TEXT_ALIGNS.includes(rawAlign) ? rawAlign : '',
     }
 }
 
@@ -286,6 +402,7 @@ export default {
         return {
             formData: buildFormData(this.item),
             position_display: this.data.slider.position_display,
+            textAlignOptions: TEXT_ALIGN_OPTIONS,
         }
     },
 
@@ -325,14 +442,27 @@ export default {
             }
         },
 
-        hasCustomFontSize(form) {
+        hasCustomTypography(form) {
             const cf = form?.custom_fields
             if (!cf || typeof cf !== 'object') return false
             return Boolean(
                 (cf.title_font_size !== '' && cf.title_font_size !== null && cf.title_font_size !== undefined) ||
                 (cf.subtitle_font_size !== '' && cf.subtitle_font_size !== null && cf.subtitle_font_size !== undefined) ||
-                (cf.description_font_size !== '' && cf.description_font_size !== null && cf.description_font_size !== undefined)
+                (cf.description_font_size !== '' && cf.description_font_size !== null && cf.description_font_size !== undefined) ||
+                (typeof cf.text_align === 'string' && cf.text_align.trim() !== '')
             )
+        },
+
+        setTextAlign(form, value) {
+            if (!form) return
+            const base =
+                form.custom_fields && typeof form.custom_fields === 'object' && !Array.isArray(form.custom_fields)
+                    ? { ...form.custom_fields }
+                    : {}
+            form.custom_fields = {
+                ...base,
+                text_align: ALLOWED_TEXT_ALIGNS.includes(value) ? value : '',
+            }
         },
 
         resetTypography(form) {
@@ -346,6 +476,7 @@ export default {
                 title_font_size: '',
                 subtitle_font_size: '',
                 description_font_size: '',
+                text_align: '',
             }
         },
     },

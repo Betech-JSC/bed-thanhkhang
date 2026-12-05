@@ -6,7 +6,10 @@
     >
         <!-- Top Title Row (Figma 1171:41561 / 1314:52051 — 1152px narrow container) -->
         <div v-if="trust?.heading" class="app-container-narrow mb-4 md:mb-6 lg:mb-8">
-            <div class="flex items-start gap-2 lg:gap-[10px]">
+            <div
+                class="flex items-start gap-2 lg:gap-[10px]"
+                :style="[bannerFlexJustifyStyle, bannerAlignStyle]"
+            >
                 <span class="mt-[7px] lg:mt-[9px] w-[10px] h-[10px] lg:w-3 lg:h-3 rounded-[2px] bg-[#005EA4] shrink-0" aria-hidden="true" />
                 <h2
                     class="font-bold text-[16px] lg:text-[18px] leading-[24px] lg:leading-[1.6] text-[#005EA4]"
@@ -145,10 +148,11 @@
                             </div>
                         </div>
 
-                        <!-- Node Text Box -->
+                        <!-- Node Text Box (position: absolute — apply ONLY textAlign, never marginLeft/marginRight) -->
                         <div
                             class="absolute flex flex-col gap-[4px] leading-[1.6] break-words"
                             :class="DESKTOP_NODE_POSITIONS[idx].textClass"
+                            :style="getBannerAlignStyle(item)"
                         >
                             <h3
                                 class="font-bold text-[24px] leading-[1.5] text-[#FAFAFA]"
@@ -225,6 +229,7 @@
                                 <div
                                     class="min-w-0 flex-1 pt-1"
                                     :class="idx < trustItems.length - 1 ? 'pb-9' : 'pb-0'"
+                                    :style="getBannerAlignStyle(item)"
                                 >
                                     <h3
                                         class="font-bold text-[16px] leading-[1.4] text-[#FAFAFA]"
@@ -276,7 +281,10 @@
                                     />
                                 </div>
                             </div>
-                            <div class="min-w-0 flex-1 flex flex-col gap-0.5">
+                            <div
+                                class="min-w-0 flex-1 flex flex-col gap-0.5"
+                                :style="getBannerAlignStyle(item)"
+                            >
                                 <h3
                                     class="font-bold text-[16px] leading-[1.6] text-[#FAFAFA]"
                                     :style="getBannerTextStyle(item, 'title')"
@@ -301,7 +309,11 @@
 
 <script setup>
 import { computed } from 'vue'
-import { getBannerTextStyle } from '@/composables/useBannerTypography.js'
+import {
+    getBannerAlignStyle,
+    getBannerTextStyle,
+    useBannerTypography,
+} from '@/composables/useBannerTypography.js'
 
 // Top-row nodes (0, 2, 4) anchor upward via bottom-[156px] above top-[120px] circles so longer titles expand upward without colliding into icon circles.
 // Bottom-row nodes (1, 3) anchor downward via top-[160px] below top-0 circles with full clearance into bottom padding.
@@ -340,9 +352,11 @@ const props = defineProps({
     },
 })
 
-const bannerTitleStyle = computed(() =>
-    getBannerTextStyle(props.trust?.banner || props.trust, 'title')
-)
+const {
+    titleStyle: bannerTitleStyle,
+    alignStyle: bannerAlignStyle,
+    flexJustifyStyle: bannerFlexJustifyStyle,
+} = useBannerTypography(() => props.trust?.banner || props.trust)
 
 const trustItems = computed(() => {
     const list = props.trust?.items

@@ -15,6 +15,17 @@ class SliderTranslation extends BaseModel
         'description_font_size',
     ];
 
+    public const ALIGNMENT_KEYS = [
+        'text_align',
+    ];
+
+    public const ALLOWED_TEXT_ALIGNS = [
+        'left',
+        'center',
+        'right',
+        'justify',
+    ];
+
     public $timestamps = false;
 
     public $fillable = [
@@ -76,6 +87,25 @@ class SliderTranslation extends BaseModel
                 unset($cleaned[$key]);
             } elseif (is_int($value) || (is_string($value) && preg_match('/^\d+$/', trim($value)))) {
                 $cleaned[$key] = (int) $value;
+            }
+        }
+
+        foreach (self::ALIGNMENT_KEYS as $key) {
+            if (!array_key_exists($key, $cleaned)) {
+                continue;
+            }
+            $value = $cleaned[$key];
+            if ($value === null || (is_string($value) && trim($value) === '')) {
+                unset($cleaned[$key]);
+            } elseif (is_string($value)) {
+                $normalizedAlign = strtolower(trim($value));
+                if (in_array($normalizedAlign, self::ALLOWED_TEXT_ALIGNS, true)) {
+                    $cleaned[$key] = $normalizedAlign;
+                } else {
+                    unset($cleaned[$key]);
+                }
+            } else {
+                unset($cleaned[$key]);
             }
         }
 

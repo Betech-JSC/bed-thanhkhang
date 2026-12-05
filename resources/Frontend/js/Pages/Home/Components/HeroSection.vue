@@ -78,7 +78,10 @@
                         class="relative z-10 flex-1 min-h-[460px] md:min-h-[480px] lg:min-h-[582px] app-container-narrow flex items-center justify-between pt-8 md:pt-12 lg:pt-14"
                         :class="normalizedSlides.length > 1 ? 'pb-24 md:pb-24 lg:pb-28' : 'pb-10 md:pb-14 lg:pb-16'"
                     >
-                        <div class="w-full max-w-[580px] flex flex-col items-start">
+                        <div
+                            class="w-full max-w-[580px] flex flex-col items-start"
+                            :style="getBannerBoxAlignStyle(slide)"
+                        >
                             <!-- Eyebrow (Figma 1264:48265 — exact 40.037% gradient stop) -->
                             <p
                                 v-if="slide.subtitle"
@@ -111,6 +114,7 @@
                             <div
                                 v-if="(slide.primary_cta_text && slide.primary_cta_link) || (slide.secondary_cta_text && slide.secondary_cta_link)"
                                 class="mt-5 md:mt-7 lg:mt-10 w-full max-w-[542px] flex flex-col md:flex-row gap-3 md:gap-[16px] items-stretch md:items-center"
+                                :style="getBannerFlexJustifyStyle(slide)"
                             >
                                 <Link
                                     v-if="slide.primary_cta_text && slide.primary_cta_link && isInertiaLink(slide.primary_cta_link)"
@@ -228,7 +232,11 @@
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { Link, usePage } from '@inertiajs/inertia-vue3'
 import EmptyState from '@/Components/EmptyState.vue'
-import { getBannerTextStyle } from '@/composables/useBannerTypography.js'
+import {
+    getBannerBoxAlignStyle,
+    getBannerFlexJustifyStyle,
+    getBannerTextStyle,
+} from '@/composables/useBannerTypography.js'
 
 const AUTOPLAY_INTERVAL_MS = 6000
 

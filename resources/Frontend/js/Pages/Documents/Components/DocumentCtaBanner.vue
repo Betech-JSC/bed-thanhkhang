@@ -100,10 +100,14 @@
                 v-if="ctaHeading || ctaSubheading || (primaryText && primaryHref) || (secondaryText && secondaryHref)"
                 class="app-container-narrow relative z-10 py-8 md:py-12"
             >
-                <div class="max-w-[531px] sm:max-w-[580px] mx-auto text-center flex flex-col items-center gap-6 md:gap-8">
+                <div
+                    class="w-full max-w-[531px] sm:max-w-[580px] mx-auto text-center flex flex-col items-center gap-6 md:gap-8"
+                    :style="boxAlignStyle"
+                >
                     <div
                         v-if="ctaHeading || ctaSubheading"
-                        class="flex flex-col items-center gap-1 md:gap-0"
+                        class="w-full flex flex-col items-center gap-1 md:gap-0"
+                        :style="hasTextAlign ? { alignItems: boxAlignStyle.alignItems } : {}"
                     >
                         <h2
                             v-if="ctaHeading"
@@ -131,6 +135,7 @@
                                 ? 'sm:grid-cols-2'
                                 : 'sm:max-w-[260px]'
                         "
+                        :style="flexJustifyStyle"
                     >
                         <template v-if="primaryText && primaryHref">
                             <Link
@@ -196,7 +201,13 @@ const props = defineProps({
     },
 })
 
-const { titleStyle, descriptionStyle } = useBannerTypography(() => props.ctaBanner)
+const {
+    titleStyle,
+    descriptionStyle,
+    hasTextAlign,
+    boxAlignStyle,
+    flexJustifyStyle,
+} = useBannerTypography(() => props.ctaBanner)
 
 const page = usePage()
 const instance = getCurrentInstance()

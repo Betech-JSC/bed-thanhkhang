@@ -69,7 +69,10 @@
                 </div>
 
                 <!-- Top-Aligned Sticky Intro Block (starts even with Step 1 card & sticks cleanly on scroll) -->
-                <div class="relative z-10 w-full max-w-[488px] lg:sticky lg:top-[112px] flex flex-col gap-2 lg:gap-0">
+                <div
+                    class="relative z-10 w-full max-w-[488px] lg:sticky lg:top-[112px] flex flex-col gap-2 lg:gap-0"
+                    :style="bannerBoxAlignStyle"
+                >
                     <h2
                         v-if="process?.heading"
                         class="font-bold text-[20px] sm:text-[24px] lg:text-[28px] leading-[1.4] lg:leading-[1.6] lg:min-h-[100px] text-[#FAFAFA] uppercase break-words"
@@ -125,7 +128,10 @@
                         >
                             {{ step.number || String(idx + 1) }}
                         </span>
-                        <div class="flex-1 min-w-0 flex flex-col gap-1 justify-center">
+                        <div
+                            class="flex-1 min-w-0 flex flex-col gap-1 justify-center"
+                            :style="getBannerAlignStyle(step)"
+                        >
                             <h3
                                 class="font-bold text-[16px] lg:text-[20px] leading-[1.6] text-[#FAFAFA] lg:text-[#C9E0FF] break-words"
                                 :style="getBannerTextStyle(step, 'title')"
@@ -161,7 +167,11 @@
 import { computed, getCurrentInstance } from 'vue'
 import { usePage } from '@inertiajs/inertia-vue3'
 import EmptyState from '@/Components/EmptyState.vue'
-import { getBannerTextStyle, useBannerTypography } from '@/composables/useBannerTypography.js'
+import {
+    getBannerAlignStyle,
+    getBannerTextStyle,
+    useBannerTypography,
+} from '@/composables/useBannerTypography.js'
 
 const STEP_BG_CLASSES = [
     'bg-[#005EA4]',
@@ -184,8 +194,11 @@ const props = defineProps({
     },
 })
 
-const { titleStyle: bannerTitleStyle, descriptionStyle: bannerDescriptionStyle } =
-    useBannerTypography(() => props.process?.banner || props.process)
+const {
+    titleStyle: bannerTitleStyle,
+    descriptionStyle: bannerDescriptionStyle,
+    boxAlignStyle: bannerBoxAlignStyle,
+} = useBannerTypography(() => props.process?.banner || props.process)
 
 const page = usePage()
 const instance = getCurrentInstance()

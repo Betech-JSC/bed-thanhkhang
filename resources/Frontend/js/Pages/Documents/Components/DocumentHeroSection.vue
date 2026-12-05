@@ -45,12 +45,15 @@
 
             <!-- Foreground Content Container (1152px inner via .app-container-narrow) -->
             <div class="app-container-narrow relative z-10 py-8 md:py-10">
-                <div class="max-w-[580px] flex flex-col gap-4 md:gap-5">
+                <div
+                    class="w-full max-w-[580px] flex flex-col gap-4 md:gap-5"
+                    :style="boxAlignStyle"
+                >
                     <!-- Breadcrumb (Figma 1264:49124) -->
                     <nav
                         :aria-label="tt('Breadcrumb')"
-                        class="flex items-center gap-2 text-[13px] md:text-[14px] leading-[22px]"
-                        :style="subtitleStyle"
+                        class="w-full flex items-center gap-2 text-[13px] md:text-[14px] leading-[22px]"
+                        :style="[subtitleStyle, flexJustifyStyle]"
                     >
                         <Link
                             :href="homeHref"
@@ -67,18 +70,19 @@
                     <!-- Title & Subtitle (Figma 1264:49128) -->
                     <div
                         v-if="heroTitle || heroDescription"
-                        class="space-y-2"
+                        class="w-full flex flex-col gap-2"
+                        :style="hasTextAlign ? { alignItems: boxAlignStyle.alignItems } : {}"
                     >
                         <h1
                             v-if="heroTitle"
-                            class="text-[26px] leading-[34px] md:text-[36px] md:leading-[50px] font-bold text-[#FAFAFA] uppercase tracking-normal break-words"
+                            class="w-full text-[26px] leading-[34px] md:text-[36px] md:leading-[50px] font-bold text-[#FAFAFA] uppercase tracking-normal break-words"
                             :style="titleStyle"
                         >
                             {{ heroTitle }}
                         </h1>
                         <p
                             v-if="heroDescription"
-                            class="text-[13px] md:text-[14px] leading-[22px] text-[#E3E8EF] max-w-[470px] break-words"
+                            class="w-full text-[13px] md:text-[14px] leading-[22px] text-[#E3E8EF] max-w-[470px] break-words"
                             :style="descriptionStyle"
                         >
                             {{ heroDescription }}
@@ -103,9 +107,14 @@ const props = defineProps({
     },
 })
 
-const { titleStyle, subtitleStyle, descriptionStyle } = useBannerTypography(
-    () => props.heroBanner
-)
+const {
+    titleStyle,
+    subtitleStyle,
+    descriptionStyle,
+    hasTextAlign,
+    boxAlignStyle,
+    flexJustifyStyle,
+} = useBannerTypography(() => props.heroBanner)
 
 const instance = getCurrentInstance()
 const { translate, isEn } = useTranslate()

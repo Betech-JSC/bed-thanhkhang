@@ -376,4 +376,224 @@ class SliderTypographyTest extends TestCase
         $processRes->assertStatus(200);
         $this->assertSame(34, $processRes->json('heroBanner.custom_fields.title_font_size'));
     }
+
+    /**
+     * (f) Saving valid text_align values (left, center, right, justify) independently for VI & EN + EN form readback.
+     */
+    public function test_admin_can_save_text_align_independently_for_vi_and_en(): void
+    {
+        $createRes = $this->actingAs($this->admin, 'admin')->postJson('/admin/sliders/store', [
+            'title' => 'Banner Căn Lề Tiếng Việt',
+            'status' => Slider::STATUS_ACTIVE,
+            'position_display' => 'HOME_SLIDER',
+            'position_sort' => 10,
+            'custom_fields' => [
+                'title_font_size' => 40,
+                'text_align' => ' CENTER ',
+            ],
+        ]);
+
+        $createRes->assertStatus(200);
+        $sliderId = $createRes->json('id');
+        $this->assertNotNull($sliderId);
+
+        // Save independent EN alignment ('right')
+        $updateEnRes = $this->actingAs($this->admin, 'admin')->postJson("/admin/en/sliders/store/{$sliderId}", [
+            'id' => $sliderId,
+            'title' => 'Banner Alignment English',
+            'status' => Slider::STATUS_ACTIVE,
+            'position_display' => 'HOME_SLIDER',
+            'position_sort' => 10,
+            'custom_fields' => [
+                'title_font_size' => 36,
+                'text_align' => 'right',
+            ],
+        ]);
+
+        $updateEnRes->assertStatus(200);
+
+        $slider = Slider::with('translations')->findOrFail($sliderId);
+        $this->assertSame('center', $slider->translate('vi', false)->custom_fields['text_align']);
+        $this->assertSame('right', $slider->translate('en', false)->custom_fields['text_align']);
+
+        // Verify EN form returns EN's own text_align
+        $enFormRes = $this->actingAs($this->admin, 'admin')->getJson("/admin/en/sliders/form/{$sliderId}");
+        $enFormRes->assertStatus(200);
+        $this->assertSame('right', $enFormRes->json('custom_fields.text_align'));
+
+        // Verify 'left' and 'justify' are also accepted
+        foreach (['left', 'justify'] as $align) {
+            $res = $this->actingAs($this->admin, 'admin')->postJson("/admin/sliders/store/{$sliderId}", [
+                'id' => $sliderId,
+                'title' => 'Banner Căn Lề Tiếng Việt',
+                'status' => Slider::STATUS_ACTIVE,
+                'position_display' => 'HOME_SLIDER',
+                'position_sort' => 10,
+                'custom_fields' => [
+                    'text_align' => $align,
+                ],
+            ]);
+            $res->assertStatus(200);
+            $this->assertSame($align, $slider->fresh()->translate('vi', false)->custom_fields['text_align']);
+            // Existing font size preserved on partial custom_fields update
+            $this->assertSame(40, $slider->fresh()->translate('vi', false)->custom_fields['title_font_size']);
+        }
+    }
+
+    /**
+     * (g) Rejecting invalid text_align values (e.g. 'diagonal', 'top') with 422.
+     */
+    public function test_admin_rejects_invalid_text_align_with_422(): void
+    {
+        foreach (['diagonal', 'top', 'middle'] as $badAlign) {
+            $res = $this->actingAs($this->admin, 'admin')->postJson('/admin/sliders/store', [
+                'title' => 'Banner Bad Align',
+                'status' => Slider::STATUS_ACTIVE,
+                'position_display' => 'HOME_SLIDER',
+                'custom_fields' => [
+                    'text_align' => $badAlign,
+                ],
+            ]);
+
+            $res->assertStatus(422);
+            $res->assertJsonValidationErrors(['custom_fields.text_align']);
+        }
+    }
+
+    /**
+     * (h) Clearing text_align back to empty/null on EN & VI without VI leaking onto EN + cache flush + preserving unrelated keys.
+     */
+    public function test_clearing_text_align_reverts_cleanly_per_locale_preserves_other_keys_and_flushes_cache(): void
+    {
+        $slider = Slider::create([
+            'status' => Slider::STATUS_ACTIVE,
+            'position_display' => 'BANNER_PRODUCT_HERO',
+            'position_sort' => 20,
+        ]);
+
+        SliderTranslation::create([
+            'slider_id' => $slider->id,
+            'locale' => 'vi',
+            'title' => 'Sản phẩm VI',
+            'custom_fields' => [
+                'legacy_badge' => 'OEM',
+                'title_font_size' => 34,
+                'text_align' => 'center',
+            ],
+        ]);
+
+        SliderTranslation::create([
+            'slider_id' => $slider->id,
+            'locale' => 'en',
+            'title' => 'Products EN',
+            'custom_fields' => [
+                'text_align' => 'right',
+            ],
+        ]);
+
+        Cache::put('products_index_en', ['stale' => true], 3600);
+        Cache::put('products_index_vi', ['stale' => true], 3600);
+
+        // Clear text_align on EN
+        $clearEnRes = $this->actingAs($this->admin, 'admin')->postJson("/admin/en/sliders/store/{$slider->id}", [
+            'id' => $slider->id,
+            'title' => 'Products EN',
+            'status' => Slider::STATUS_ACTIVE,
+            'position_display' => 'BANNER_PRODUCT_HERO',
+            'custom_fields' => [
+                'title_font_size' => '',
+                'subtitle_font_size' => '',
+                'description_font_size' => '',
+                'text_align' => '',
+            ],
+        ]);
+
+        $clearEnRes->assertStatus(200);
+        $this->assertNull(Cache::get('products_index_en'));
+        $this->assertNull(Cache::get('products_index_vi'));
+
+        $slider->refresh();
+        $this->assertNull($slider->translate('en', false)->custom_fields);
+        $this->assertSame('center', $slider->translate('vi', false)->custom_fields['text_align']);
+
+        // Clear only text_align on VI while preserving title_font_size and legacy_badge
+        $clearViAlignRes = $this->actingAs($this->admin, 'admin')->postJson("/admin/sliders/store/{$slider->id}", [
+            'id' => $slider->id,
+            'title' => 'Sản phẩm VI',
+            'status' => Slider::STATUS_ACTIVE,
+            'position_display' => 'BANNER_PRODUCT_HERO',
+            'custom_fields' => [
+                'title_font_size' => 34,
+                'subtitle_font_size' => null,
+                'description_font_size' => null,
+                'text_align' => null,
+            ],
+        ]);
+
+        $clearViAlignRes->assertStatus(200);
+        $viCustom = $slider->fresh()->translate('vi', false)->custom_fields;
+        $this->assertSame(['legacy_badge' => 'OEM', 'title_font_size' => 34], $viCustom);
+        $this->assertArrayNotHasKey('text_align', $viCustom);
+    }
+
+    /**
+     * (i) Frontend endpoints deliver custom_fields.text_align across Home, About, Products, Documents, and Process.
+     */
+    public function test_frontend_pages_deliver_slider_text_align_across_all_banner_positions(): void
+    {
+        $fixtures = [
+            'HOME_SLIDER' => ['title' => 'Hero Home Align', 'custom_fields' => ['title_font_size' => 42, 'text_align' => 'center']],
+            'BANNER_HOME_TRUST' => ['title' => 'Trust Align', 'custom_fields' => ['text_align' => 'left']],
+            'HOME_TRUST_PILLARS' => ['title' => 'Pillar Align', 'custom_fields' => ['text_align' => 'justify']],
+            'BANNER_HOME_PROCESS' => ['title' => 'Process Align', 'custom_fields' => ['text_align' => 'right']],
+            'BANNER_ABOUT_HERO' => ['title' => 'About Hero Align', 'custom_fields' => ['text_align' => 'center']],
+            'BANNER_PRODUCT_HERO' => ['title' => 'Product Hero Align', 'custom_fields' => ['text_align' => 'right']],
+            'BANNER_DOCUMENT_HERO' => ['title' => 'Doc Hero Align', 'custom_fields' => ['text_align' => 'center']],
+            'BANNER_DOCUMENT_CTA' => ['title' => 'Doc CTA Align', 'custom_fields' => ['text_align' => 'left']],
+            'BANNER_PROCESS_HERO' => ['title' => 'Process Hero Align', 'custom_fields' => ['text_align' => 'justify']],
+        ];
+
+        foreach ($fixtures as $position => $spec) {
+            $slider = Slider::create([
+                'status' => Slider::STATUS_ACTIVE,
+                'position_display' => $position,
+                'position_sort' => 999,
+            ]);
+
+            SliderTranslation::create([
+                'slider_id' => $slider->id,
+                'locale' => 'vi',
+                'title' => $spec['title'],
+                'subtitle' => 'Sub ' . $position,
+                'description' => 'Desc ' . $position,
+                'custom_fields' => $spec['custom_fields'],
+            ]);
+        }
+
+        Slider::clearSliderCaches();
+
+        $homeRes = $this->getJson('/');
+        $homeRes->assertStatus(200);
+        $this->assertSame('center', $homeRes->json('sliders.0.custom_fields.text_align'));
+        $this->assertSame('left', $homeRes->json('trustSection.custom_fields.text_align'));
+        $this->assertSame('justify', $homeRes->json('trustSection.items.0.custom_fields.text_align'));
+        $this->assertSame('right', $homeRes->json('processSection.custom_fields.text_align'));
+
+        $aboutRes = $this->getJson('/gioi-thieu');
+        $aboutRes->assertStatus(200);
+        $this->assertSame('center', $aboutRes->json('heroBanner.custom_fields.text_align'));
+
+        $productsRes = $this->getJson('/san-pham');
+        $productsRes->assertStatus(200);
+        $this->assertSame('right', $productsRes->json('heroBanner.custom_fields.text_align'));
+
+        $docsRes = $this->getJson('/tai-lieu');
+        $docsRes->assertStatus(200);
+        $this->assertSame('center', $docsRes->json('heroBanner.custom_fields.text_align'));
+        $this->assertSame('left', $docsRes->json('ctaBanner.custom_fields.text_align'));
+
+        $processRes = $this->getJson('/quy-trinh');
+        $processRes->assertStatus(200);
+        $this->assertSame('justify', $processRes->json('heroBanner.custom_fields.text_align'));
+    }
 }

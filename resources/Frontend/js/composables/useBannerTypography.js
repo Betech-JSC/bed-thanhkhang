@@ -24,6 +24,8 @@ const FIELD_CONFIG = {
     },
 }
 
+const ALLOWED_TEXT_ALIGNS = new Set(['left', 'center', 'right', 'justify'])
+
 const MIN_VIEWPORT = 390
 const MAX_VIEWPORT = 1280
 
@@ -50,7 +52,8 @@ export function extractBannerCustomFields(source) {
     if (
         'title_font_size' in source ||
         'subtitle_font_size' in source ||
-        'description_font_size' in source
+        'description_font_size' in source ||
+        'text_align' in source
     ) {
         return source
     }
@@ -120,6 +123,64 @@ export function getBannerTextStyle(source, field = 'title', options = {}) {
     }
 }
 
+export function parseBannerTextAlign(source) {
+    const raw =
+        typeof source === 'string'
+            ? source
+            : extractBannerCustomFields(source)?.text_align
+    if (typeof raw !== 'string') return null
+    const normalized = raw.trim().toLowerCase()
+    return ALLOWED_TEXT_ALIGNS.has(normalized) ? normalized : null
+}
+
+export function hasBannerTextAlign(source) {
+    return parseBannerTextAlign(source) !== null
+}
+
+export function getBannerAlignStyle(source) {
+    const align = parseBannerTextAlign(source)
+    if (!align) return {}
+    return { textAlign: align }
+}
+
+export function getBannerBoxAlignStyle(source) {
+    const align = parseBannerTextAlign(source)
+    if (!align) return {}
+    if (align === 'left') {
+        return {
+            textAlign: 'left',
+            marginLeft: '0px',
+            marginRight: 'auto',
+            alignItems: 'flex-start',
+        }
+    }
+    if (align === 'center') {
+        return {
+            textAlign: 'center',
+            marginLeft: 'auto',
+            marginRight: 'auto',
+            alignItems: 'center',
+        }
+    }
+    if (align === 'right') {
+        return {
+            textAlign: 'right',
+            marginLeft: 'auto',
+            marginRight: '0px',
+            alignItems: 'flex-end',
+        }
+    }
+    return { textAlign: 'justify', alignItems: 'stretch' }
+}
+
+export function getBannerFlexJustifyStyle(source) {
+    const align = parseBannerTextAlign(source)
+    if (!align) return {}
+    if (align === 'center') return { justifyContent: 'center' }
+    if (align === 'right') return { justifyContent: 'flex-end' }
+    return { justifyContent: 'flex-start' }
+}
+
 export function useBannerTypography(sourceOrGetter, options = {}) {
     const resolveSource = () => {
         if (typeof sourceOrGetter === 'function') {
@@ -140,6 +201,12 @@ export function useBannerTypography(sourceOrGetter, options = {}) {
     const hasSubtitleSize = computed(() => hasBannerFontSize(resolveSource(), 'subtitle'))
     const hasDescriptionSize = computed(() => hasBannerFontSize(resolveSource(), 'description'))
 
+    const textAlign = computed(() => parseBannerTextAlign(resolveSource()))
+    const hasTextAlign = computed(() => textAlign.value !== null)
+    const alignStyle = computed(() => getBannerAlignStyle(resolveSource()))
+    const boxAlignStyle = computed(() => getBannerBoxAlignStyle(resolveSource()))
+    const flexJustifyStyle = computed(() => getBannerFlexJustifyStyle(resolveSource()))
+
     return {
         titleStyle,
         subtitleStyle,
@@ -147,6 +214,11 @@ export function useBannerTypography(sourceOrGetter, options = {}) {
         hasTitleSize,
         hasSubtitleSize,
         hasDescriptionSize,
+        textAlign,
+        hasTextAlign,
+        alignStyle,
+        boxAlignStyle,
+        flexJustifyStyle,
         getStyle: (field, fieldOptions) => getBannerTextStyle(resolveSource(), field, fieldOptions),
     }
 }

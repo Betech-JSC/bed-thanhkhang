@@ -11,6 +11,7 @@
                     v-for="item in validStats"
                     :key="item.key"
                     class="flex flex-col items-center justify-between h-full text-center gap-2 md:gap-3 min-w-0"
+                    :style="resolveStatAlignStyle(item)"
                 >
                     <!-- Top Description Label (Figma I1171:41957;749:20797: 16px/26px 400 #364152) -->
                     <dt
@@ -37,7 +38,12 @@
 
 <script setup>
 import { computed } from 'vue'
-import { getBannerTextStyle, hasBannerFontSize } from '@/composables/useBannerTypography.js'
+import {
+    getBannerAlignStyle,
+    getBannerBoxAlignStyle,
+    getBannerTextStyle,
+    hasBannerFontSize,
+} from '@/composables/useBannerTypography.js'
 
 const props = defineProps({
     statsItems: {
@@ -51,6 +57,15 @@ function resolveStatLabelStyle(item) {
         return getBannerTextStyle(item, 'subtitle')
     }
     return getBannerTextStyle(item, 'description')
+}
+
+function resolveStatAlignStyle(item) {
+    const align = getBannerAlignStyle(item)
+    if (!align.textAlign) return {}
+    const box = getBannerBoxAlignStyle(item)
+    return box.alignItems
+        ? { textAlign: align.textAlign, alignItems: box.alignItems }
+        : { textAlign: align.textAlign }
 }
 
 const validStats = computed(() => {

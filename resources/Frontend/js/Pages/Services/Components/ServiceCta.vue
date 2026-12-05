@@ -8,7 +8,10 @@
             >
                 <div class="relative z-10 w-full flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 lg:gap-10">
                     <!-- Message Content (Figma Node 2352:11796 - 817px) -->
-                    <div class="space-y-3 max-w-[817px]">
+                    <div
+                        class="w-full space-y-3 max-w-[817px]"
+                        :style="boxAlignStyle"
+                    >
                         <h2
                             class="text-2xl sm:text-3xl lg:text-[32px] font-bold text-[#FAFAFA] leading-tight lg:leading-[37px] font-sans break-words"
                             :style="titleStyle"
@@ -24,7 +27,7 @@
                     </div>
 
                     <!-- Action Button (Figma Node 2352:11801 - 175x40px, bo góc 8px) -->
-                    <div class="shrink-0 flex items-center">
+                    <div class="shrink-0 flex items-center" :style="flexJustifyStyle">
                         <Link
                             :href="contactHref"
                             class="inline-flex items-center justify-center w-[175px] h-10 rounded-[8px] bg-[#F5F8FF] hover:bg-white text-[#111322] font-medium text-[16px] leading-6 transition-transform duration-200 shadow-md hover:shadow-[0_0_16px_rgba(255,255,255,0.4)] active:scale-[0.98] select-none focus:outline-none focus:ring-2 focus:ring-white font-sans"
@@ -66,7 +69,8 @@ const ctaData = computed(() => {
     )
 })
 
-const { titleStyle, descriptionStyle } = useBannerTypography(ctaData)
+const { titleStyle, descriptionStyle, boxAlignStyle, flexJustifyStyle } =
+    useBannerTypography(ctaData)
 
 const title = computed(() => ctaData.value?.title || translate('Tạo nên phiên bản mang dấu ấn riêng'))
 const description = computed(() => {

@@ -5,7 +5,11 @@
     >
         <div class="app-container-narrow flex flex-col gap-5 lg:gap-8">
             <!-- Section Header (Figma 1171:41530 / 1190:6393) -->
-            <div v-if="sectionHeading" class="flex items-center gap-2 lg:gap-[10px]">
+            <div
+                v-if="sectionHeading"
+                class="flex items-center gap-2 lg:gap-[10px]"
+                :style="[ctaFlexJustifyStyle, ctaAlignStyle]"
+            >
                 <span class="w-[10px] h-[10px] lg:w-3 lg:h-3 rounded-[2px] bg-[#005EA4] shrink-0" aria-hidden="true" />
                 <h2
                     class="font-bold text-[16px] lg:text-[18px] leading-[24px] lg:leading-[1.6] text-[#005EA4]"
@@ -102,7 +106,7 @@
                         <div class="flex flex-1 items-center justify-between gap-2 px-3 py-2 min-h-[66px] lg:gap-[10px] lg:px-[16px] lg:py-2 lg:min-h-[86px]">
                             <h3
                                 class="flex-1 min-w-0 font-medium text-[14px] lg:text-[20px] leading-[1.6] text-[#FAFAFA] lg:text-[#364152] lg:group-hover:text-[#FAFAFA] uppercase break-words transition-colors duration-300"
-                                :style="ctaTitleStyle"
+                                :style="[ctaTitleStyle, ctaAlignStyle]"
                             >
                                 <span
                                     v-for="(line, lineIdx) in splitTileTitle(ctaBanner.title)"
@@ -149,7 +153,7 @@
                         <div class="flex flex-1 items-center justify-between gap-2 px-3 py-2 min-h-[66px] lg:gap-[10px] lg:px-[16px] lg:py-2 lg:min-h-[86px]">
                             <h3
                                 class="flex-1 min-w-0 font-medium text-[14px] lg:text-[20px] leading-[1.6] text-[#FAFAFA] lg:text-[#364152] lg:group-hover:text-[#FAFAFA] uppercase break-words transition-colors duration-300"
-                                :style="ctaTitleStyle"
+                                :style="[ctaTitleStyle, ctaAlignStyle]"
                             >
                                 <span
                                     v-for="(line, lineIdx) in splitTileTitle(ctaBanner.title)"
@@ -202,9 +206,12 @@ const props = defineProps({
     },
 })
 
-const { titleStyle: ctaTitleStyle, subtitleStyle: ctaSubtitleStyle } = useBannerTypography(
-    () => props.ctaBanner
-)
+const {
+    titleStyle: ctaTitleStyle,
+    subtitleStyle: ctaSubtitleStyle,
+    alignStyle: ctaAlignStyle,
+    flexJustifyStyle: ctaFlexJustifyStyle,
+} = useBannerTypography(() => props.ctaBanner)
 
 const instance = getCurrentInstance()
 const { translate: t, isEn } = useTranslate()

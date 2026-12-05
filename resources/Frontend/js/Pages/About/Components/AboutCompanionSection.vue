@@ -57,10 +57,13 @@
                     </div>
 
                     <!-- Card Body (Figma I1171:41968;754:20833: padding 24px 24px 24px 0px, gap 24px) -->
-                    <div class="pt-4 md:pt-6 md:pr-6 md:pb-6 flex flex-col items-start gap-4 md:gap-6 flex-1 justify-between">
+                    <div
+                        class="pt-4 md:pt-6 md:pr-6 md:pb-6 flex flex-col items-start gap-4 md:gap-6 flex-1 justify-between"
+                        :style="resolveCardAlignStyle(card)"
+                    >
                         <div
                             v-if="card.title || card.description"
-                            class="flex flex-col gap-1"
+                            class="w-full flex flex-col gap-1"
                         >
                             <h3
                                 v-if="card.title"
@@ -104,7 +107,20 @@
 <script setup>
 import { computed, reactive, watch } from 'vue'
 import { Link } from '@inertiajs/inertia-vue3'
-import { getBannerTextStyle } from '@/composables/useBannerTypography.js'
+import {
+    getBannerAlignStyle,
+    getBannerBoxAlignStyle,
+    getBannerTextStyle,
+} from '@/composables/useBannerTypography.js'
+
+function resolveCardAlignStyle(card) {
+    const align = getBannerAlignStyle(card)
+    if (!align.textAlign) return {}
+    const box = getBannerBoxAlignStyle(card)
+    return box.alignItems
+        ? { textAlign: align.textAlign, alignItems: box.alignItems }
+        : { textAlign: align.textAlign }
+}
 
 const props = defineProps({
     companionSection: {

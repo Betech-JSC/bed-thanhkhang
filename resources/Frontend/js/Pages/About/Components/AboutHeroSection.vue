@@ -45,10 +45,14 @@
             <div
                 class="relative z-10 flex-1 app-container-wide flex items-end pb-10 md:pb-12 lg:pb-16 xl:pb-[120px] pt-12 md:pt-16"
             >
-                <div class="w-full max-w-[577px] flex flex-col items-start gap-2">
+                <div
+                    class="w-full max-w-[577px] flex flex-col items-start gap-2"
+                    :style="boxAlignStyle"
+                >
                     <div
                         v-if="subtitle || title"
                         class="w-full flex flex-col items-start"
+                        :style="hasTextAlign ? { alignItems: boxAlignStyle.alignItems } : {}"
                     >
                         <!-- Eyebrow (Figma 1171:41925: 28px/45px 400, gradient 90deg #009FFF -> #C9E0FF) -->
                         <p
@@ -94,9 +98,8 @@ const props = defineProps({
     },
 })
 
-const { titleStyle, subtitleStyle, descriptionStyle } = useBannerTypography(
-    () => props.heroBanner
-)
+const { titleStyle, subtitleStyle, descriptionStyle, hasTextAlign, boxAlignStyle } =
+    useBannerTypography(() => props.heroBanner)
 
 const imageFailed = ref(false)
 

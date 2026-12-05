@@ -42,6 +42,7 @@
                     v-for="item in validItems"
                     :key="item.key"
                     class="flex flex-col items-start gap-3 md:gap-4 min-w-0"
+                    :style="resolveItemAlignStyle(item)"
                 >
                     <!-- Eyebrow Label (Figma 1171:41947 / 1171:41952 / Copy 1264:48461: 18px/29px 700 uppercase gradient #009FFF -> #C9E0FF, w-fit so gradient spans text width 0% -> 100%) -->
                     <p
@@ -56,6 +57,7 @@
                     <div
                         v-if="item.title || item.description"
                         class="w-full flex flex-col items-start gap-2 md:gap-3"
+                        :style="resolveItemAlignStyle(item)"
                     >
                         <h2
                             v-if="item.title"
@@ -80,7 +82,13 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { getBannerTextStyle, hasBannerFontSize } from '@/composables/useBannerTypography.js'
+import {
+    getBannerAlignStyle,
+    getBannerBoxAlignStyle,
+    getBannerTextStyle,
+    hasBannerFontSize,
+    hasBannerTextAlign,
+} from '@/composables/useBannerTypography.js'
 
 const props = defineProps({
     missionVisionSection: {
@@ -94,6 +102,18 @@ function resolveItemTextStyle(item, field) {
         return getBannerTextStyle(item, field)
     }
     return getBannerTextStyle(props.missionVisionSection?.banner || props.missionVisionSection, field)
+}
+
+function resolveItemAlignStyle(item) {
+    const source = hasBannerTextAlign(item)
+        ? item
+        : props.missionVisionSection?.banner || props.missionVisionSection
+    const align = getBannerAlignStyle(source)
+    if (!align.textAlign) return {}
+    const box = getBannerBoxAlignStyle(source)
+    return box.alignItems
+        ? { textAlign: align.textAlign, alignItems: box.alignItems }
+        : { textAlign: align.textAlign }
 }
 
 const bannerFailed = ref(false)

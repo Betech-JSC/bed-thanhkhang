@@ -18,7 +18,10 @@
                 </div>
 
                 <!-- Text Header Content (Figma Node 2701:5764: 599x224px, left: 64px, bottom: 64px, gap: 16px) -->
-                <div class="relative z-10 w-full max-w-[599px] sm:pr-[132px] lg:pr-0 flex flex-col gap-4">
+                <div
+                    class="relative z-10 w-full max-w-[599px] sm:pr-[132px] lg:pr-0 flex flex-col gap-4"
+                    :style="boxAlignStyle"
+                >
                     <!-- Category (Figma Node 2701:5765: 16px / 22px / Regular / #D1E0FF) -->
                     <p
                         class="text-[#D1E0FF] text-sm sm:text-[16px] font-normal leading-[22px] uppercase select-none tracking-wide break-words"
@@ -89,7 +92,9 @@ const props = defineProps({
     },
 })
 
-const { titleStyle, subtitleStyle, descriptionStyle } = useBannerTypography(() => props.banner)
+const { titleStyle, subtitleStyle, descriptionStyle, boxAlignStyle } = useBannerTypography(
+    () => props.banner
+)
 
 const { translate, currentLocale } = useTranslate()
 
