@@ -119,6 +119,76 @@
                             </span>
                         </li>
                     </ul>
+
+                    <!-- Quick Direct Contact Actions (Hotline & Chat Zalo — aligned with left column) -->
+                    <div
+                        v-if="phoneHref || zaloHref"
+                        data-testid="home-contact-quick-actions"
+                        class="flex flex-col gap-3.5 pt-5 lg:pt-6 border-t border-white/15"
+                    >
+                        <a
+                            v-if="phoneHref"
+                            :href="phoneHref"
+                            data-testid="home-contact-hotline-link"
+                            class="group inline-flex items-center gap-3 lg:gap-4 w-fit rounded-btn focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 focus-visible:ring-offset-dark"
+                        >
+                            <span
+                                class="w-9 h-9 lg:w-10 lg:h-10 rounded-btn bg-surface lg:bg-surface-100 group-hover:bg-secondary flex items-center justify-center shrink-0 transition-colors"
+                                aria-hidden="true"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    width="20"
+                                    height="20"
+                                    class="w-5 h-5 text-[#0068B5]"
+                                >
+                                    <path
+                                        d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92Z"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    />
+                                </svg>
+                            </span>
+                            <span class="font-bold text-body-md lg:text-[18px] leading-[1.4] text-surface group-hover:text-secondary transition-colors">
+                                {{ rawPhone }}
+                            </span>
+                        </a>
+
+                        <a
+                            v-if="zaloHref"
+                            :href="zaloHref"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-testid="home-contact-zalo-link"
+                            class="group inline-flex items-center gap-3 lg:gap-4 w-fit rounded-btn focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 focus-visible:ring-offset-dark"
+                        >
+                            <span
+                                class="w-9 h-9 lg:w-10 lg:h-10 rounded-btn bg-surface lg:bg-surface-100 group-hover:bg-secondary flex items-center justify-center shrink-0 transition-colors"
+                                aria-hidden="true"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    width="22"
+                                    height="22"
+                                    class="w-[22px] h-[22px] text-[#0068FF]"
+                                >
+                                    <path
+                                        d="M12.49 10.272v-.45h1.347v6.322h-.77a.576.576 0 0 1-.577-.573v.001a3.273 3.273 0 0 1-1.938.632a3.284 3.284 0 0 1-3.284-3.282a3.284 3.284 0 0 1 3.284-3.282a3.273 3.273 0 0 1 1.937.632h.001zM6.919 7.79v.205c0 .382-.051.694-.3 1.06l-.03.034a7.714 7.714 0 0 0-.242.285L2.024 14.8h4.895v.768a.576.576 0 0 1-.577.576H0v-.362c0-.443.11-.641.25-.847L4.857 9.23H.192V7.79H6.92zm8.551 8.354a.48.48 0 0 1-.48-.48V7.79h1.441v8.354h-.961zM20.693 9.6a3.306 3.306 0 1 1 .002 6.612a3.306 3.306 0 0 1-.002-6.612zm-10.14 5.253a1.932 1.932 0 1 0 0-3.863a1.932 1.932 0 0 0 0 3.863zm10.14-.003a1.945 1.945 0 1 0 0-3.89a1.945 1.945 0 0 0 0 3.89z"
+                                        fill="currentColor"
+                                    />
+                                </svg>
+                            </span>
+                            <span class="font-bold text-body-md lg:text-[18px] leading-[1.4] text-surface group-hover:text-secondary transition-colors">
+                                {{ t('Chat Zalo') }}
+                            </span>
+                        </a>
+                    </div>
                 </div>
 
                 <!-- Right Column: Shared 2-Tab Quote & Consultation Form -->
@@ -138,8 +208,11 @@
 
 <script setup>
 import { computed } from 'vue'
+import { usePage } from '@inertiajs/inertia-vue3'
 import { useTranslate } from '@/composables/useTranslate.js'
 import QuoteConsultationForm from '@/Components/QuoteConsultationForm.vue'
+
+const DEFAULT_ZALO_OA_URL = 'https://zalo.me/42371340851284318'
 
 const props = defineProps({
     contactSection: {
@@ -148,7 +221,58 @@ const props = defineProps({
     },
 })
 
+const page = usePage()
 const { translate: t } = useTranslate()
+
+const pageProps = computed(() => page.props?.value ?? page.props ?? {})
+
+const siteConfig = computed(() => ({
+    ...(pageProps.value?.global || {}),
+    ...(pageProps.value?.configs || {}),
+}))
+
+function firstNonEmptyString(...values) {
+    for (const val of values) {
+        if (typeof val === 'string' && val.trim().length > 0) {
+            return val.trim()
+        }
+    }
+    return ''
+}
+
+function normalizeZaloUrl(raw) {
+    if (typeof raw !== 'string') return ''
+    const trimmed = raw.trim()
+    if (!trimmed || trimmed === '#') return ''
+    if (/^https?:\/\//i.test(trimmed)) return trimmed
+    if (/^zalo\.me\//i.test(trimmed)) return `https://${trimmed}`
+    const digits = trimmed.replace(/[^\d]/g, '')
+    if (digits) return `https://zalo.me/${digits}`
+    return ''
+}
+
+const rawPhone = computed(() =>
+    firstNonEmptyString(
+        siteConfig.value.hotline,
+        siteConfig.value.general_phone,
+        siteConfig.value.phone
+    )
+)
+
+const cleanPhone = computed(() => rawPhone.value.replace(/[^\d+]/g, ''))
+
+const phoneHref = computed(() => (cleanPhone.value ? `tel:${cleanPhone.value}` : ''))
+
+const zaloHref = computed(() => {
+    const configured = normalizeZaloUrl(
+        firstNonEmptyString(
+            siteConfig.value.general_zalo,
+            siteConfig.value.zalo,
+            siteConfig.value.social_zalo
+        )
+    )
+    return configured || DEFAULT_ZALO_OA_URL
+})
 
 const defaultAssurances = [
     {
@@ -181,7 +305,7 @@ const description = computed(
     () =>
         (props.contactSection?.description || '').trim() ||
         t(
-            'Để lại thông tin để nhận báo giá và tư vấn lựa chọn tay vịn Semperit, xích thang cuốn, xích công nghiệp, quạt công nghiệp chính hãng.'
+            'Điền biểu mẫu để nhận báo giá sau 30 phút. Gọi hotline hoặc chat Zalo nếu quý khách cần báo giá nhanh.'
         )
 )
 

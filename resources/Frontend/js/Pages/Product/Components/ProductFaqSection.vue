@@ -22,7 +22,7 @@
             <!-- FAQ Accordion List (Figma Nodes 1264:49371 / 1264:49693 — 14px vertical gap) -->
             <div class="flex flex-col gap-[14px]">
                 <div
-                    v-for="(faq, index) in normalizedFaqs"
+                    v-for="(faq, index) in visibleFaqs"
                     :key="faq.id ?? index"
                     class="bg-white rounded-[8px] shadow-xs transition-colors duration-200"
                     :class="
@@ -86,15 +86,56 @@
                     >
                         <div class="overflow-hidden min-h-0">
                             <div class="px-4 pb-4 md:px-[25.5px] md:pb-[20px]">
-                                <p
-                                    class="text-[14px] leading-[1.6] text-[#4B5565] max-w-[800px] whitespace-pre-line break-words"
+                                <div
+                                    class="text-[14px] leading-[1.7] text-[#4B5565] max-w-[820px] whitespace-pre-line break-words space-y-2"
                                 >
-                                    {{ faq.answer }}
-                                </p>
+                                    <p
+                                        v-for="(line, lineIdx) in splitAnswerLines(faq.answer)"
+                                        :key="lineIdx"
+                                    >
+                                        {{ line }}
+                                    </p>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- Expand / Collapse Toggle for Long FAQ Lists -->
+            <div v-if="hasMoreFaqs" class="flex justify-center pt-1">
+                <button
+                    type="button"
+                    data-testid="pdp-faq-toggle-more"
+                    :aria-expanded="showAll"
+                    class="min-h-[44px] px-6 py-2.5 rounded-[4px] bg-white hover:bg-[#EDF6FF] active:bg-[#C9E0FF] text-[#005EA4] border-[1.5px] border-[#005EA4] text-[14px] font-semibold leading-[1.25] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4] focus-visible:ring-offset-2"
+                    @click="toggleShowAll"
+                >
+                    <span v-if="!showAll">
+                        {{ tt('Xem thêm') }} ({{ remainingCount }} {{ tt('câu hỏi') }})
+                    </span>
+                    <span v-else>
+                        {{ tt('Thu gọn') }}
+                    </span>
+                    <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                        class="w-4 h-4 transition-transform duration-200"
+                        :class="{ 'rotate-180': showAll }"
+                        aria-hidden="true"
+                    >
+                        <path
+                            d="M4 6L8 10L12 6"
+                            stroke="currentColor"
+                            stroke-width="1.75"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        />
+                    </svg>
+                </button>
             </div>
         </div>
     </section>
@@ -102,6 +143,8 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+
+const INITIAL_VISIBLE_COUNT = 6
 
 const props = defineProps({
     faqs: {
@@ -122,30 +165,54 @@ function pickText(...values) {
     return ''
 }
 
+function cleanQuestionPrefix(question) {
+    return question.replace(/^\d+\.\s+/, '').trim() || question
+}
+
+function splitAnswerLines(answer) {
+    if (typeof answer !== 'string') return []
+    return answer
+        .split(/\r?\n+/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+}
+
 const normalizedFaqs = computed(() => {
     if (!Array.isArray(props.faqs)) return []
 
     return props.faqs
         .map((item, idx) => {
             if (!item || typeof item !== 'object') return null
-            const question = pickText(item.question, item.title)
+            const rawQuestion = pickText(item.question, item.title)
             const answer = pickText(item.answer, item.content, item.description)
-            if (!question || !answer) return null
+            if (!rawQuestion || !answer) return null
 
             return {
                 id: item.id ?? idx,
-                question,
+                question: cleanQuestionPrefix(rawQuestion),
                 answer,
             }
         })
         .filter(Boolean)
 })
 
+const showAll = ref(false)
 const activeFaq = ref(0)
+
+const visibleFaqs = computed(() =>
+    showAll.value ? normalizedFaqs.value : normalizedFaqs.value.slice(0, INITIAL_VISIBLE_COUNT)
+)
+
+const hasMoreFaqs = computed(() => normalizedFaqs.value.length > INITIAL_VISIBLE_COUNT)
+
+const remainingCount = computed(() =>
+    Math.max(0, normalizedFaqs.value.length - INITIAL_VISIBLE_COUNT)
+)
 
 watch(
     () => normalizedFaqs.value.length,
     (len, prevLen) => {
+        showAll.value = false
         if (len === 0) {
             activeFaq.value = null
             return
@@ -159,6 +226,17 @@ watch(
 
 function toggleFaq(index) {
     activeFaq.value = activeFaq.value === index ? null : index
+}
+
+function toggleShowAll() {
+    if (showAll.value) {
+        showAll.value = false
+        if (activeFaq.value !== null && activeFaq.value >= INITIAL_VISIBLE_COUNT) {
+            activeFaq.value = 0
+        }
+    } else {
+        showAll.value = true
+    }
 }
 </script>
 

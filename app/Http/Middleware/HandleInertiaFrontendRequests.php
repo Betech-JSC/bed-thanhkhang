@@ -95,6 +95,8 @@ class HandleInertiaFrontendRequests extends Middleware
                     $faqs = Post::query()
                         ->active()
                         ->where('type', Post::TYPE_FAQ)
+                        ->orderByPosition()
+                        ->orderBy('id', 'asc')
                         ->get()
                         ->map(fn($item) => $item->transformFaqs());
 

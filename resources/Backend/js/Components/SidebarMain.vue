@@ -148,6 +148,17 @@
         <span>Chính sách &amp; Cam kết</span>
     </Link>
 
+    <!-- Câu hỏi thường gặp (FAQ) -->
+    <Link
+        v-if="can('admin.faqs.index')"
+        :href="route('admin.faqs.index')"
+        :class="{ active: isUrl('admin.faqs.*') }"
+        class="item"
+    >
+        <ph:question-light />
+        <span>Câu hỏi thường gặp (FAQ)</span>
+    </Link>
+
     <!-- 4. HỆ THỐNG & CẤU HÌNH -->
     <div class="sidebar-section-header">
         <span>HỆ THỐNG &amp; CẤU HÌNH</span>

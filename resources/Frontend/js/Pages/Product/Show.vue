@@ -585,11 +585,7 @@ const resolvedStockStatus = computed(
 )
 
 const resolvedFaqs = computed(() => {
-    if (Array.isArray(props.faqs) && props.faqs.length > 0) {
-        return props.faqs
-    }
-    const pageFaqs = pageProps.value?.data?.faqs
-    return Array.isArray(pageFaqs) ? pageFaqs : []
+    return Array.isArray(props.faqs) ? props.faqs : []
 })
 
 const relatedProducts = computed(() => {

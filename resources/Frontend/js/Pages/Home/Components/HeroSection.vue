@@ -127,6 +127,8 @@
                                 <a
                                     v-else-if="slide.primary_cta_text && slide.primary_cta_link"
                                     :href="slide.primary_cta_link"
+                                    :target="isExternalUrl(slide.primary_cta_link) ? '_blank' : undefined"
+                                    :rel="isExternalUrl(slide.primary_cta_link) ? 'noopener noreferrer' : undefined"
                                     :tabindex="index === activeIndex ? undefined : -1"
                                     class="w-full md:flex-1 h-[49px] bg-[#005EA4] hover:bg-[#004D86] active:bg-[#003967] text-[#FAFAFA] font-medium text-[18px] leading-[1.6] px-4 md:px-[24px] py-[10px] rounded-[4px] transition-colors inline-flex items-center justify-center text-center whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#01101E]"
                                 >
@@ -144,6 +146,8 @@
                                 <a
                                     v-else-if="slide.secondary_cta_text && slide.secondary_cta_link"
                                     :href="slide.secondary_cta_link"
+                                    :target="isExternalUrl(slide.secondary_cta_link) ? '_blank' : undefined"
+                                    :rel="isExternalUrl(slide.secondary_cta_link) ? 'noopener noreferrer' : undefined"
                                     :tabindex="index === activeIndex ? undefined : -1"
                                     class="w-full md:flex-1 h-[49px] bg-[#C9E0FF] hover:bg-[#81BDFF] text-[#003967] font-medium text-[18px] leading-[1.6] px-4 md:px-[24px] py-[10px] rounded-[4px] transition-colors inline-flex items-center justify-center text-center whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#01101E]"
                                 >
@@ -363,6 +367,11 @@ function handleImageError(index) {
 function isInertiaLink(href) {
     if (!href || typeof href !== 'string') return false
     return href.startsWith('/') && !href.startsWith('//')
+}
+
+function isExternalUrl(href) {
+    if (!href || typeof href !== 'string') return false
+    return /^https?:\/\//i.test(href.trim())
 }
 
 function goToSlide(index) {

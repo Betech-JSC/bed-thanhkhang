@@ -6,6 +6,7 @@ use App\Models\BaseModel;
 use \Illuminate\Support\Facades\Route;
 use App\Models\Post\PostCategory;
 use App\Models\Product\Product;
+use App\Models\Product\ProductCategory;
 use App\Traits\Searchable;
 use App\Traits\Translatable;
 use Carbon\Carbon;
@@ -27,6 +28,7 @@ class Post extends BaseModel
     public const TYPE_FEEDBACK = 'FEEDBACK';
     public const TYPE_MEMBER = 'MEMBER';
     public const TYPE_FAQ = 'FAQ';
+    public const TYPE_PRODUCT_FAQ = 'PRODUCT_FAQ';
 
     public const TYPE_LEARNING_ENV = 'LEARNING_ENV';
     public const TYPE_PRIZE = 'PRIZE';
@@ -42,7 +44,8 @@ class Post extends BaseModel
         self::TYPE_FEEDBACK => 'Feedback',
         self::TYPE_POST => 'Bài viết',
         self::TYPE_MEMBER => 'Đội ngũ',
-        self::TYPE_FAQ => 'Faq',
+        self::TYPE_FAQ => 'FAQ (Liên hệ & Quy trình)',
+        self::TYPE_PRODUCT_FAQ => 'FAQ (Chi tiết sản phẩm)',
 
         self::TYPE_LEARNING_ENV => 'Môi trường học',
         self::TYPE_PRIZE => 'Giải thưởng',
@@ -207,6 +210,7 @@ class Post extends BaseModel
             Cache::forget('documents_library_' . $locale);
             Cache::forget('agencies_index_' . $locale);
             Cache::forget('contact_index_' . $locale);
+            Cache::forget('frontend_faqs_' . $locale);
             Cache::forget('feedback_index_' . $locale);
             Cache::forget('galleries_index_' . $locale);
             Cache::forget('home_page_data_' . $locale);
@@ -454,6 +458,66 @@ class Post extends BaseModel
         );
     }
 
+    public function faqProductCategories()
+    {
+        return $this->belongsToMany(
+            ProductCategory::class,
+            'post_product_categories',
+            'post_id',
+            'product_category_id'
+        );
+    }
+
+    public static function formatFaqAnswer(?string $raw): string
+    {
+        if ($raw === null || trim($raw) === '') {
+            return '';
+        }
+
+        $text = str_replace(["\r\n", "\r"], "\n", $raw);
+
+        // Convert HTML line breaks & list items into clean plain-text lines before stripping tags
+        $text = preg_replace('/<br\s*\/?>/i', "\n", $text) ?? $text;
+        $text = preg_replace(
+            '/<li[^>]*>(?:\s*<p[^>]*>)?\s*(?:(?:•|-|&bull;)(?:&nbsp;|\x{00A0}|\s)*)?/iu',
+            "\n• ",
+            $text
+        ) ?? $text;
+        $text = preg_replace('/<\/(?:li|p|div|ul|ol)>/i', "\n", $text) ?? $text;
+
+        $text = strip_tags($text);
+        $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = str_replace("\u{00A0}", ' ', $text);
+
+        $rawLines = explode("\n", $text);
+        $cleanLines = [];
+        foreach ($rawLines as $line) {
+            $trimmed = trim((string) preg_replace('/[ \t]+/', ' ', $line));
+            if ($trimmed === '') {
+                if (!empty($cleanLines) && end($cleanLines) !== '') {
+                    $cleanLines[] = '';
+                }
+                continue;
+            }
+
+            // Avoid blank lines immediately before a bullet item so lists render tightly
+            if (str_starts_with($trimmed, '• ') && !empty($cleanLines) && end($cleanLines) === '') {
+                array_pop($cleanLines);
+            }
+
+            $cleanLines[] = $trimmed;
+        }
+
+        while (!empty($cleanLines) && end($cleanLines) === '') {
+            array_pop($cleanLines);
+        }
+
+        $formatted = implode("\n", $cleanLines);
+        $formatted = preg_replace("/\n{3,}/", "\n\n", $formatted) ?? $formatted;
+
+        return trim($formatted);
+    }
+
     public function transform($conditions = ['categories' => false])
     {
         $categories = $this->categories
@@ -563,14 +627,14 @@ class Post extends BaseModel
         $rawAnswer = $this->content
             ?: $this->description
             ?: ($viTranslation?->content ?: ($viTranslation?->description ?: ''));
-        $cleanAnswer = trim(strip_tags((string) $rawAnswer));
+        $cleanAnswer = self::formatFaqAnswer((string) $rawAnswer);
 
         $data = [
             'id' => $this->id,
             'title' => $title,
             'question' => $title,
             'content' => $rawAnswer,
-            'answer' => $cleanAnswer !== '' ? $cleanAnswer : (string) $rawAnswer,
+            'answer' => $cleanAnswer !== '' ? $cleanAnswer : trim((string) $rawAnswer),
         ];
 
         return $data;
@@ -586,123 +650,142 @@ class Post extends BaseModel
                 'id' => 1,
                 'title' => 'Tôi chưa có mã phụ tùng hoặc bản vẽ chính xác, Thành Khang có hỗ trợ khảo sát tại hiện trường không?',
                 'question' => 'Tôi chưa có mã phụ tùng hoặc bản vẽ chính xác, Thành Khang có hỗ trợ khảo sát tại hiện trường không?',
-                'content' => 'Có. Đội ngũ kỹ sư cơ khí của Thành Khang sẵn sàng hỗ trợ khảo sát thực tế tại công trình/nhà xưởng, đo đạc bước xích, kích thước con lăn, tải trọng vận hành và đối chiếu bảng mã tương thích từ các hãng sản xuất gốc để tư vấn đúng linh kiện thay thế.',
-                'answer' => 'Có. Đội ngũ kỹ sư cơ khí của Thành Khang sẵn sàng hỗ trợ khảo sát thực tế tại công trình/nhà xưởng, đo đạc bước xích, kích thước con lăn, tải trọng vận hành và đối chiếu bảng mã tương thích từ các hãng sản xuất gốc để tư vấn đúng linh kiện thay thế.',
+                'content' => '<p>Khi chưa có mã chính xác, quý khách có thể gửi ảnh thực tế của linh kiện cũ, thông số kích thước, điều kiện vận hành hoặc tên/model thiết bị qua form tư vấn, email hoặc Zalo để đội ngũ Thành Khang đối chiếu và đề xuất dòng vật tư tương thích.</p>',
+                'answer' => 'Khi chưa có mã chính xác, quý khách có thể gửi ảnh thực tế của linh kiện cũ, thông số kích thước, điều kiện vận hành hoặc tên/model thiết bị qua form tư vấn, email hoặc Zalo để đội ngũ Thành Khang đối chiếu và đề xuất dòng vật tư tương thích.',
             ],
             [
                 'id' => 2,
                 'title' => 'Để nhận được bảng báo giá kỹ thuật (RFQ) nhanh và chính xác nhất, tôi cần cung cấp những thông tin gì?',
                 'question' => 'Để nhận được bảng báo giá kỹ thuật (RFQ) nhanh và chính xác nhất, tôi cần cung cấp những thông tin gì?',
-                'content' => 'Quý khách vui lòng cung cấp mã phụ tùng (Part Number), bản vẽ kỹ thuật (nếu có), bước xích, tải trọng làm việc, số lượng cần đặt và địa điểm giao hàng. Kỹ sư Thành Khang sẽ phản hồi báo giá RFQ chi tiết trong vòng 2 - 4 giờ làm việc.',
-                'answer' => 'Quý khách vui lòng cung cấp mã phụ tùng (Part Number), bản vẽ kỹ thuật (nếu có), bước xích, tải trọng làm việc, số lượng cần đặt và địa điểm giao hàng. Kỹ sư Thành Khang sẽ phản hồi báo giá RFQ chi tiết trong vòng 2 - 4 giờ làm việc.',
+                'content' => '<p>Để nhận báo giá nhanh và chuẩn xác cho tay vịn Semperit, xích thang cuốn, xích công nghiệp hoặc quạt công nghiệp, quý khách nên cung cấp:</p><ul><li>Tên/mã sản phẩm hoặc quy cách kích thước cần mua (hoặc thông số/ảnh/bản vẽ nếu cần đối chiếu mã thay thế)</li><li>Số lượng dự kiến và thời gian giao hàng mong muốn</li><li>Ngành/ứng dụng sử dụng (thang cuốn tại nhà ga, sân bay, trung tâm thương mại; dây chuyền sản xuất/đóng gói; đơn vị chế tạo máy hoặc công ty lắp đặt/bảo trì)</li><li>Thông tin liên hệ của doanh nghiệp</li></ul>',
+                'answer' => "Để nhận báo giá nhanh và chuẩn xác cho tay vịn Semperit, xích thang cuốn, xích công nghiệp hoặc quạt công nghiệp, quý khách nên cung cấp:\n• Tên/mã sản phẩm hoặc quy cách kích thước cần mua (hoặc thông số/ảnh/bản vẽ nếu cần đối chiếu mã thay thế)\n• Số lượng dự kiến và thời gian giao hàng mong muốn\n• Ngành/ứng dụng sử dụng (thang cuốn tại nhà ga, sân bay, trung tâm thương mại; dây chuyền sản xuất/đóng gói; đơn vị chế tạo máy hoặc công ty lắp đặt/bảo trì)\n• Thông tin liên hệ của doanh nghiệp",
             ],
             [
                 'id' => 3,
                 'title' => 'Thành Khang có cung cấp phụ tùng thang cuốn, xích tải theo quy cách phi tiêu chuẩn hoặc custom không?',
                 'question' => 'Thành Khang có cung cấp phụ tùng thang cuốn, xích tải theo quy cách phi tiêu chuẩn hoặc custom không?',
-                'content' => 'Hoàn toàn có! Bên cạnh các quy chuẩn ISO, DIN, ANSI tiêu chuẩn, chúng tôi nhận gia công xích tải gắn tai gá đặc thù, xích lá chịu tải cực lớn, đĩa xích phi tiêu chuẩn và con lăn bọc Polyurethane theo bản vẽ kỹ thuật riêng của khách hàng.',
-                'answer' => 'Hoàn toàn có! Bên cạnh các quy chuẩn ISO, DIN, ANSI tiêu chuẩn, chúng tôi nhận gia công xích tải gắn tai gá đặc thù, xích lá chịu tải cực lớn, đĩa xích phi tiêu chuẩn và con lăn bọc Polyurethane theo bản vẽ kỹ thuật riêng của khách hàng.',
+                'content' => '<p>Với các quy cách đặc thù hoặc nhu cầu đặt hàng theo yêu cầu riêng, Thành Khang sẽ tiếp nhận thông số kỹ thuật, bản vẽ hoặc quy cách cụ thể để làm việc với nguồn cung chính hãng và báo rõ khả năng đáp ứng, tiến độ nhập khẩu cũng như điều kiện đặt hàng trước khi chốt đơn. Các dòng linh kiện thang cuốn (bao gồm tay vịn thang cuốn Semperit phân phối độc quyền tại Việt Nam), xích thang cuốn, xích công nghiệp và quạt công nghiệp đều được tư vấn quy cách rõ ràng ngay từ bước báo giá.</p>',
+                'answer' => 'Với các quy cách đặc thù hoặc nhu cầu đặt hàng theo yêu cầu riêng, Thành Khang sẽ tiếp nhận thông số kỹ thuật, bản vẽ hoặc quy cách cụ thể để làm việc với nguồn cung chính hãng và báo rõ khả năng đáp ứng, tiến độ nhập khẩu cũng như điều kiện đặt hàng trước khi chốt đơn. Các dòng linh kiện thang cuốn (bao gồm tay vịn thang cuốn Semperit phân phối độc quyền tại Việt Nam), xích thang cuốn, xích công nghiệp và quạt công nghiệp đều được tư vấn quy cách rõ ràng ngay từ bước báo giá.',
             ],
             [
                 'id' => 4,
                 'title' => 'Thời gian giao hàng và tiến độ cung ứng phụ tùng thường mất bao lâu?',
                 'question' => 'Thời gian giao hàng và tiến độ cung ứng phụ tùng thường mất bao lâu?',
-                'content' => 'Đối với các mã hàng có sẵn tại kho Hà Nội, chúng tôi giao ngay trong ngày (nội thành Hà Nội) hoặc từ 24 - 48 giờ trên toàn quốc. Đối với vật tư đặc chủng nhập khẩu hoặc gia công theo đơn, tiến độ từ 7 - 25 ngày làm việc với lịch trình cam kết rõ ràng.',
-                'answer' => 'Đối với các mã hàng có sẵn tại kho Hà Nội, chúng tôi giao ngay trong ngày (nội thành Hà Nội) hoặc từ 24 - 48 giờ trên toàn quốc. Đối với vật tư đặc chủng nhập khẩu hoặc gia công theo đơn, tiến độ từ 7 - 25 ngày làm việc với lịch trình cam kết rõ ràng.',
+                'content' => '<p>Tiến độ giao hàng phụ thuộc vào từng mã vật tư và tình trạng kho tại thời điểm đặt hàng:</p><ul><li>Với các quy cách có sẵn trong kho, Thành Khang tiến hành xuất kho và giao hàng theo lịch thống nhất sau khi xác nhận đơn</li><li>Với các mặt hàng đặt nhập khẩu hoặc quy cách đặt trước, thời gian giao hàng được báo cụ thể theo từng lô hàng và tiến độ dự án trước khi đặt cọc/chốt PO</li></ul>',
+                'answer' => "Tiến độ giao hàng phụ thuộc vào từng mã vật tư và tình trạng kho tại thời điểm đặt hàng:\n• Với các quy cách có sẵn trong kho, Thành Khang tiến hành xuất kho và giao hàng theo lịch thống nhất sau khi xác nhận đơn\n• Với các mặt hàng đặt nhập khẩu hoặc quy cách đặt trước, thời gian giao hàng được báo cụ thể theo từng lô hàng và tiến độ dự án trước khi đặt cọc/chốt PO",
             ],
             [
                 'id' => 5,
                 'title' => 'Sản phẩm do Thành Khang cung ứng có đầy đủ chứng chỉ CO/CQ và hóa đơn VAT không?',
                 'question' => 'Sản phẩm do Thành Khang cung ứng có đầy đủ chứng chỉ CO/CQ và hóa đơn VAT không?',
-                'content' => '100% sản phẩm cung ứng cho khách hàng B2B đều có đầy đủ chứng nhận nguồn gốc xuất xứ (CO), chứng nhận chất lượng xuất xưởng (CQ), hóa đơn giá trị gia tăng (VAT) hợp lệ và biên bản nghiệm thu bàn giao.',
-                'answer' => '100% sản phẩm cung ứng cho khách hàng B2B đều có đầy đủ chứng nhận nguồn gốc xuất xứ (CO), chứng nhận chất lượng xuất xưởng (CQ), hóa đơn giá trị gia tăng (VAT) hợp lệ và biên bản nghiệm thu bàn giao.',
+                'content' => '<p>Có. Thành Khang cung cấp đầy đủ hóa đơn VAT và hồ sơ chứng từ CO/CQ tương ứng với từng lô hàng/đơn hàng theo thỏa thuận, hỗ trợ khách hàng hoàn tất thủ tục pháp lý, kiểm soát chất lượng và nghiệm thu thuận lợi.</p>',
+                'answer' => 'Có. Thành Khang cung cấp đầy đủ hóa đơn VAT và hồ sơ chứng từ CO/CQ tương ứng với từng lô hàng/đơn hàng theo thỏa thuận, hỗ trợ khách hàng hoàn tất thủ tục pháp lý, kiểm soát chất lượng và nghiệm thu thuận lợi.',
             ],
             [
                 'id' => 6,
-                'title' => 'Chính sách bảo hành và hỗ trợ kỹ thuật sau bàn giao như thế nào?',
-                'question' => 'Chính sách bảo hành và hỗ trợ kỹ thuật sau bàn giao như thế nào?',
-                'content' => 'Toàn bộ linh kiện cơ khí, xích tải và quạt trần công nghiệp BLDC được bảo hành chính hãng từ 12 đến 24 tháng. Đội ngũ kỹ sư Thành Khang luôn sẵn sàng hỗ trợ kỹ thuật 24/7, tư vấn căn chỉnh dung sai và bảo trì định kỳ trọn đời sản phẩm.',
-                'answer' => 'Toàn bộ linh kiện cơ khí, xích tải và quạt trần công nghiệp BLDC được bảo hành chính hãng từ 12 đến 24 tháng. Đội ngũ kỹ sư Thành Khang luôn sẵn sàng hỗ trợ kỹ thuật 24/7, tư vấn căn chỉnh dung sai và bảo trì định kỳ trọn đời sản phẩm.',
+                'title' => 'Chính sách bảo hành sau bàn giao như thế nào?',
+                'question' => 'Chính sách bảo hành sau bàn giao như thế nào?',
+                'content' => '<p>Thành Khang áp dụng chính sách bảo hành vật tư theo tiêu chuẩn của nhà sản xuất/hãng cung cấp cho các lỗi thuộc về sản phẩm trong điều kiện sử dụng đúng quy cách.</p>',
+                'answer' => 'Thành Khang áp dụng chính sách bảo hành vật tư theo tiêu chuẩn của nhà sản xuất/hãng cung cấp cho các lỗi thuộc về sản phẩm trong điều kiện sử dụng đúng quy cách.',
             ],
         ];
 
         $defaultFaqsEn = [
             [
                 'id' => 1,
-                'title' => 'I do not have the exact part number or drawing yet, does Thanh Khang provide on-site technical surveys?',
-                'question' => 'I do not have the exact part number or drawing yet, does Thanh Khang provide on-site technical surveys?',
-                'content' => 'Yes. Our mechanical engineering team provides on-site facility visits to inspect operating equipment, measure chain pitch, roller diameters, and dynamic loads, cross-referencing OEM catalogues to recommend the exact replacement part.',
-                'answer' => 'Yes. Our mechanical engineering team provides on-site facility visits to inspect operating equipment, measure chain pitch, roller diameters, and dynamic loads, cross-referencing OEM catalogues to recommend the exact replacement part.',
+                'title' => 'I do not have the exact part number or drawing yet. Can Thanh Khang assist with part identification or on-site assessment?',
+                'question' => 'I do not have the exact part number or drawing yet. Can Thanh Khang assist with part identification or on-site assessment?',
+                'content' => '<p>If you do not have the exact part number, you can send real photos of the existing component, dimensional measurements, operating conditions, or equipment brand/model via our consultation form, email, or Zalo so the Thanh Khang team can cross-reference and recommend compatible replacement parts.</p>',
+                'answer' => 'If you do not have the exact part number, you can send real photos of the existing component, dimensional measurements, operating conditions, or equipment brand/model via our consultation form, email, or Zalo so the Thanh Khang team can cross-reference and recommend compatible replacement parts.',
             ],
             [
                 'id' => 2,
-                'title' => 'What information should I provide to get the fastest and most accurate RFQ quotation?',
-                'question' => 'What information should I provide to get the fastest and most accurate RFQ quotation?',
-                'content' => 'Please provide part numbers (OEM SKU), dimensional drawings if available, chain pitch, working tensile loads, required quantities, and destination site. Our engineers will reply with a detailed technical quotation within 2 to 4 business hours.',
-                'answer' => 'Please provide part numbers (OEM SKU), dimensional drawings if available, chain pitch, working tensile loads, required quantities, and destination site. Our engineers will reply with a detailed technical quotation within 2 to 4 business hours.',
+                'title' => 'What information should I provide to receive a fast and accurate technical quotation (RFQ)?',
+                'question' => 'What information should I provide to receive a fast and accurate technical quotation (RFQ)?',
+                'content' => '<p>To receive a fast and accurate quotation for Semperit handrails, escalator chains, industrial chains, or industrial fans, please provide:</p><ul><li>Product name/code or required dimensions and specifications (or technical parameters, photos, or drawings if replacement cross-referencing is needed)</li><li>Estimated quantity and desired delivery schedule</li><li>Industry/application (escalators in stations, airports, or shopping malls; production/packaging lines; machinery manufacturers; or installation/maintenance contractors)</li><li>Your company contact information</li></ul>',
+                'answer' => "To receive a fast and accurate quotation for Semperit handrails, escalator chains, industrial chains, or industrial fans, please provide:\n• Product name/code or required dimensions and specifications (or technical parameters, photos, or drawings if replacement cross-referencing is needed)\n• Estimated quantity and desired delivery schedule\n• Industry/application (escalators in stations, airports, or shopping malls; production/packaging lines; machinery manufacturers; or installation/maintenance contractors)\n• Your company contact information",
             ],
             [
                 'id' => 3,
-                'title' => 'Does Thanh Khang supply non-standard or custom attachment chains and sprockets?',
-                'question' => 'Does Thanh Khang supply non-standard or custom attachment chains and sprockets?',
-                'content' => 'Absolutely! Beyond standard ISO, DIN, and ANSI specifications, we supply specialized attachment conveyor chains, heavy-duty leaf chains, custom-bored sprockets, and cast Polyurethane rollers tailored to bespoke engineering drawings.',
-                'answer' => 'Absolutely! Beyond standard ISO, DIN, and ANSI specifications, we supply specialized attachment conveyor chains, heavy-duty leaf chains, custom-bored sprockets, and cast Polyurethane rollers tailored to bespoke engineering drawings.',
+                'title' => 'Does Thanh Khang supply escalator spare parts and conveyor chains in non-standard or custom specifications?',
+                'question' => 'Does Thanh Khang supply escalator spare parts and conveyor chains in non-standard or custom specifications?',
+                'content' => '<p>For special specifications or custom-made requirements, Thanh Khang receives your technical parameters, drawings, or specific dimensions to coordinate directly with genuine manufacturers and clearly advise on feasibility, import lead times, and ordering terms prior to order confirmation. Escalator components (including Semperit escalator handrails exclusively distributed in Vietnam), escalator chains, industrial chains, and industrial fans are all clearly specified from the quotation stage.</p>',
+                'answer' => 'For special specifications or custom-made requirements, Thanh Khang receives your technical parameters, drawings, or specific dimensions to coordinate directly with genuine manufacturers and clearly advise on feasibility, import lead times, and ordering terms prior to order confirmation. Escalator components (including Semperit escalator handrails exclusively distributed in Vietnam), escalator chains, industrial chains, and industrial fans are all clearly specified from the quotation stage.',
             ],
             [
                 'id' => 4,
-                'title' => 'What is the standard delivery timeline for industrial components and spare parts?',
-                'question' => 'What is the standard delivery timeline for industrial components and spare parts?',
-                'content' => 'In-stock inventory at our Hanoi warehouse is dispatched same-day within Hanoi and within 24 to 48 hours nationwide. Custom-machined or specialized imported items are fulfilled within 7 to 25 business days with milestone tracking.',
-                'answer' => 'In-stock inventory at our Hanoi warehouse is dispatched same-day within Hanoi and within 24 to 48 hours nationwide. Custom-machined or specialized imported items are fulfilled within 7 to 25 business days with milestone tracking.',
+                'title' => 'How long does spare parts delivery and supply lead time typically take?',
+                'question' => 'How long does spare parts delivery and supply lead time typically take?',
+                'content' => '<p>Delivery lead time depends on the specific part code and warehouse availability at the time of ordering:</p><ul><li>For in-stock specifications, Thanh Khang dispatches and delivers according to the agreed schedule after order confirmation</li><li>For imported items or made-to-order specifications, delivery lead times are quoted specifically per shipment batch and project schedule prior to deposit/PO confirmation</li></ul>',
+                'answer' => "Delivery lead time depends on the specific part code and warehouse availability at the time of ordering:\n• For in-stock specifications, Thanh Khang dispatches and delivers according to the agreed schedule after order confirmation\n• For imported items or made-to-order specifications, delivery lead times are quoted specifically per shipment batch and project schedule prior to deposit/PO confirmation",
             ],
             [
                 'id' => 5,
-                'title' => 'Do products supplied by Thanh Khang include complete CO/CQ certifications and VAT invoices?',
-                'question' => 'Do products supplied by Thanh Khang include complete CO/CQ certifications and VAT invoices?',
-                'content' => '100% of our B2B commercial shipments include official Certificates of Origin (CO), factory Certificates of Quality (CQ), electronic VAT invoices, and formal acceptance handover documentation.',
-                'answer' => '100% of our B2B commercial shipments include official Certificates of Origin (CO), factory Certificates of Quality (CQ), electronic VAT invoices, and formal acceptance handover documentation.',
+                'title' => 'Do products supplied by Thanh Khang come with full CO/CQ certificates and VAT invoices?',
+                'question' => 'Do products supplied by Thanh Khang come with full CO/CQ certificates and VAT invoices?',
+                'content' => '<p>Yes. Thanh Khang provides full VAT invoices and CO/CQ certification documents corresponding to each shipment or order as agreed, supporting customers with legal compliance, quality control, and smooth project handover.</p>',
+                'answer' => 'Yes. Thanh Khang provides full VAT invoices and CO/CQ certification documents corresponding to each shipment or order as agreed, supporting customers with legal compliance, quality control, and smooth project handover.',
             ],
             [
                 'id' => 6,
-                'title' => 'What is the warranty policy and technical support after delivery?',
-                'question' => 'What is the warranty policy and technical support after delivery?',
-                'content' => 'All mechanical components, conveyor chains, and BLDC industrial HVLS fans carry official 12 to 24-month manufacturer warranties. Thanh Khang provides round-the-clock 24/7 technical advisory, alignment guidance, and preventive maintenance support.',
-                'answer' => 'All mechanical components, conveyor chains, and BLDC industrial HVLS fans carry official 12 to 24-month manufacturer warranties. Thanh Khang provides round-the-clock 24/7 technical advisory, alignment guidance, and preventive maintenance support.',
+                'title' => 'What is the warranty policy after delivery?',
+                'question' => 'What is the warranty policy after delivery?',
+                'content' => '<p>Thanh Khang applies a component warranty policy in accordance with the manufacturer/supplier\'s standards for product defects under proper operating and specification conditions.</p>',
+                'answer' => 'Thanh Khang applies a component warranty policy in accordance with the manufacturer/supplier\'s standards for product defects under proper operating and specification conditions.',
             ],
         ];
 
         $defaultFaqs = $isEn ? $defaultFaqsEn : $defaultFaqsVi;
 
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('posts')) {
+            if (\Illuminate\Support\Facades\Schema::hasTable('posts') && \Illuminate\Support\Facades\Schema::hasTable('post_translations')) {
+                $defaultLocale = config('app.locale_default_frontend') ?: config('app.fallback_locale') ?: 'vi';
+                $useFallback = (bool) config('app.use_default_locale', true);
+
                 $posts = static::query()
                     ->where('type', self::TYPE_FAQ)
                     ->where('status', self::STATUS_ACTIVE)
+                    ->where(function ($query) {
+                        $query->whereNull('published_at')
+                            ->orWhere('published_at', '<=', now());
+                    })
+                    ->whereHas('translations', function ($query) use ($targetLocale, $defaultLocale, $useFallback) {
+                        $query->where('locale', $targetLocale);
+                        if ($useFallback && $defaultLocale !== $targetLocale) {
+                            $query->orWhere('locale', $defaultLocale);
+                        }
+                    })
                     ->orderByPosition()
                     ->orderBy('id', 'asc')
+                    ->with('translations')
                     ->get();
 
                 if ($posts->isNotEmpty()) {
-                    return $posts->map(function ($item) use ($targetLocale) {
-                        $trans = method_exists($item, 'translate') ? $item->translate($targetLocale, true) : null;
-                        $viTrans = method_exists($item, 'translate') ? $item->translate('vi', false) : null;
+                    return $posts->map(function ($item) use ($targetLocale, $defaultLocale) {
+                        $translations = $item->relationLoaded('translations')
+                            ? $item->translations
+                            : $item->translations()->get();
+                        $trans = $translations->firstWhere('locale', $targetLocale);
+                        $fallbackTrans = $targetLocale !== $defaultLocale
+                            ? $translations->firstWhere('locale', $defaultLocale)
+                            : null;
 
-                        $title = $trans?->title ?: ($item->title ?: ($viTrans?->title ?? ''));
+                        $title = trim((string) ($trans?->title ?: $fallbackTrans?->title ?: $item->title ?: ''));
                         $rawAnswer = $trans?->content
                             ?: ($trans?->description
-                            ?: ($item->content
-                            ?: ($item->description
-                            ?: ($viTrans?->content ?: ($viTrans?->description ?: '')))));
-                        $cleanAnswer = trim(strip_tags((string) $rawAnswer));
+                            ?: ($fallbackTrans?->content
+                            ?: ($fallbackTrans?->description
+                            ?: ($item->content ?: ($item->description ?: '')))));
+                        $cleanAnswer = self::formatFaqAnswer((string) $rawAnswer);
 
                         return [
                             'id' => $item->id,
                             'title' => $title,
                             'question' => $title,
                             'content' => $rawAnswer,
-                            'answer' => $cleanAnswer !== '' ? $cleanAnswer : (string) $rawAnswer,
+                            'answer' => $cleanAnswer !== '' ? $cleanAnswer : trim((string) $rawAnswer),
                         ];
-                    })->values()->toArray();
+                    })->filter(fn($faq) => $faq['question'] !== '' && $faq['answer'] !== '')->values()->toArray();
                 }
             }
         } catch (\Throwable $e) {

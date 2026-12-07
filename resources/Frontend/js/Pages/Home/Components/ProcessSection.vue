@@ -126,7 +126,7 @@
                             class="font-bold text-[44px] lg:text-[64px] leading-[48px] lg:leading-[1.6] text-[#C9E0FF] shrink-0 w-[32px] lg:w-[37px] text-center select-none"
                             :style="getBannerTextStyle(step, 'subtitle')"
                         >
-                            {{ step.number || String(idx + 1) }}
+                            {{ formatStepNumber(step, idx) }}
                         </span>
                         <div
                             class="flex-1 min-w-0 flex flex-col gap-1 justify-center"
@@ -136,7 +136,7 @@
                                 class="font-bold text-[16px] lg:text-[20px] leading-[1.6] text-[#FAFAFA] lg:text-[#C9E0FF] break-words"
                                 :style="getBannerTextStyle(step, 'title')"
                             >
-                                {{ step.title }}
+                                {{ formatStepTitle(step) }}
                             </h3>
                             <p
                                 v-if="step.description"
@@ -178,6 +178,8 @@ const STEP_BG_CLASSES = [
     'bg-[#004D86]',
     'bg-[#003967]',
     'bg-[#00284B]',
+    'bg-[#001932]',
+    'bg-[#001022]',
 ]
 
 const STEP_STICKY_CLASSES = [
@@ -185,7 +187,25 @@ const STEP_STICKY_CLASSES = [
     'lg:top-[132px] z-[2]',
     'lg:top-[152px] z-[3]',
     'lg:top-[172px] z-[4]',
+    'lg:top-[192px] z-[5]',
+    'lg:top-[212px] z-[6]',
 ]
+
+function formatStepNumber(step, idx) {
+    const raw = step?.number != null ? String(step.number).trim() : ''
+    if (!raw) return String(idx + 1)
+    const cleaned = raw
+        .replace(/^(?:bước|step|mốc|giai\s*đoạn)\s*/i, '')
+        .replace(/[.:\-–—]+$/, '')
+        .trim()
+    return cleaned || String(idx + 1)
+}
+
+function formatStepTitle(step) {
+    const raw = typeof step?.title === 'string' ? step.title.trim() : ''
+    if (!raw) return ''
+    return raw.replace(/^(?:(?:bước|step|mốc|giai\s*đoạn)\s*)?\d+\s*[:.\-–—]\s*/i, '').trim() || raw
+}
 
 const props = defineProps({
     process: {

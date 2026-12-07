@@ -50,6 +50,9 @@ class DocumentController extends Controller
                                 ];
 
                                 $fileUrl = $resolveFileUrl($post->download ?? $post->link ?? ($transformed['link'] ?? null));
+                                $transformed['description'] = $this->decodePlainText(
+                                    isset($transformed['description']) ? (string) $transformed['description'] : null
+                                );
 
                                 return array_merge($transformed, [
                                     'file_url' => $fileUrl,
@@ -176,7 +179,9 @@ class DocumentController extends Controller
                                         'name' => $child['name'] ?? ($child['title'] ?? ''),
                                         'slug' => $childSlug,
                                         'url' => $childSlug !== '' ? ($productsBasePath . '?category=' . urlencode($childSlug)) : $productsBasePath,
-                                        'description' => $child['description'] ?? null,
+                                        'description' => $this->decodePlainText(
+                                            isset($child['description']) ? (string) $child['description'] : null
+                                        ),
                                         'image' => [
                                             'url' => $normalizeLocalAssetUrl($childImg['url'] ?? null),
                                             'alt' => $childImg['alt'] ?? ($child['title'] ?? ''),
@@ -192,7 +197,7 @@ class DocumentController extends Controller
                                     'slug' => $slug,
                                     'url' => $url,
                                     'library_url' => $libraryUrl,
-                                    'description' => $cat->description,
+                                    'description' => $this->decodePlainText($cat->description),
                                     'position' => $cat->position,
                                     'image' => [
                                         'url' => $resolvedImageUrl,
@@ -284,7 +289,7 @@ class DocumentController extends Controller
                                     'id' => $post->id,
                                     'title' => (string) ($post->title ?? ''),
                                     'slug' => trim((string) ($post->seo_slug ?: $post->slug ?: '')),
-                                    'description' => $post->description,
+                                    'description' => $this->decodePlainText($post->description),
                                     'file_url' => $fileUrl,
                                     'download_url' => $fileUrl,
                                     'has_file' => $fileUrl !== null,
@@ -428,6 +433,20 @@ class DocumentController extends Controller
         }
     }
 
+    protected function decodePlainText(?string $raw): ?string
+    {
+        if ($raw === null) {
+            return null;
+        }
+
+        $text = strip_tags($raw);
+        $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = str_replace("\u{00A0}", ' ', $text);
+        $text = trim((string) preg_replace('/[ \t]+/', ' ', $text));
+
+        return $text !== '' ? $text : null;
+    }
+
     protected function normalizeLocalAssetUrl(?string $url): ?string
     {
         if (!is_string($url) || trim($url) === '') {
@@ -482,7 +501,7 @@ class DocumentController extends Controller
 
         $img = is_array($rawBanner['image'] ?? null) ? $rawBanner['image'] : [];
         $imgMobile = is_array($rawBanner['image_mobile'] ?? null) ? $rawBanner['image_mobile'] : [];
-        $fallbackAlt = trim((string) preg_replace('/\s+/', ' ', strip_tags((string) ($rawBanner['title'] ?? ''))));
+        $fallbackAlt = $this->decodePlainText(isset($rawBanner['title']) ? (string) $rawBanner['title'] : null) ?? '';
         $desktopUrl = $this->normalizeLocalAssetUrl($img['url'] ?? null);
         $mobileUrl = $this->normalizeLocalAssetUrl($imgMobile['url'] ?? null) ?? $desktopUrl;
 
@@ -494,7 +513,9 @@ class DocumentController extends Controller
             'id' => $rawBanner['id'] ?? null,
             'subtitle' => $rawBanner['subtitle'] ?? null,
             'title' => $rawBanner['title'] ?? '',
-            'description' => $rawBanner['description'] ?? null,
+            'description' => $this->decodePlainText(
+                isset($rawBanner['description']) ? (string) $rawBanner['description'] : null
+            ),
             'primary_cta_text' => $rawBanner['primary_cta_text'] ?? null,
             'primary_cta_link' => $primaryCtaLink,
             'secondary_cta_text' => $rawBanner['secondary_cta_text'] ?? null,

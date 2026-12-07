@@ -98,7 +98,7 @@ return [
             'banner' => true,
         ],
         'HOME_PROCESS_STEPS' => [
-            'title' => '4 Bước Quy trình làm việc (Trang chủ)',
+            'title' => 'Các bước Quy trình làm việc (Trang chủ)',
             'value' => 'HOME_PROCESS_STEPS',
             'banner' => false,
         ],

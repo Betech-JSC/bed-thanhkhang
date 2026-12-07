@@ -72,7 +72,11 @@ class ProductController extends Controller
 
         $img = is_array($rawBanner['image'] ?? null) ? $rawBanner['image'] : [];
         $imgMobile = is_array($rawBanner['image_mobile'] ?? null) ? $rawBanner['image_mobile'] : [];
-        $fallbackAlt = trim((string) preg_replace('/\s+/', ' ', strip_tags((string) ($rawBanner['title'] ?? ''))));
+        $fallbackAlt = trim((string) preg_replace(
+            '/\s+/',
+            ' ',
+            str_replace("\u{00A0}", ' ', html_entity_decode(strip_tags((string) ($rawBanner['title'] ?? '')), ENT_QUOTES | ENT_HTML5, 'UTF-8'))
+        ));
         $desktopUrl = $this->normalizeLocalAssetUrl($img['url'] ?? null);
         $mobileUrl = $this->normalizeLocalAssetUrl($imgMobile['url'] ?? null) ?? $desktopUrl;
         $link = $this->sanitizeBannerLink($rawBanner['link'] ?? null);
@@ -267,7 +271,8 @@ class ProductController extends Controller
             $cleanSlug = trim(urldecode((string) $slug));
             $cacheKey = 'product_show_' . $cleanSlug . '_' . $locale;
 
-            $cached = Cache::remember($cacheKey, 3600, function () use ($cleanSlug) {
+            $productModel = null;
+            $cached = Cache::remember($cacheKey, 3600, function () use ($cleanSlug, &$productModel) {
                 $product = Product::query()
                     ->active()
                     ->whereSlug($cleanSlug)
@@ -290,6 +295,8 @@ class ProductController extends Controller
                 if (!$product) {
                     return null;
                 }
+
+                $productModel = $product;
 
                 $details = $product->transformDetails();
                 $details['material'] = $product->material ?? null;
@@ -348,12 +355,19 @@ class ProductController extends Controller
                 : null;
 
             $rawDesc = $details['description'] ?? $seo['seo_meta_description'] ?? null;
+            $cleanDesc = $rawDesc
+                ? trim((string) preg_replace(
+                    '/\s+/',
+                    ' ',
+                    str_replace("\u{00A0}", ' ', html_entity_decode(strip_tags((string) $rawDesc), ENT_QUOTES | ENT_HTML5, 'UTF-8'))
+                ))
+                : '';
             $productSchema = [
                 '@context' => 'https://schema.org',
                 '@type' => 'Product',
                 'name' => $details['title'] ?? null,
                 'image' => $productImages,
-                'description' => $rawDesc ? strip_tags((string) $rawDesc) : '',
+                'description' => $cleanDesc,
                 'brand' => [
                     '@type' => 'Brand',
                     'name' => $brandName,
@@ -415,7 +429,12 @@ class ProductController extends Controller
 
             $seo['seo_schemas'] = array_merge($existingSchemas, [$productSchema, $breadcrumbSchema]);
 
-            $faqs = $this->resolveProductFaqs($locale);
+            if ($productModel === null && !empty($details['id'])) {
+                $productModel = Product::query()->with('categories')->find((int) $details['id']);
+            }
+            $faqs = $productModel instanceof Product
+                ? $this->resolveProductFaqs($productModel, $locale)
+                : [];
 
             $ctaBanner = null;
             try {
@@ -460,10 +479,65 @@ class ProductController extends Controller
         }
     }
 
-    protected function resolveProductFaqs(string $locale): array
+    protected function collectProductCategoryIds(Product $product): array
+    {
+        $initialIds = [];
+
+        if (!empty($product->category_id) && is_numeric($product->category_id)) {
+            $initialIds[] = (int) $product->category_id;
+        }
+
+        $categories = $product->relationLoaded('categories')
+            ? $product->categories
+            : $product->categories()->get(['product_categories.id', 'product_categories.parent_id']);
+
+        foreach ($categories as $cat) {
+            if (!empty($cat->id)) {
+                $initialIds[] = (int) $cat->id;
+            }
+            if (!empty($cat->parent_id) && (int) $cat->parent_id > 0) {
+                $initialIds[] = (int) $cat->parent_id;
+            }
+        }
+
+        $allIds = array_values(array_unique(array_filter($initialIds, static fn(int $id): bool => $id > 0)));
+        if (empty($allIds) || !Schema::hasTable('product_categories')) {
+            return $allIds;
+        }
+
+        $parentLookup = ProductCategory::query()
+            ->pluck('parent_id', 'id')
+            ->all();
+
+        $queue = $allIds;
+        $visited = array_fill_keys($allIds, true);
+
+        while (!empty($queue)) {
+            $currentId = array_shift($queue);
+            $parentId = isset($parentLookup[$currentId]) ? (int) $parentLookup[$currentId] : 0;
+            if ($parentId > 0 && !isset($visited[$parentId])) {
+                $visited[$parentId] = true;
+                $allIds[] = $parentId;
+                $queue[] = $parentId;
+            }
+        }
+
+        return $allIds;
+    }
+
+    protected function resolveProductFaqs(Product $product, string $locale): array
     {
         try {
-            if (!Schema::hasTable('posts') || !Schema::hasTable('post_translations')) {
+            if (
+                !Schema::hasTable('posts')
+                || !Schema::hasTable('post_translations')
+                || !Schema::hasTable('post_product_categories')
+            ) {
+                return [];
+            }
+
+            $categoryIds = $this->collectProductCategoryIds($product);
+            if (empty($categoryIds)) {
                 return [];
             }
 
@@ -471,11 +545,14 @@ class ProductController extends Controller
             $useFallback = (bool) config('app.use_default_locale', true);
 
             return Post::query()
-                ->where('type', Post::TYPE_FAQ)
+                ->where('type', Post::TYPE_PRODUCT_FAQ)
                 ->where('status', Post::STATUS_ACTIVE)
                 ->where(function ($query) {
                     $query->whereNull('published_at')
                         ->orWhere('published_at', '<=', now());
+                })
+                ->whereHas('faqProductCategories', function ($query) use ($categoryIds) {
+                    $query->whereIn('product_categories.id', $categoryIds);
                 })
                 ->whereHas('translations', function ($query) use ($locale, $defaultLocale, $useFallback) {
                     $query->where('locale', $locale);
@@ -500,7 +577,7 @@ class ProductController extends Controller
                         ?: ($fallbackTrans?->content
                         ?: ($fallbackTrans?->description
                         ?: ($faqPost->content ?: ($faqPost->description ?: '')))));
-                    $cleanAnswer = trim(strip_tags((string) $rawAnswer));
+                    $cleanAnswer = Post::formatFaqAnswer((string) $rawAnswer);
                     $answer = $cleanAnswer !== '' ? $cleanAnswer : trim((string) $rawAnswer);
 
                     if ($question === '' || $answer === '') {

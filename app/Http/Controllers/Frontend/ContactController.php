@@ -23,38 +23,7 @@ class ContactController extends Controller
 
     public function index()
     {
-        $faqs = [];
-
-        try {
-            if (Schema::hasTable('posts')) {
-                $faqs = Post::query()
-                    ->active()
-                    ->where('type', Post::TYPE_FAQ)
-                    ->orderByPosition()
-                    ->orderBy('id', 'desc')
-                    ->get()
-                    ->map(function (Post $post) {
-                        $rawAnswer = $post->content ?: $post->description ?: '';
-                        $cleanAnswer = trim(strip_tags((string) $rawAnswer));
-
-                        return [
-                            'id' => $post->id,
-                            'title' => $post->title,
-                            'question' => $post->title,
-                            'content' => $post->content ?: $post->description,
-                            'answer' => $cleanAnswer !== '' ? $cleanAnswer : (string) $rawAnswer,
-                        ];
-                    })
-                    ->values()
-                    ->toArray();
-            }
-        } catch (\Throwable $e) {
-            report($e);
-        }
-
-        if (empty($faqs)) {
-            $faqs = Post::getFrontendFaqs();
-        }
+        $faqs = Post::getFrontendFaqs();
 
         $data = [
             'faqs' => $faqs,

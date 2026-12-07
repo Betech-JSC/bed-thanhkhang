@@ -245,9 +245,11 @@
                             :class="{ 'is-expanded': activeFaq === index }"
                         >
                             <div class="overflow-hidden min-h-0">
-                                <p class="px-5 lg:px-6 pb-5 text-body-sm text-ink-body max-w-[800px] whitespace-pre-line">
-                                    {{ faq.answer }}
-                                </p>
+                                <div class="px-5 lg:px-6 pb-5 text-body-sm leading-[1.7] text-ink-body max-w-[820px] whitespace-pre-line break-words space-y-2">
+                                    <p v-for="(line, lineIdx) in splitFaqLines(faq.answer)" :key="lineIdx">
+                                        {{ line }}
+                                    </p>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -256,45 +258,9 @@
         </section>
 
         <!-- ======================================================== -->
-        <!-- DIRECT SUPPORT CTA (Figma 940:2862)                       -->
+        <!-- DIRECT SUPPORT CTA (Shared BANNER_GLOBAL_CTA)             -->
         <!-- ======================================================== -->
-        <section class="bg-surface pb-10 lg:pb-20">
-            <div
-                class="relative w-full overflow-hidden bg-dark py-12 md:py-16 lg:min-h-[362px] flex items-center justify-center"
-            >
-                <div class="cta-texture cta-texture--left pointer-events-none select-none" aria-hidden="true">
-                    <div class="cta-texture__inner cta-texture__inner--left">
-                        <img src="/assets/images/posts/cta-chain.webp" alt="" width="1584" height="672" loading="lazy" />
-                    </div>
-                </div>
-                <div class="cta-texture cta-texture--right pointer-events-none select-none" aria-hidden="true">
-                    <div class="cta-texture__inner cta-texture__inner--right">
-                        <img src="/assets/images/posts/cta-chain.webp" alt="" width="1584" height="672" loading="lazy" />
-                    </div>
-                </div>
-
-                <div
-                    class="relative z-10 max-w-[600px] w-full mx-auto px-4 text-center flex flex-col items-center gap-6 lg:gap-8"
-                >
-                    <div class="flex flex-col items-center">
-                        <h2
-                            class="text-[22px] lg:text-[28px] font-bold leading-[1.6] text-surface uppercase lg:whitespace-nowrap"
-                        >
-                            {{ tt('CẦN HỖ TRỢ KỸ THUẬT KHẨN CẤP?') }}
-                        </h2>
-                        <p class="text-[14px] lg:text-[16px] font-medium leading-[1.6] text-gray-modern-400">
-                            {{ tt('Hỗ trợ kỹ thuật 24/7, vật tư công nghiệp chính hãng tại Thành Khang') }}
-                        </p>
-                    </div>
-                    <a
-                        :href="'tel:' + cleanPhone"
-                        class="bg-[#FAFAFA] hover:bg-[#005EA4] text-[#005EA4] hover:text-[#FAFAFA] text-[16px] lg:text-[18px] font-medium h-[49px] w-full max-w-[531px] px-6 py-2.5 rounded-[4px] inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
-                    >
-                        {{ tt('Gọi Hotline') }}: {{ displayPhone }}
-                    </a>
-                </div>
-            </div>
-        </section>
+        <ProductCtaBanner />
     </div>
 </template>
 
@@ -303,6 +269,7 @@ import { ref, computed, getCurrentInstance } from 'vue'
 import { Head, Link } from '@inertiajs/inertia-vue3'
 import { useTranslate } from '@/composables/useTranslate.js'
 import QuoteConsultationForm from '@/Components/QuoteConsultationForm.vue'
+import ProductCtaBanner from '@/Pages/Product/Components/ProductCtaBanner.vue'
 
 const props = defineProps({
     agencies: { type: Array, default: () => [] },
@@ -463,7 +430,25 @@ const activeFaq = ref(0)
 const toggleFaq = (index) => {
     activeFaq.value = activeFaq.value === index ? null : index
 }
-const faqItems = computed(() => (Array.isArray(props.faqs) ? props.faqs : []).filter((item) => item?.question))
+const splitFaqLines = (answer) => {
+    if (typeof answer !== 'string') return []
+    return answer
+        .split(/\r?\n+/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+}
+const cleanFaqQuestion = (question) => {
+    if (typeof question !== 'string') return ''
+    return question.trim().replace(/^\d+\.\s+/, '').trim() || question.trim()
+}
+const faqItems = computed(() =>
+    (Array.isArray(props.faqs) ? props.faqs : [])
+        .filter((item) => item?.question)
+        .map((item) => ({
+            ...item,
+            question: cleanFaqQuestion(item.question),
+        }))
+)
 
 // ---------- Form Initial Context (from URL query params) ----------
 const initialContactContext = computed(() => {
@@ -541,61 +526,5 @@ const initialContactContext = computed(() => {
 }
 .faq-accordion-grid.is-expanded {
     grid-template-rows: 1fr;
-}
-
-/* CTA chain texture (Figma 940:2866 / 940:2869) — ported 1:1 from the 1440 frame. Figma's rectangular
-   "Rectangle 18" mask is intentionally NOT applied: clipping comes only from the banner's overflow-hidden. */
-.cta-texture {
-    display: none;
-    position: absolute;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-}
-.cta-texture--left {
-    left: -268.4px;
-    top: 85.11px;
-    width: 816.817px;
-    height: 415.251px;
-}
-.cta-texture--right {
-    right: -290.7px;
-    top: -129px;
-    width: 835.703px;
-    height: 424.852px;
-}
-.cta-texture__inner {
-    position: relative;
-    flex: none;
-}
-.cta-texture__inner img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    object-fit: cover;
-}
-.cta-texture__inner--left {
-    width: 779.966px;
-    height: 259.989px;
-    transform: rotate(-168.1deg) scaleY(-1);
-}
-.cta-texture__inner--right {
-    width: 798px;
-    height: 266px;
-    transform: rotate(11.9deg) scaleY(-1);
-}
-/* Show each chain only from the width where its visible pixels no longer touch the CTA title, subtitle or
-   buttons (Playwright pixel-diff sweep 768–1920, text rects padded 8px): left ≥ 1088px, right ≥ 1056px. */
-@media (min-width: 1056px) {
-    .cta-texture--right {
-        display: flex;
-    }
-}
-@media (min-width: 1088px) {
-    .cta-texture--left {
-        display: flex;
-    }
 }
 </style>

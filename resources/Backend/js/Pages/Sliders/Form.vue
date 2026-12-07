@@ -317,6 +317,12 @@
                         label: 'Trạng thái',
                         options: schema.columns.status.list,
                     }" />
+                    <Field v-model="form.position_sort" :field="{
+                        type: 'number',
+                        name: 'position_sort',
+                        label: 'Thứ tự hiển thị (số lớn lên trước)',
+                        placeholder: 'VD: 50, 40, 30, 20, 10',
+                    }" />
                     <Field v-model="form.position_display" :field="{
                         type: 'radio_list',
                         name: 'position_display',
@@ -386,6 +392,7 @@ function buildFormData(item = {}) {
 
     return {
         ...safeItem,
+        position_sort: safeItem.position_sort ?? 0,
         target: safeItem.target ?? '_self',
         subtitle: safeItem.subtitle ?? customFields.subtitle ?? '',
         primary_cta_text: safeItem.primary_cta_text ?? customFields.primary_cta_text ?? '',

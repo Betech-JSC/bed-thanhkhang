@@ -80,6 +80,8 @@ return [
         'system-logs' => 'Logs Hệ thống',
         'schools' => 'Quản lý trường học',
         'Schools' => 'Quản lý trường học',
+        'faqs' => 'Câu hỏi thường gặp (FAQ)',
+        'Faqs' => 'Câu hỏi thường gặp (FAQ)',
     ],
     'common' => [
         'id' => 'ID',
@@ -286,6 +288,24 @@ return [
     'document-categories' => [
         'id' => 'ID',
         'title' => 'Tên danh mục',
+        'position' => 'Thứ tự',
+        'status' => 'Trạng thái',
+        'created_at' => 'Ngày tạo',
+        'updated_at' => 'Ngày cập nhật',
+    ],
+    'faqs' => [
+        'id' => 'ID',
+        'title' => 'Câu hỏi',
+        'type' => 'Phạm vi hiển thị',
+        'position' => 'Thứ tự',
+        'status' => 'Trạng thái',
+        'created_at' => 'Ngày tạo',
+        'updated_at' => 'Ngày cập nhật',
+    ],
+    'Faqs' => [
+        'id' => 'ID',
+        'title' => 'Câu hỏi',
+        'type' => 'Phạm vi hiển thị',
         'position' => 'Thứ tự',
         'status' => 'Trạng thái',
         'created_at' => 'Ngày tạo',

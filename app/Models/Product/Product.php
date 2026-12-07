@@ -791,6 +791,7 @@ class Product extends BaseModel
             ) {
                 $relatedDocs = $this->posts()
                     ->active()
+                    ->where('type', Post::TYPE_DOCUMENT)
                     ->with('translations')
                     ->get()
                     ->map(function (Post $post) {

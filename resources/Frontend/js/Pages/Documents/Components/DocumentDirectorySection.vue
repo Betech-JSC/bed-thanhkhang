@@ -192,11 +192,162 @@ function firstNonEmptyString(...values) {
     return ''
 }
 
+const HTML_NAMED_ENTITIES = {
+    amp: '&',
+    lt: '<',
+    gt: '>',
+    quot: '"',
+    apos: "'",
+    nbsp: ' ',
+    ndash: '–',
+    mdash: '—',
+    hellip: '…',
+    lsquo: '‘',
+    rsquo: '’',
+    ldquo: '“',
+    rdquo: '”',
+    laquo: '«',
+    raquo: '»',
+    bull: '•',
+    middot: '·',
+    copy: '©',
+    reg: '®',
+    trade: '™',
+    deg: '°',
+    plusmn: '±',
+    times: '×',
+    divide: '÷',
+    asymp: '≈',
+    le: '≤',
+    ge: '≥',
+    ne: '≠',
+    micro: 'µ',
+    euro: '€',
+    pound: '£',
+    yen: '¥',
+    sect: '§',
+    Agrave: 'À',
+    Aacute: 'Á',
+    Acirc: 'Â',
+    Atilde: 'Ã',
+    Auml: 'Ä',
+    Aring: 'Å',
+    AElig: 'Æ',
+    Ccedil: 'Ç',
+    Egrave: 'È',
+    Eacute: 'É',
+    Ecirc: 'Ê',
+    Euml: 'Ë',
+    Igrave: 'Ì',
+    Iacute: 'Í',
+    Icirc: 'Î',
+    Iuml: 'Ï',
+    ETH: 'Ð',
+    Ntilde: 'Ñ',
+    Ograve: 'Ò',
+    Oacute: 'Ó',
+    Ocirc: 'Ô',
+    Otilde: 'Õ',
+    Ouml: 'Ö',
+    Oslash: 'Ø',
+    Ugrave: 'Ù',
+    Uacute: 'Ú',
+    Ucirc: 'Û',
+    Uuml: 'Ü',
+    Yacute: 'Ý',
+    THORN: 'Þ',
+    szlig: 'ß',
+    agrave: 'à',
+    aacute: 'á',
+    acirc: 'â',
+    atilde: 'ã',
+    auml: 'ä',
+    aring: 'å',
+    aelig: 'æ',
+    ccedil: 'ç',
+    egrave: 'è',
+    eacute: 'é',
+    ecirc: 'ê',
+    euml: 'ë',
+    igrave: 'ì',
+    iacute: 'í',
+    icirc: 'î',
+    iuml: 'ï',
+    eth: 'ð',
+    ntilde: 'ñ',
+    ograve: 'ò',
+    oacute: 'ó',
+    ocirc: 'ô',
+    otilde: 'õ',
+    ouml: 'ö',
+    oslash: 'ø',
+    ugrave: 'ù',
+    uacute: 'ú',
+    ucirc: 'û',
+    uuml: 'ü',
+    yacute: 'ý',
+    thorn: 'þ',
+    yuml: 'ÿ',
+}
+
+const HTML_ENTITY_RE = /&(?:#x([0-9a-fA-F]+)|#(\d+)|([a-zA-Z][a-zA-Z0-9]+));/g
+
+function decodeHtmlEntities(input) {
+    if (typeof input !== 'string' || !input.includes('&')) return input || ''
+
+    const decodePass = (text) =>
+        text.replace(HTML_ENTITY_RE, (match, hex, dec, named) => {
+            if (hex) {
+                const code = parseInt(hex, 16)
+                if (!Number.isNaN(code) && code > 0 && code <= 0x10ffff) {
+                    return String.fromCodePoint(code)
+                }
+                return match
+            }
+            if (dec) {
+                const code = parseInt(dec, 10)
+                if (!Number.isNaN(code) && code > 0 && code <= 0x10ffff) {
+                    return String.fromCodePoint(code)
+                }
+                return match
+            }
+            if (named) {
+                if (Object.prototype.hasOwnProperty.call(HTML_NAMED_ENTITIES, named)) {
+                    return HTML_NAMED_ENTITIES[named]
+                }
+                const lower = named.toLowerCase()
+                if (Object.prototype.hasOwnProperty.call(HTML_NAMED_ENTITIES, lower)) {
+                    return HTML_NAMED_ENTITIES[lower]
+                }
+            }
+            return match
+        })
+
+    let decoded = decodePass(input)
+    // Handle double-encoded entities such as &amp;agrave;
+    if (decoded.includes('&') && HTML_ENTITY_RE.test(decoded)) {
+        HTML_ENTITY_RE.lastIndex = 0
+        decoded = decodePass(decoded)
+    }
+    HTML_ENTITY_RE.lastIndex = 0
+
+    // Browser fallback for any obscure HTML5 named entity outside the SSR map
+    if (typeof document !== 'undefined' && /&[a-zA-Z][a-zA-Z0-9]+;/.test(decoded)) {
+        const textarea = document.createElement('textarea')
+        textarea.innerHTML = decoded
+        decoded = textarea.value
+    }
+
+    return decoded
+}
+
 function stripHtml(value) {
     if (typeof value !== 'string') return ''
-    return value
+    const withoutTags = value.replace(/<[^>]*>/g, ' ')
+    const decoded = decodeHtmlEntities(withoutTags)
+    return decoded
         .replace(/<[^>]*>/g, ' ')
-        .replace(/&nbsp;/gi, ' ')
+        .replace(/\u00a0/g, ' ')
         .replace(/\s+/g, ' ')
         .trim()
 }

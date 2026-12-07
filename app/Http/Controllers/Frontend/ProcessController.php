@@ -18,27 +18,7 @@ class ProcessController extends Controller
             $data = Cache::remember('process_index_' . current_locale(), 3600, function () {
                 $heroBanner = Slider::getByPosition('BANNER_PROCESS_HERO');
                 $steps = Config::getProcessSteps();
-                $faqs = [];
-
-                try {
-                    if (Schema::hasTable('posts')) {
-                        $faqs = Post::query()
-                            ->active()
-                            ->where('type', Post::TYPE_FAQ)
-                            ->orderByPosition()
-                            ->orderBy('id', 'desc')
-                            ->get()
-                            ->map(fn(Post $post) => $post->transformFaqs())
-                            ->values()
-                            ->toArray();
-                    }
-                } catch (\Throwable $e) {
-                    report($e);
-                }
-
-                if (empty($faqs)) {
-                    $faqs = Post::getFrontendFaqs();
-                }
+                $faqs = Post::getFrontendFaqs();
 
                 return [
                     'heroBanner' => $heroBanner,
