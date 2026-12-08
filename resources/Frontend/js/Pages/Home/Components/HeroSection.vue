@@ -61,9 +61,9 @@
                         />
                     </picture>
 
-                    <!-- Mobile Left Scrim (Figma 1314:52005) + Desktop Left Scrim (Figma 1171:41718) -->
+                    <!-- Mobile Left Scrim (Figma 1314:52005) + Desktop Left Scrim (Figma 1749:5567 / 1749:5787 / 1749:5789) -->
                     <div
-                        class="absolute inset-y-0 left-0 w-full md:w-[51.67%] md:min-w-[744px] bg-[linear-gradient(90deg,#01101E_0%,rgba(1,16,30,0)_100%)] md:bg-[linear-gradient(to_right,rgba(1,16,30,0.6)_0%,rgba(1,16,30,0)_100%)] pointer-events-none"
+                        class="absolute inset-y-0 left-0 w-full md:w-[69.03%] md:min-w-[994px] bg-[linear-gradient(90deg,#01101E_0%,rgba(1,16,30,0)_100%)] md:bg-[linear-gradient(to_right,rgba(1,16,30,0.6)_0%,rgba(1,16,30,0.6)_69.406%,rgba(1,16,30,0)_100%)] pointer-events-none"
                         aria-hidden="true"
                     />
 

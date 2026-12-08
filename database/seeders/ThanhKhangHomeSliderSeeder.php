@@ -18,87 +18,88 @@ class ThanhKhangHomeSliderSeeder extends Seeder
     {
         error_reporting(E_ALL & ~E_DEPRECATED);
 
-        $imagePath = '/assets/images/homepage/hero-banner-1.png';
-
         $slides = [
             [
                 'position_sort' => 30,
+                'image_path' => '/assets/images/homepage/hero-banner-1.webp',
                 'vi' => [
-                    'subtitle' => 'Enduring motion',
-                    'title' => 'CHUYỂN ĐỘNG BỀN BỈ',
-                    'description' => 'Cung cấp giải pháp truyền động và thiết bị cơ khí chính xác, tối ưu hóa hiệu suất vận hành và đảm bảo độ tin cậy vượt trội cho mọi dây chuyền sản xuất công nghiệp',
+                    'subtitle' => 'Chuẩn quy cách, sẵn sàng cung ứng',
+                    'title' => 'Linh kiện thang cuốn chính hãng',
+                    'description' => 'Cung ứng tay vịn thang cuốn Semperit độc quyền tại Việt Nam cùng xích thang cuốn và vật tư thay thế chính hãng - Tư vấn lựa chọn sản phẩm đúng thông số và điều kiện vận hành',
                     'primary_cta_text' => 'Xem sản phẩm',
-                    'primary_cta_link' => '/san-pham',
-                    'secondary_cta_text' => 'Liên hệ tư vấn',
+                    'primary_cta_link' => '/san-pham?category=linh-kien-thang-cuon',
+                    'secondary_cta_text' => 'Liên hệ báo giá',
                     'secondary_cta_link' => '#contact-section',
-                    'link' => '/san-pham',
-                    'alt' => 'CHUYỂN ĐỘNG BỀN BỈ - Thành Khang',
+                    'link' => '/san-pham?category=linh-kien-thang-cuon',
+                    'alt' => 'Linh kiện thang cuốn chính hãng - Thành Khang',
                 ],
                 'en' => [
-                    'subtitle' => 'Enduring motion',
-                    'title' => 'ENDURING MOTION',
-                    'description' => 'Delivering precision drive solutions and industrial mechanical components that maximize operational efficiency and reliability across production lines.',
+                    'subtitle' => 'Standard Specifications, Ready to Supply',
+                    'title' => 'Genuine Escalator Spare Parts',
+                    'description' => 'Exclusive distributor of Semperit escalator handrails in Vietnam alongside genuine escalator chains and OEM replacement parts — Technical consultation tailored to your specifications and operating conditions',
                     'primary_cta_text' => 'View Products',
-                    'primary_cta_link' => '/en/products',
-                    'secondary_cta_text' => 'Request Consultation',
+                    'primary_cta_link' => '/en/products?category=escalator-spare-parts',
+                    'secondary_cta_text' => 'Request a Quote',
                     'secondary_cta_link' => '#contact-section',
-                    'link' => '/en/products',
-                    'alt' => 'ENDURING MOTION - Thanh Khang',
+                    'link' => '/en/products?category=escalator-spare-parts',
+                    'alt' => 'Genuine Escalator Spare Parts - Thanh Khang',
                 ],
             ],
             [
                 'position_sort' => 20,
+                'image_path' => '/assets/images/homepage/hero-banner-2.webp',
                 'vi' => [
-                    'subtitle' => 'Precision engineering',
-                    'title' => 'PHỤ TÙNG THANG CUỐN & THANG NÂNG Ô TÔ',
-                    'description' => 'Tổng kho xích bậc thang cuốn, xích bãi đỗ xe lập thể và linh kiện cơ khí chuẩn OEM với đầy đủ chứng chỉ xuất xứ CO/CQ cho các tòa nhà và trung tâm thương mại',
-                    'primary_cta_text' => 'Khám phá danh mục',
-                    'primary_cta_link' => '/san-pham',
-                    'secondary_cta_text' => 'Nhận báo giá nhanh',
+                    'subtitle' => 'Đáp ứng nhiều ngành ứng dụng',
+                    'title' => 'Đa dạng xích công nghiệp',
+                    'description' => 'Giải pháp xích công nghiệp đa ngành: bãi đỗ xe nâng hạ, băng tải hàng hóa, dây chuyền sản xuất, đóng gói - Đồng hành cùng chuyển động liên tục của doanh nghiệp',
+                    'primary_cta_text' => 'Xem sản phẩm',
+                    'primary_cta_link' => '/san-pham?categories=xich-thang-cuon,xich-bai-do-xe,xich-day-chuyen-dong-goi,xich-bang-tai-nhe,xich-bang-tai-hanh-ly-logistics',
+                    'secondary_cta_text' => 'Liên hệ báo giá',
                     'secondary_cta_link' => '#contact-section',
-                    'link' => '/san-pham',
-                    'alt' => 'Phụ tùng thang cuốn và thang nâng ô tô - Thành Khang',
+                    'link' => '/san-pham?categories=xich-thang-cuon,xich-bai-do-xe,xich-day-chuyen-dong-goi,xich-bang-tai-nhe,xich-bang-tai-hanh-ly-logistics',
+                    'alt' => 'Đa dạng xích công nghiệp - Thành Khang',
                 ],
                 'en' => [
-                    'subtitle' => 'Precision engineering',
-                    'title' => 'ESCALATOR & CAR LIFT SPARE PARTS',
-                    'description' => 'Comprehensive supply of OEM-grade escalator step chains, multi-level parking lift chains, and precision mechanical components backed by full CO/CQ certification.',
-                    'primary_cta_text' => 'Explore Catalog',
-                    'primary_cta_link' => '/en/products',
+                    'subtitle' => 'Serving Diverse Industrial Applications',
+                    'title' => 'Wide Range of Industrial Chains',
+                    'description' => 'Multi-industry industrial chain solutions: automated parking lifts, cargo conveyors, production and packaging lines — Supporting continuous operation across your business',
+                    'primary_cta_text' => 'View Products',
+                    'primary_cta_link' => '/en/products?categories=escalator-chains,car-parking-lift-chains,packaging-line-chains,light-conveyor-chains,baggage-logistics-conveyor-chains',
                     'secondary_cta_text' => 'Request a Quote',
                     'secondary_cta_link' => '#contact-section',
-                    'link' => '/en/products',
-                    'alt' => 'Escalator and Car Lift Spare Parts - Thanh Khang',
+                    'link' => '/en/products?categories=escalator-chains,car-parking-lift-chains,packaging-line-chains,light-conveyor-chains,baggage-logistics-conveyor-chains',
+                    'alt' => 'Wide Range of Industrial Chains - Thanh Khang',
                 ],
             ],
             [
                 'position_sort' => 10,
+                'image_path' => '/assets/images/homepage/hero-banner-3.webp',
                 'vi' => [
-                    'subtitle' => 'Industrial reliability',
-                    'title' => 'XÍCH TẢI CÔNG NGHIỆP NHẬP KHẨU CHÍNH HÃNG',
-                    'description' => 'Giải pháp xích băng tải hành lý sân bay, dây chuyền đóng gói và xích tải hạng nặng đạt chuẩn ISO/DIN/ANSI, đồng hành cùng vận hành liên tục 24/7 của doanh nghiệp',
-                    'primary_cta_text' => 'Xem sản phẩm',
-                    'primary_cta_link' => '/san-pham',
-                    'secondary_cta_text' => 'Liên hệ kỹ sư',
-                    'secondary_cta_link' => '#contact-section',
+                    'subtitle' => 'Đối tác dự án tin cậy',
+                    'title' => 'Đủ hồ sơ - Nghiệm thu thuận lợi',
+                    'description' => 'Quy trình vận hành minh bạch, cung cấp đầy đủ CO/CQ, hóa đơn VAT - Rút ngắn thời gian hoàn tất nghiệm thu',
+                    'primary_cta_text' => 'Liên hệ tư vấn',
+                    'primary_cta_link' => '#contact-section',
+                    'secondary_cta_text' => 'Nhận báo giá nhanh',
+                    'secondary_cta_link' => 'https://zalo.me/42371340851284318',
                     'link' => '/san-pham',
-                    'alt' => 'Xích tải công nghiệp nhập khẩu chính hãng - Thành Khang',
+                    'alt' => 'Đủ hồ sơ - Nghiệm thu thuận lợi - Thành Khang',
                 ],
                 'en' => [
-                    'subtitle' => 'Industrial reliability',
-                    'title' => 'GENUINE IMPORTED INDUSTRIAL CONVEYOR CHAINS',
-                    'description' => 'ISO/DIN/ANSI certified airport baggage conveyor chains, packaging line chains, and heavy-duty industrial drive systems engineered for 24/7 continuous operation.',
-                    'primary_cta_text' => 'View Products',
-                    'primary_cta_link' => '/en/products',
-                    'secondary_cta_text' => 'Talk to an Engineer',
-                    'secondary_cta_link' => '#contact-section',
+                    'subtitle' => 'Trusted Project Partner',
+                    'title' => 'Complete Documentation — Smooth Handover',
+                    'description' => 'Transparent operational process with complete CO/CQ certifications and VAT invoices — Shortening project inspection and handover timelines',
+                    'primary_cta_text' => 'Contact for Consultation',
+                    'primary_cta_link' => '#contact-section',
+                    'secondary_cta_text' => 'Get a Quick Quote',
+                    'secondary_cta_link' => 'https://zalo.me/42371340851284318',
                     'link' => '/en/products',
-                    'alt' => 'Genuine Imported Industrial Chains and Conveyor Systems - Thanh Khang',
+                    'alt' => 'Complete Documentation — Smooth Handover - Thanh Khang',
                 ],
             ],
         ];
 
-        DB::transaction(function () use ($slides, $imagePath) {
+        DB::transaction(function () use ($slides) {
             foreach ($slides as $slideData) {
                 $slider = Slider::query()
                     ->where('position_display', 'HOME_SLIDER')
@@ -122,30 +123,40 @@ class ThanhKhangHomeSliderSeeder extends Seeder
                 foreach (['vi', 'en'] as $locale) {
                     $tr = $slideData[$locale];
                     $imageJson = json_encode([
-                        'path' => $imagePath,
+                        'path' => $slideData['image_path'],
                         'alt' => $tr['alt'],
                     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-                    DB::table('slider_translations')->updateOrInsert(
-                        [
+                    $existingTrans = DB::table('slider_translations')
+                        ->where('slider_id', $slider->id)
+                        ->where('locale', $locale)
+                        ->first();
+
+                    $payload = [
+                        'title' => $tr['title'],
+                        'subtitle' => $tr['subtitle'],
+                        'description' => $tr['description'],
+                        'primary_cta_text' => $tr['primary_cta_text'],
+                        'primary_cta_link' => $tr['primary_cta_link'],
+                        'secondary_cta_text' => $tr['secondary_cta_text'],
+                        'secondary_cta_link' => $tr['secondary_cta_link'],
+                        'link' => $tr['link'],
+                        'target' => '_self',
+                        'image' => $imageJson,
+                        'image_mobile' => $imageJson,
+                    ];
+
+                    if ($existingTrans) {
+                        DB::table('slider_translations')
+                            ->where('id', $existingTrans->id)
+                            ->update($payload);
+                    } else {
+                        DB::table('slider_translations')->insert(array_merge($payload, [
                             'slider_id' => $slider->id,
                             'locale' => $locale,
-                        ],
-                        [
-                            'title' => $tr['title'],
-                            'subtitle' => $tr['subtitle'],
-                            'description' => $tr['description'],
-                            'primary_cta_text' => $tr['primary_cta_text'],
-                            'primary_cta_link' => $tr['primary_cta_link'],
-                            'secondary_cta_text' => $tr['secondary_cta_text'],
-                            'secondary_cta_link' => $tr['secondary_cta_link'],
-                            'link' => $tr['link'],
-                            'target' => '_self',
-                            'image' => $imageJson,
-                            'image_mobile' => $imageJson,
                             'custom_fields' => null,
-                        ]
-                    );
+                        ]));
+                    }
                 }
             }
         });
