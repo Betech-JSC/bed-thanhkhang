@@ -74,12 +74,12 @@ class ThanhKhangHomeAboutSeeder extends Seeder
             ],
             [
                 'position_sort' => 10,
-                'image_path' => '/assets/images/homepage/about-engineer-3.png',
+                'image_path' => '/assets/images/homepage/hero-banner-1.webp',
                 'vi' => [
-                    'title' => 'Kỹ sư Thành Khang lắp đặt và kiểm định băng tải công nghiệp',
+                    'title' => 'Linh kiện thang máy và thang cuốn chính hãng - Thành Khang',
                 ],
                 'en' => [
-                    'title' => 'Thanh Khang Engineer Inspecting Industrial Conveyor Chain',
+                    'title' => 'Genuine Elevator and Escalator Components - Thanh Khang',
                 ],
             ],
         ];
