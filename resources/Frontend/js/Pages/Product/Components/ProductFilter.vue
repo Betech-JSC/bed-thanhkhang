@@ -307,8 +307,9 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
-import { sortSubcategoriesChildfulFirst } from '@/lib/categoryOrder'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+
+const ACCORDION_STORAGE_PREFIX = 'tk_product_filter_accordion:'
 
 const props = defineProps({
     categories: {
@@ -323,9 +324,17 @@ const props = defineProps({
         type: Boolean,
         default: false,
     },
+    restoreOnReload: {
+        type: Boolean,
+        default: null,
+    },
+    syncedAccordion: {
+        type: Object,
+        default: null,
+    },
 })
 
-const emit = defineEmits(['update:selectedIds', 'close'])
+const emit = defineEmits(['update:selectedIds', 'close', 'accordion-change'])
 
 function getRawChildren(node) {
     if (!node || typeof node !== 'object') return []
@@ -342,11 +351,9 @@ function normalizeNode(node, level = 0) {
     if (!id || !title) return null
 
     const rawChildren = getRawChildren(node)
-    const normalizedChildren = rawChildren
+    const children = rawChildren
         .map((child) => normalizeNode(child, level + 1))
         .filter(Boolean)
-    const children =
-        level === 0 ? sortSubcategoriesChildfulFirst(normalizedChildren) : normalizedChildren
 
     return {
         id: Number.isNaN(Number(id)) ? String(id) : Number(id),
@@ -368,6 +375,168 @@ const selectedSet = computed(
 const expandedRootIds = ref([])
 const expandedL1Ids = ref([])
 const hasUserToggled = ref(false)
+const isMounted = ref(false)
+
+function arraysEqual(a, b) {
+    if (a.length !== b.length) return false
+    for (let i = 0; i < a.length; i += 1) {
+        if (String(a[i]) !== String(b[i])) return false
+    }
+    return true
+}
+
+function getAccordionStorageKey() {
+    if (typeof window === 'undefined' || !window.location) return ''
+    return `${ACCORDION_STORAGE_PREFIX}${window.location.pathname}${window.location.search}`
+}
+
+function detectReloadForCurrentUrl() {
+    if (typeof window === 'undefined' || typeof performance === 'undefined') return false
+    try {
+        const entries =
+            typeof performance.getEntriesByType === 'function'
+                ? performance.getEntriesByType('navigation')
+                : null
+        const navEntry = Array.isArray(entries) && entries.length > 0 ? entries[0] : null
+        if (navEntry) {
+            if (navEntry.type !== 'reload') return false
+            if (typeof navEntry.name === 'string' && navEntry.name) {
+                try {
+                    const entryUrl = new URL(navEntry.name)
+                    return (
+                        `${entryUrl.pathname}${entryUrl.search}` ===
+                        `${window.location.pathname}${window.location.search}`
+                    )
+                } catch (e) {
+                    return true
+                }
+            }
+            return true
+        }
+        if (performance.navigation && performance.navigation.type === 1) {
+            return true
+        }
+    } catch (e) {
+        return false
+    }
+    return false
+}
+
+function getValidAccordionIdSets() {
+    const validRoots = new Set()
+    const validL1s = new Set()
+    for (const root of normalizedTree.value) {
+        validRoots.add(String(root.id))
+        for (const l1 of root.children || []) {
+            validL1s.add(String(l1.id))
+        }
+    }
+    return { validRoots, validL1s }
+}
+
+function filterValidIds(ids, validSet) {
+    if (!Array.isArray(ids)) return []
+    const unique = new Set()
+    ids.forEach((id) => {
+        const key = String(id)
+        if (validSet.size === 0 || validSet.has(key)) {
+            unique.add(key)
+        }
+    })
+    return Array.from(unique)
+}
+
+function persistAccordionState() {
+    if (typeof window === 'undefined' || typeof window.sessionStorage === 'undefined') return
+    const key = getAccordionStorageKey()
+    if (!key) return
+    try {
+        window.sessionStorage.setItem(
+            key,
+            JSON.stringify({
+                expandedRootIds: expandedRootIds.value.map(String),
+                expandedL1Ids: expandedL1Ids.value.map(String),
+            })
+        )
+    } catch (e) {
+        // Ignore sessionStorage quota or privacy restriction errors
+    }
+}
+
+function readSavedAccordionState() {
+    if (typeof window === 'undefined' || typeof window.sessionStorage === 'undefined') return null
+    const key = getAccordionStorageKey()
+    if (!key) return null
+    try {
+        const raw = window.sessionStorage.getItem(key)
+        if (!raw) return null
+        const parsed = JSON.parse(raw)
+        if (
+            !parsed ||
+            typeof parsed !== 'object' ||
+            !Array.isArray(parsed.expandedRootIds) ||
+            !Array.isArray(parsed.expandedL1Ids)
+        ) {
+            return null
+        }
+        const { validRoots, validL1s } = getValidAccordionIdSets()
+        return {
+            expandedRootIds: filterValidIds(parsed.expandedRootIds, validRoots),
+            expandedL1Ids: filterValidIds(parsed.expandedL1Ids, validL1s),
+        }
+    } catch (e) {
+        return null
+    }
+}
+
+function clearSavedAccordionState() {
+    if (typeof window === 'undefined' || typeof window.sessionStorage === 'undefined') return
+    const key = getAccordionStorageKey()
+    if (!key) return
+    try {
+        window.sessionStorage.removeItem(key)
+    } catch (e) {
+        // Ignore sessionStorage errors
+    }
+}
+
+function emitAccordionChange() {
+    emit('accordion-change', {
+        expandedRootIds: expandedRootIds.value.map(String),
+        expandedL1Ids: expandedL1Ids.value.map(String),
+    })
+}
+
+function applySyncedAccordion(state) {
+    if (
+        !state ||
+        typeof state !== 'object' ||
+        !Array.isArray(state.expandedRootIds) ||
+        !Array.isArray(state.expandedL1Ids)
+    ) {
+        return false
+    }
+    const { validRoots, validL1s } = getValidAccordionIdSets()
+    const nextRoots = filterValidIds(state.expandedRootIds, validRoots)
+    const nextL1s = filterValidIds(state.expandedL1Ids, validL1s)
+    const changed =
+        !hasUserToggled.value ||
+        !arraysEqual(nextRoots, expandedRootIds.value) ||
+        !arraysEqual(nextL1s, expandedL1Ids.value)
+
+    if (changed) {
+        hasUserToggled.value = true
+        expandedRootIds.value = nextRoots
+        expandedL1Ids.value = nextL1s
+    }
+    return true
+}
+
+function handlePageUnload() {
+    if (hasUserToggled.value) {
+        persistAccordionState()
+    }
+}
 
 function collectLeafIdsUnderNode(node) {
     if (!node) return []
@@ -420,13 +589,72 @@ function syncDefaultExpansion() {
         }
     }
 
-    expandedRootIds.value = Array.from(nextRoots)
-    expandedL1Ids.value = Array.from(nextL1s)
+    const nextRootsArr = Array.from(nextRoots)
+    const nextL1sArr = Array.from(nextL1s)
+    const changed =
+        !arraysEqual(nextRootsArr, expandedRootIds.value) ||
+        !arraysEqual(nextL1sArr, expandedL1Ids.value)
+
+    expandedRootIds.value = nextRootsArr
+    expandedL1Ids.value = nextL1sArr
+
+    if (hasUserToggled.value && isMounted.value) {
+        persistAccordionState()
+        if (changed) {
+            emitAccordionChange()
+        }
+    }
 }
 
 watch([normalizedTree, () => props.selectedIds], syncDefaultExpansion, {
     immediate: true,
     deep: true,
+})
+
+watch(
+    () => props.syncedAccordion,
+    (nextState) => {
+        if (nextState) {
+            applySyncedAccordion(nextState)
+        }
+    }
+)
+
+onMounted(() => {
+    isMounted.value = true
+
+    if (props.syncedAccordion) {
+        applySyncedAccordion(props.syncedAccordion)
+        syncDefaultExpansion()
+    } else {
+        const shouldRestore =
+            props.restoreOnReload !== null ? props.restoreOnReload : detectReloadForCurrentUrl()
+
+        if (shouldRestore) {
+            const saved = readSavedAccordionState()
+            if (saved) {
+                hasUserToggled.value = true
+                expandedRootIds.value = saved.expandedRootIds
+                expandedL1Ids.value = saved.expandedL1Ids
+                syncDefaultExpansion()
+                emitAccordionChange()
+            }
+        } else if (!props.showMobileHeader) {
+            clearSavedAccordionState()
+        }
+    }
+
+    if (typeof window !== 'undefined') {
+        window.addEventListener('beforeunload', handlePageUnload)
+        window.addEventListener('pagehide', handlePageUnload)
+    }
+})
+
+onBeforeUnmount(() => {
+    if (typeof window !== 'undefined') {
+        window.removeEventListener('beforeunload', handlePageUnload)
+        window.removeEventListener('pagehide', handlePageUnload)
+    }
 })
 
 function isRootExpanded(rootId) {
@@ -480,6 +708,8 @@ function handleRootClick(root) {
             })
         }
     }
+    persistAccordionState()
+    emitAccordionChange()
 }
 
 function toggleL1Expand(l1Id) {
@@ -491,6 +721,8 @@ function toggleL1Expand(l1Id) {
     } else {
         expandedL1Ids.value.push(key)
     }
+    persistAccordionState()
+    emitAccordionChange()
 }
 
 function toggleId(id) {

@@ -37,6 +37,7 @@ class Product extends BaseModel
         'is_featured',
         'is_new',
         'is_stock',
+        'stock_quantity',
         'view_count',
         'images',
         'image',
@@ -114,6 +115,8 @@ class Product extends BaseModel
                 'sku' => 'nullable|string|max:255',
                 'price' => 'nullable|numeric|min:0',
                 'compare_at_price' => 'nullable|numeric|min:0',
+                'stock_quantity' => 'nullable|integer|min:0',
+                'is_stock' => 'nullable|boolean',
                 'status' => 'nullable|string|in:ACTIVE,INACTIVE',
                 'position' => 'nullable|integer',
             ],
@@ -669,6 +672,19 @@ class Product extends BaseModel
         ];
     }
 
+    public function resolveStockState(): array
+    {
+        $isStock = (bool) $this->is_stock;
+        $stockQty = $this->stock_quantity !== null ? max(0, (int) $this->stock_quantity) : null;
+        $isPreorder = !$isStock || ($stockQty !== null && $stockQty <= 0);
+
+        return [
+            'is_stock' => $isStock,
+            'stock_quantity' => $stockQty,
+            'is_preorder' => $isPreorder,
+        ];
+    }
+
     public function transform()
     {
         $locale = function_exists('current_locale') ? current_locale() : app()->getLocale();
@@ -697,7 +713,7 @@ class Product extends BaseModel
             'customization_label' => $this->customization_label,
             'description' => $this->description,
             'is_new' => $this->is_new,
-            'is_stock' => $this->is_stock,
+            ...$this->resolveStockState(),
             'is_featured' => (bool) $this->is_featured,
             'url' => $this->resolveTransformUrl($locale),
         ];
@@ -828,6 +844,7 @@ class Product extends BaseModel
             'sku' => $this->sku,
             'price' => $this->price,
             'compare_at_price' => $this->compare_at_price,
+            ...$this->resolveStockState(),
             'print_technology' => $this->print_technology,
             'material' => $this->material,
             'lead_time' => $this->lead_time,

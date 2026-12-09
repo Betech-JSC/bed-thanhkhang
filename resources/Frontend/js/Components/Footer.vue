@@ -45,7 +45,7 @@
                         class="col-span-1 min-w-0 font-inter"
                     >
                         <h4 class="font-inter font-bold text-[14px] lg:text-[16px] leading-[1.4] text-[#00284B] mb-3 lg:mb-[24px]">
-                            {{ tt('Danh mục sản phẩm') }}
+                            {{ col1Title }}
                         </h4>
                         <ul class="font-inter flex flex-col gap-2.5 lg:gap-[16px] text-[13px] lg:text-[14px] leading-[20px] font-normal lg:font-medium text-[#4B5565]">
                             <li
@@ -65,7 +65,7 @@
                     <!-- Column 2: Chính sách (Inter 700 16px/1.4 heading, mb 24px; Inter 500 14px/20px links, gap 16px) -->
                     <div v-if="policyLinks.length > 0" class="col-span-1 min-w-0 font-inter">
                         <h4 class="font-inter font-bold text-[14px] lg:text-[16px] leading-[1.4] text-[#00284B] mb-3 lg:mb-[24px]">
-                            {{ tt('Chính sách') }}
+                            {{ col2Title }}
                         </h4>
                         <ul class="font-inter flex flex-col gap-2.5 lg:gap-[16px] text-[13px] lg:text-[14px] leading-[20px] font-normal lg:font-medium text-[#4B5565]">
                             <li v-for="(item, index) in policyLinks" :key="index">
@@ -82,7 +82,7 @@
                     <!-- Column 3: Thông tin liên hệ (Inter 700 16px/1.4 heading, mb 24px; Open Sans 500 14px/1.6 items, gap 12px) -->
                     <div class="col-span-1 min-w-0">
                         <h4 class="font-inter font-bold text-[14px] lg:text-[16px] leading-[1.4] text-[#00284B] mb-3 lg:mb-[24px]">
-                            {{ tt('Thông tin liên hệ') }}
+                            {{ col3Title }}
                         </h4>
                         <div class="font-sans flex flex-col gap-[12px] text-[13px] leading-[1.6] text-[#364152] lg:text-[14px] lg:leading-[1.6] lg:font-medium lg:text-[#4B5565]">
                             <a
@@ -129,7 +129,7 @@
                                 <p class="break-words min-w-0">{{ tt('Mã số thuế') }}: {{ taxCode }}</p>
                             </div>
 
-                            <div v-for="row in addressRows" :key="row.label" class="flex items-start gap-2.5 lg:gap-[8px]">
+                            <div v-for="row in addressRows" :key="row.key" class="flex items-start gap-2.5 lg:gap-[8px]">
                                 <img
                                     src="/assets/svg/icons/footer-pin.svg"
                                     alt=""
@@ -150,14 +150,17 @@
         <div class="w-full bg-[#00284B]">
             <div class="max-w-[1440px] mx-auto px-4 md:px-8 xl:px-[80px] py-[12px] flex flex-row items-center justify-between gap-3">
                 <p
-                    v-if="copyrightBrandName"
+                    v-if="copyrightDisplayText"
                     class="py-[4px] text-[12px] font-normal leading-[1.6] text-[#C9E0FF] min-w-0 truncate"
                 >
-                    &copy; Copyright {{ currentYear }} {{ copyrightBrandName }}
+                    {{ copyrightDisplayText }}
                 </p>
                 <span v-else />
 
-                <div v-if="facebookHref || linkedinHref" class="flex items-center gap-1 lg:gap-[24px] shrink-0">
+                <div
+                    v-if="facebookHref || linkedinHref || zaloHref || tiktokHref"
+                    class="flex items-center gap-1 lg:gap-[24px] shrink-0"
+                >
                     <a
                         v-if="facebookHref"
                         :href="facebookHref"
@@ -192,6 +195,54 @@
                             height="20"
                             class="w-[20px] h-[20px] object-contain"
                         />
+                    </a>
+
+                    <a
+                        v-if="zaloHref"
+                        :href="zaloHref"
+                        :target="isExternalUrl(zaloHref) ? '_blank' : undefined"
+                        :rel="isExternalUrl(zaloHref) ? 'noopener noreferrer' : undefined"
+                        class="min-w-[44px] min-h-[44px] -my-3 lg:min-w-0 lg:min-h-0 lg:my-0 lg:w-[20px] lg:h-[20px] inline-flex items-center justify-center rounded-cta text-secondary hover:opacity-80 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9E0FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#00284B]"
+                        aria-label="Zalo"
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="20"
+                            height="20"
+                            class="w-[20px] h-[20px]"
+                            aria-hidden="true"
+                        >
+                            <path
+                                d="M12.49 10.272v-.45h1.347v6.322h-.77a.576.576 0 0 1-.577-.573v.001a3.273 3.273 0 0 1-1.938.632a3.284 3.284 0 0 1-3.284-3.282a3.284 3.284 0 0 1 3.284-3.282a3.273 3.273 0 0 1 1.937.632h.001zM6.919 7.79v.205c0 .382-.051.694-.3 1.06l-.03.034a7.714 7.714 0 0 0-.242.285L2.024 14.8h4.895v.768a.576.576 0 0 1-.577.576H0v-.362c0-.443.11-.641.25-.847L4.857 9.23H.192V7.79H6.92zm8.551 8.354a.48.48 0 0 1-.48-.48V7.79h1.441v8.354h-.961zM20.693 9.6a3.306 3.306 0 1 1 .002 6.612a3.306 3.306 0 0 1-.002-6.612zm-10.14 5.253a1.932 1.932 0 1 0 0-3.863a1.932 1.932 0 0 0 0 3.863zm10.14-.003a1.945 1.945 0 1 0 0-3.89a1.945 1.945 0 0 0 0 3.89z"
+                                fill="currentColor"
+                            />
+                        </svg>
+                    </a>
+
+                    <a
+                        v-if="tiktokHref"
+                        :href="tiktokHref"
+                        :target="isExternalUrl(tiktokHref) ? '_blank' : undefined"
+                        :rel="isExternalUrl(tiktokHref) ? 'noopener noreferrer' : undefined"
+                        class="min-w-[44px] min-h-[44px] -my-3 lg:min-w-0 lg:min-h-0 lg:my-0 lg:w-[20px] lg:h-[20px] inline-flex items-center justify-center rounded-cta text-secondary hover:opacity-80 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9E0FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#00284B]"
+                        aria-label="TikTok"
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="20"
+                            height="20"
+                            class="w-[20px] h-[20px]"
+                            aria-hidden="true"
+                        >
+                            <path
+                                d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74a2.89 2.89 0 0 1 2.31-4.64a2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"
+                                fill="currentColor"
+                            />
+                        </svg>
                     </a>
                 </div>
             </div>
@@ -238,6 +289,9 @@ export default {
                 'vi'
             return String(raw).toLowerCase()
         },
+        isEnglish() {
+            return this.currentLocale === 'en'
+        },
         siteConfig() {
             return {
                 ...(this.$page?.props?.global || {}),
@@ -262,14 +316,23 @@ export default {
         },
         copyrightBrandName() {
             return (
-                (typeof this.siteConfig.copyright_name === 'string' && this.siteConfig.copyright_name.trim()) ||
+                this.getLocalizedConfig('copyright_name') ||
                 (typeof this.siteConfig.general_site_name === 'string' && this.siteConfig.general_site_name.trim()) ||
                 (typeof this.companyName === 'string' && this.companyName.trim()) ||
                 ''
             )
         },
+        copyrightDisplayText() {
+            const custom = this.getLocalizedConfig('footer_copyright_text')
+            if (custom) return custom
+            if (this.copyrightBrandName) {
+                return `© Copyright ${this.currentYear} ${this.copyrightBrandName}`
+            }
+            return ''
+        },
         companyDescription() {
             return (
+                this.getLocalizedConfig('footer_description') ||
                 this.siteConfig.general_description ||
                 this.siteConfig.description ||
                 this.siteConfig.company_description ||
@@ -277,6 +340,15 @@ export default {
                 this.siteConfig.site_name ||
                 ''
             )
+        },
+        col1Title() {
+            return this.getLocalizedConfig('footer_col1_title') || this.tt('Danh mục sản phẩm')
+        },
+        col2Title() {
+            return this.getLocalizedConfig('footer_col2_title') || this.tt('Chính sách')
+        },
+        col3Title() {
+            return this.getLocalizedConfig('footer_col3_title') || this.tt('Thông tin liên hệ')
         },
         taxCode() {
             return this.siteConfig.tax_code || this.siteConfig.general_tax_code || this.siteConfig.mst || ''
@@ -330,24 +402,48 @@ export default {
         },
         addressRows() {
             return [
-                { label: this.tt('Trụ sở'), value: this.displayAddress },
-                { label: this.tt('VPGD & Showroom'), value: this.displayShowroomAddress },
+                {
+                    key: 'address',
+                    label: this.getLocalizedConfig('footer_address_label') || this.tt('Trụ sở'),
+                    value: this.displayAddress,
+                },
+                {
+                    key: 'showroom',
+                    label: this.getLocalizedConfig('footer_showroom_label') || this.tt('VPGD & Showroom'),
+                    value: this.displayShowroomAddress,
+                },
             ].filter((row) => row.value)
         },
         facebookHref() {
-            return (
+            return this.normalizeSocialUrl(
                 this.siteConfig.general_facebook ||
-                this.siteConfig.facebook ||
-                this.siteConfig.social_facebook ||
-                ''
+                    this.siteConfig.facebook ||
+                    this.siteConfig.social_facebook ||
+                    ''
             )
         },
         linkedinHref() {
-            return (
+            return this.normalizeSocialUrl(
                 this.siteConfig.general_linkedin ||
-                this.siteConfig.linkedin ||
-                this.siteConfig.social_linkedin ||
-                ''
+                    this.siteConfig.linkedin ||
+                    this.siteConfig.social_linkedin ||
+                    ''
+            )
+        },
+        zaloHref() {
+            return this.normalizeZaloUrl(
+                this.siteConfig.general_zalo ||
+                    this.siteConfig.zalo ||
+                    this.siteConfig.social_zalo ||
+                    ''
+            )
+        },
+        tiktokHref() {
+            return this.normalizeSocialUrl(
+                this.siteConfig.general_tiktok ||
+                    this.siteConfig.tiktok ||
+                    this.siteConfig.social_tiktok ||
+                    ''
             )
         },
         policyLinks() {
@@ -374,6 +470,33 @@ export default {
         },
     },
     methods: {
+        getLocalizedConfig(key) {
+            const cfg = this.siteConfig || {}
+            if (this.isEnglish) {
+                const enVal = cfg[`${key}_en`]
+                if (typeof enVal === 'string' && enVal.trim().length > 0) {
+                    return enVal.trim()
+                }
+            }
+            const val = cfg[key]
+            return typeof val === 'string' && val.trim().length > 0 ? val.trim() : ''
+        },
+        normalizeSocialUrl(raw) {
+            if (typeof raw !== 'string') return ''
+            const trimmed = raw.trim()
+            if (!trimmed || trimmed === '#') return ''
+            return trimmed
+        },
+        normalizeZaloUrl(raw) {
+            if (typeof raw !== 'string') return ''
+            const trimmed = raw.trim()
+            if (!trimmed || trimmed === '#') return ''
+            if (/^https?:\/\//i.test(trimmed)) return trimmed
+            if (/^zalo\.me\//i.test(trimmed)) return `https://${trimmed}`
+            const digits = trimmed.replace(/[^\d]/g, '')
+            if (digits) return `https://zalo.me/${digits}`
+            return ''
+        },
         safeRoute(name, params, fallback = '/') {
             if (typeof this.route === 'function' && typeof this.routes === 'function') {
                 const allRoutes = this.routes() || {}

@@ -4,11 +4,11 @@
         id="process-section"
         class="relative w-full bg-[#FAFAFA] overflow-x-clip pt-10 lg:pt-0"
     >
-        <!-- Right-Side Decorative Wave Background Layer (Desktop lg+, Figma 595:15444) -->
+        <!-- Right-Side Decorative Wave Background Layer (Desktop lg+, scales cleanly to full section height for 4-6 steps) -->
         <div
             class="hidden lg:block pointer-events-none select-none absolute inset-y-0 right-0 w-full max-w-[1440px]"
             aria-hidden="true"
-            style="mask-image: url('/assets/svg/homepage/process-wave-mask.svg'); -webkit-mask-image: url('/assets/svg/homepage/process-wave-mask.svg'); mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; mask-size: 1440px 954px; -webkit-mask-size: 1440px 954px; mask-position: right top; -webkit-mask-position: right top;"
+            style="mask-image: url('/assets/svg/homepage/process-wave-mask.svg'); -webkit-mask-image: url('/assets/svg/homepage/process-wave-mask.svg'); mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; mask-size: 100% 100%; -webkit-mask-size: 100% 100%; mask-position: center; -webkit-mask-position: center;"
         >
             <img
                 src="/assets/images/homepage/process-wave-bg.png"
@@ -43,7 +43,7 @@
         <div class="relative z-10 w-full lg:max-w-[1216px] lg:mx-auto lg:px-8 lg:min-h-[954px] flex flex-col lg:flex-row lg:items-stretch lg:justify-between lg:gap-10">
             <!-- Left Column: Top-Aligned Sticky Intro Copy (Mobile carries full-bleed sprocket banner; Desktop overlays left visual panel) -->
             <div
-                class="relative w-full lg:w-[420px] xl:w-[488px] lg:shrink-0 bg-[#00284B] lg:bg-transparent min-h-[420px] sm:min-h-[420px] lg:min-h-0 flex flex-col justify-start pt-8 pb-8 px-4 md:px-8 lg:justify-start lg:px-0 lg:pt-[80px] lg:pb-[90px]"
+                class="relative w-full lg:w-[420px] xl:w-[488px] lg:shrink-0 bg-[#00284B] lg:bg-transparent min-h-[420px] sm:min-h-[420px] lg:min-h-0 flex flex-col justify-start pt-8 pb-8 px-4 md:px-8 lg:justify-start lg:px-0 lg:pt-[80px] lg:pb-[96px]"
             >
                 <!-- Mobile/Tablet Background Image & Scrim Layer -->
                 <div class="lg:hidden absolute inset-0 overflow-hidden pointer-events-none select-none">
@@ -92,7 +92,7 @@
 
             <!-- Right Column: Sticky Stacking Process Step Cards (493x166 Desktop Figma 1264:48134..48158, 358x120 Mobile Figma 1191:6453) -->
             <div
-                class="relative overflow-hidden lg:overflow-visible w-full lg:w-[460px] xl:w-[493px] lg:shrink-0 bg-[#F8FAFC] lg:bg-transparent flex flex-col justify-center lg:justify-start pt-6 pb-9 px-4 md:px-8 md:py-12 lg:px-0 lg:pt-[80px] lg:pb-[90px]"
+                class="relative overflow-hidden lg:overflow-visible w-full lg:w-[460px] xl:w-[493px] lg:shrink-0 bg-[#F8FAFC] lg:bg-transparent flex flex-col justify-center lg:justify-start pt-6 pb-10 px-4 md:px-8 md:py-12 lg:px-0 lg:pt-[80px] lg:pb-[96px]"
             >
                 <!-- Mobile Decorative Wave Background Layer (Figma 1314:52102) -->
                 <div
@@ -111,7 +111,8 @@
 
                 <ol
                     v-if="displaySteps.length > 0"
-                    class="relative z-10 w-full flex flex-col gap-3 md:gap-5 lg:gap-[40px]"
+                    class="relative z-10 w-full flex flex-col gap-3 md:gap-5"
+                    :class="displaySteps.length >= 5 ? 'lg:gap-8' : 'lg:gap-[40px]'"
                 >
                     <li
                         v-for="(step, idx) in displaySteps"
@@ -123,7 +124,7 @@
                         ]"
                     >
                         <span
-                            class="font-bold text-[44px] lg:text-[64px] leading-[48px] lg:leading-[1.6] text-[#C9E0FF] shrink-0 w-[32px] lg:w-[37px] text-center select-none"
+                            class="font-bold text-[44px] lg:text-[64px] leading-[48px] lg:leading-[1.6] text-[#C9E0FF] shrink-0 w-[36px] lg:w-[44px] text-center select-none"
                             :style="getBannerTextStyle(step, 'subtitle')"
                         >
                             {{ formatStepNumber(step, idx) }}

@@ -61,6 +61,53 @@
                 </div>
             </div>
 
+            <!-- 1B. Giá & Tồn kho (T2-04) -->
+            <div class="card">
+                <div class="card-header font-bold text-slate-800 flex items-center justify-between">
+                    <span>Giá &amp; Tồn kho</span>
+                    <span class="text-xs text-slate-500 font-normal">
+                        Hiển thị trên Website theo công tắc Cài đặt chung &rarr; Sản phẩm — Giá &amp; Tồn kho
+                    </span>
+                </div>
+                <div class="card-body space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+                        <Field
+                            v-model="form.price"
+                            :field="{
+                                type: 'number',
+                                name: 'price',
+                                label: 'Giá bán (VNĐ)',
+                                placeholder: 'Để trống hoặc 0 = Liên hệ báo giá',
+                                min: 0,
+                            }"
+                        />
+                        <Field
+                            v-model="form.stock_quantity"
+                            :field="{
+                                type: 'number',
+                                name: 'stock_quantity',
+                                label: 'Số lượng tồn kho',
+                                placeholder: 'VD: 20 (nhập 0 = Hàng đặt trước)',
+                                min: 0,
+                            }"
+                        />
+                        <div class="pt-6">
+                            <Field
+                                v-model="form.is_stock"
+                                :field="{
+                                    type: 'checkbox',
+                                    name: 'is_stock',
+                                    label: 'Có sẵn hàng trong kho',
+                                }"
+                            />
+                            <p class="text-xs text-slate-500 mt-1">
+                                Bỏ chọn hoặc nhập Số lượng tồn kho = 0 sẽ tự động gắn nhãn &quot;Hàng đặt trước&quot;.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- 2. Thông số kỹ thuật & Đặc tính cơ khí (B2B Specifications) -->
             <div class="card">
                 <div class="card-header font-bold text-slate-800 flex items-center justify-between">
@@ -983,6 +1030,13 @@ export default {
                 categories: safeItem.categories ?? [],
                 price: safeItem.price ?? null,
                 compare_at_price: safeItem.compare_at_price ?? null,
+                stock_quantity:
+                    safeItem.stock_quantity !== undefined &&
+                    safeItem.stock_quantity !== null &&
+                    safeItem.stock_quantity !== ''
+                        ? Number(safeItem.stock_quantity)
+                        : null,
+                is_stock: Boolean(Number(safeItem.is_stock ?? 0)),
                 print_technology: safeItem.print_technology ?? '',
                 material: safeItem.material ?? '',
                 lead_time: safeItem.lead_time ?? '',

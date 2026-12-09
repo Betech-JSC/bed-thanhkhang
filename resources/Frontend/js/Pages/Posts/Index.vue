@@ -9,40 +9,62 @@
 
     <div class="bg-surface text-ink-body">
         <!-- ======================================================== -->
-        <!-- HERO BANNER — Tin tức (Figma 908:25360)                   -->
+        <!-- HERO BANNER — Tin tức (Figma 908:25360 / CMS BANNER_POST_HERO) -->
         <!-- ======================================================== -->
         <section class="relative w-full overflow-hidden bg-dark min-h-[220px] lg:min-h-[252px] flex items-center">
-            <img
-                src="/assets/images/posts/tin-tuc-hero.webp"
-                alt=""
-                aria-hidden="true"
-                width="1920"
-                height="336"
-                class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
-                loading="eager"
-            />
+            <picture class="absolute inset-0 block w-full h-full pointer-events-none select-none">
+                <source
+                    v-if="heroMobileImageUrl && heroMobileImageUrl !== heroDesktopImageUrl"
+                    media="(max-width: 767px)"
+                    :srcset="heroMobileImageUrl"
+                />
+                <img
+                    :src="heroDesktopImageUrl"
+                    :alt="heroImageAlt"
+                    :aria-hidden="!heroImageAlt ? 'true' : undefined"
+                    width="1920"
+                    height="336"
+                    class="w-full h-full object-cover object-center pointer-events-none select-none"
+                    loading="eager"
+                    @error="handleHeroImageError"
+                />
+            </picture>
             <div class="hero-scrim absolute inset-0 pointer-events-none" aria-hidden="true" />
             <div class="app-container-narrow relative z-10 py-10 lg:py-0">
-                <div class="flex flex-col gap-6 max-w-[580px]">
-                    <nav :aria-label="tt('Breadcrumb')" class="flex items-center gap-2 text-[14px]">
+                <div
+                    class="flex flex-col gap-6 max-w-[580px]"
+                    :style="heroBoxAlignStyle"
+                >
+                    <nav
+                        :aria-label="tt('Breadcrumb')"
+                        class="w-full flex items-center gap-2 text-[14px]"
+                        :style="[heroSubtitleStyle, heroFlexJustifyStyle]"
+                    >
                         <Link :href="homeHref" class="text-gray-modern-300 hover:text-white transition-colors">
                             {{ tt('Trang chủ') }}
                         </Link>
                         <span class="text-gray-modern-300" aria-hidden="true">/</span>
                         <span class="font-medium text-surface" aria-current="page">
-                            {{ tt('Tin tức & Kiến thức') }}
+                            {{ heroBreadcrumbLabel }}
                         </span>
                     </nav>
-                    <div class="flex flex-col gap-2">
-                        <h1 class="text-h1-page-mobile lg:text-h1-page font-bold text-surface uppercase">
-                            {{ tt('TIN TỨC & KIẾN THỨC') }}
+                    <div
+                        class="w-full flex flex-col gap-2"
+                        :style="heroHasTextAlign ? { alignItems: heroBoxAlignStyle.alignItems } : {}"
+                    >
+                        <h1
+                            class="font-bold text-surface uppercase break-words"
+                            :class="heroHasTitleSize ? '' : 'text-h1-page-mobile lg:text-h1-page'"
+                            :style="heroTitleStyle"
+                        >
+                            {{ heroTitle }}
                         </h1>
-                        <p class="text-[14px] leading-[1.6] text-gray-modern-200 max-w-[400px]">
-                            {{
-                                tt(
-                                    'Cập nhật kiến thức truyền động công nghiệp, hướng dẫn bảo trì xích tải – thang cuốn và chia sẻ kinh nghiệm thực tế từ đội ngũ kỹ sư Thành Khang.'
-                                )
-                            }}
+                        <p
+                            v-if="heroDescription"
+                            class="text-[14px] leading-[1.6] text-gray-modern-200 max-w-[400px] break-words"
+                            :style="heroDescriptionStyle"
+                        >
+                            {{ heroDescription }}
                         </p>
                     </div>
                 </div>
@@ -375,78 +397,41 @@
         </section>
 
         <!-- ======================================================== -->
-        <!-- CTA TƯ VẤN KỸ THUẬT SECTION (Figma 882:2404)              -->
+        <!-- CTA TƯ VẤN KỸ THUẬT SECTION (Shared CMS BANNER_GLOBAL_CTA) -->
         <!-- ======================================================== -->
-        <section class="bg-surface pb-10 lg:pb-20">
-            <div
-                class="relative w-full overflow-hidden bg-dark py-12 md:py-16 lg:min-h-[362px] flex items-center justify-center"
-            >
-                <div class="cta-texture cta-texture--left pointer-events-none select-none" aria-hidden="true">
-                    <div class="cta-texture__inner cta-texture__inner--left">
-                        <img src="/assets/images/posts/cta-chain.webp" alt="" width="1584" height="672" loading="lazy" />
-                    </div>
-                </div>
-                <div class="cta-texture cta-texture--right pointer-events-none select-none" aria-hidden="true">
-                    <div class="cta-texture__inner cta-texture__inner--right">
-                        <img src="/assets/images/posts/cta-chain.webp" alt="" width="1584" height="672" loading="lazy" />
-                    </div>
-                </div>
-
-                <div
-                    class="relative z-10 max-w-[600px] w-full mx-auto px-4 text-center flex flex-col items-center gap-6 lg:gap-8"
-                >
-                    <div class="flex flex-col items-center">
-                        <h2
-                            class="text-[22px] lg:text-[28px] font-bold leading-[1.6] text-surface uppercase lg:whitespace-nowrap"
-                        >
-                            {{ tt('CẦN TƯ VẤN HOẶC BÁO GIÁ NHANH ?') }}
-                        </h2>
-                        <p class="text-[14px] lg:text-[16px] font-medium leading-[1.6] text-gray-modern-400">
-                            {{ tt('Gửi yêu cầu và chúng tôi sẽ phản hồi trong vòng 2 giờ làm việc') }}
-                        </p>
-                    </div>
-
-                    <div
-                        class="grid grid-cols-1 gap-3 sm:gap-4 w-full max-w-[531px]"
-                        :class="contactPhone ? 'sm:grid-cols-2' : 'sm:max-w-[280px]'"
-                    >
-                        <Link
-                            :href="contactHref"
-                            class="bg-[#FAFAFA] hover:bg-[#005EA4] text-[#005EA4] hover:text-[#FAFAFA] text-[16px] lg:text-[18px] font-medium h-[49px] px-6 py-2.5 rounded-[4px] inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
-                        >
-                            {{ tt('Yêu cầu báo giá') }}
-                        </Link>
-                        <a
-                            v-if="contactPhone"
-                            :href="'tel:' + cleanPhone"
-                            class="bg-transparent border border-[#FAFAFA] text-[#FAFAFA] hover:bg-[#C9E0FF] hover:text-[#005EA4] hover:border-[#C9E0FF] text-[16px] lg:text-[18px] font-medium h-[49px] px-6 py-2.5 rounded-[4px] inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
-                        >
-                            {{ tt('Gọi Hotline') }}
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </section>
+        <ProductCtaBanner :banner="$page.props.globalCtaBanner" />
     </div>
 </template>
 
 <script setup>
 import { ref, computed, watch, getCurrentInstance } from 'vue'
 import { usePage, Head, Link } from '@inertiajs/inertia-vue3'
+import { useBannerTypography } from '@/composables/useBannerTypography.js'
+import ProductCtaBanner from '@/Pages/Product/Components/ProductCtaBanner.vue'
+
+const DEFAULT_POST_HERO_IMAGE = '/assets/images/posts/tin-tuc-hero.webp'
 
 const props = defineProps({
     posts: { type: Array, default: () => [] },
     courses: { type: Array, default: () => [] },
+    heroBanner: { type: Object, default: null },
     seo: { type: Object, default: () => null },
 })
+
+const {
+    titleStyle: heroTitleStyle,
+    subtitleStyle: heroSubtitleStyle,
+    descriptionStyle: heroDescriptionStyle,
+    hasTitleSize: heroHasTitleSize,
+    hasTextAlign: heroHasTextAlign,
+    boxAlignStyle: heroBoxAlignStyle,
+    flexJustifyStyle: heroFlexJustifyStyle,
+} = useBannerTypography(() => props.heroBanner)
 
 const instance = getCurrentInstance()
 const trans = (text) => (typeof instance?.proxy?.tt === 'function' ? instance.proxy.tt(text) : text)
 const page = usePage()
 const isEn = computed(() => (page.props.value?.locale?.current || 'vi') === 'en')
-
-const globalConfig = computed(() => page.props.value?.global || {})
-const siteConfigs = computed(() => page.props.value?.configs || {})
 
 const safeRoute = (name, params, fallback) => {
     const proxy = instance?.proxy
@@ -466,17 +451,65 @@ const safeRoute = (name, params, fallback) => {
 }
 
 const homeHref = computed(() => safeRoute('home', undefined, isEn.value ? '/en' : '/'))
-const contactHref = computed(() => safeRoute('contact', undefined, isEn.value ? '/en/contact' : '/lien-he'))
 
-const contactPhone = computed(
-    () =>
-        globalConfig.value.hotline ||
-        siteConfigs.value.hotline ||
-        globalConfig.value.general_phone ||
-        siteConfigs.value.general_phone ||
-        ''
+const normalizeHeroImageUrl = (url) => {
+    if (!url || typeof url !== 'string') return ''
+    const trimmed = url.trim()
+    if (!trimmed) return ''
+    if (trimmed.includes('/static/assets/')) {
+        return trimmed.replace(/^https?:\/\/[^/]+/, '').replace('/static/', '/')
+    }
+    return trimmed
+}
+
+const cmsHeroDesktopUrl = computed(() => {
+    const raw = props.heroBanner?.image
+    return normalizeHeroImageUrl(typeof raw === 'string' ? raw : raw?.url || props.heroBanner?.image_url || '')
+})
+const cmsHeroMobileUrl = computed(() => {
+    const raw = props.heroBanner?.image_mobile
+    return normalizeHeroImageUrl(typeof raw === 'string' ? raw : raw?.url || '')
+})
+const heroImageFailed = ref(false)
+watch([cmsHeroDesktopUrl, cmsHeroMobileUrl], () => {
+    heroImageFailed.value = false
+})
+const heroDesktopImageUrl = computed(() =>
+    !heroImageFailed.value && (cmsHeroDesktopUrl.value || cmsHeroMobileUrl.value)
+        ? cmsHeroDesktopUrl.value || cmsHeroMobileUrl.value
+        : DEFAULT_POST_HERO_IMAGE
 )
-const cleanPhone = computed(() => String(contactPhone.value || '').replace(/[^\d+]/g, ''))
+const heroMobileImageUrl = computed(() =>
+    !heroImageFailed.value && (cmsHeroMobileUrl.value || cmsHeroDesktopUrl.value)
+        ? cmsHeroMobileUrl.value || cmsHeroDesktopUrl.value
+        : DEFAULT_POST_HERO_IMAGE
+)
+const handleHeroImageError = () => {
+    if (!heroImageFailed.value && (cmsHeroDesktopUrl.value || cmsHeroMobileUrl.value)) {
+        heroImageFailed.value = true
+    }
+}
+const heroBreadcrumbLabel = computed(() => {
+    const val = typeof props.heroBanner?.subtitle === 'string' ? props.heroBanner.subtitle.trim() : ''
+    return val || trans('Tin tức & Kiến thức')
+})
+const heroTitle = computed(() => {
+    const val = typeof props.heroBanner?.title === 'string' ? props.heroBanner.title.trim() : ''
+    return val || trans('TIN TỨC & KIẾN THỨC')
+})
+const heroDescription = computed(() => {
+    const val = typeof props.heroBanner?.description === 'string' ? props.heroBanner.description.trim() : ''
+    return (
+        val ||
+        trans(
+            'Cập nhật kiến thức truyền động công nghiệp, hướng dẫn bảo trì xích tải – thang cuốn và chia sẻ kinh nghiệm thực tế từ đội ngũ kỹ sư Thành Khang.'
+        )
+    )
+})
+const heroImageAlt = computed(() => {
+    const alt = props.heroBanner?.image?.alt || props.heroBanner?.image_mobile?.alt || ''
+    return typeof alt === 'string' ? alt.trim() : ''
+})
 
 const pageTitle = computed(
     () =>
@@ -710,56 +743,6 @@ const formatDate = (raw) => {
             rgba(1, 16, 30, 0.35) 54%,
             rgba(1, 16, 30, 0) 65%
         );
-    }
-}
-.cta-texture {
-    display: none;
-    position: absolute;
-    align-items: center;
-    justify-content: center;
-}
-.cta-texture--left {
-    left: -268.4px;
-    top: 85.11px;
-    width: 816.817px;
-    height: 415.251px;
-}
-.cta-texture--right {
-    right: -290.7px;
-    top: -129px;
-    width: 835.703px;
-    height: 424.852px;
-}
-.cta-texture__inner {
-    position: relative;
-    flex: none;
-}
-.cta-texture__inner img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    object-fit: cover;
-}
-.cta-texture__inner--left {
-    width: 779.966px;
-    height: 259.989px;
-    transform: rotate(-168.1deg) scaleY(-1);
-}
-.cta-texture__inner--right {
-    width: 798px;
-    height: 266px;
-    transform: rotate(11.9deg) scaleY(-1);
-}
-@media (min-width: 1056px) {
-    .cta-texture--right {
-        display: flex;
-    }
-}
-@media (min-width: 1088px) {
-    .cta-texture--left {
-        display: flex;
     }
 }
 </style>

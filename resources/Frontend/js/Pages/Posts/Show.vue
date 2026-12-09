@@ -183,26 +183,21 @@
                             </nav>
                         </div>
 
-                        <!-- Widget 2: Tư vấn kỹ thuật (967:28896) -->
+                        <!-- Widget 2: Tư vấn kỹ thuật (967:28896 — CMS post_sidebar_cta_*) -->
                         <div class="bg-dark rounded-[8px] p-6 flex flex-col gap-6">
                             <div class="flex flex-col gap-2">
                                 <h2 class="text-[18px] font-bold leading-[1.45] text-surface">
-                                    {{ tt('Cần tra cứu mã xích phù hợp?') }}
+                                    {{ sidebarCtaTitle }}
                                 </h2>
                                 <p class="text-[14px] leading-[1.6] text-secondary">
-                                    {{
-                                        tt(
-                                            'Gửi bước xích, tải trọng hoặc ảnh mẫu cho chúng tôi, đội ngũ kỹ sư Thành Khang phản hồi tư vấn & báo giá trong 2 giờ làm việc'
-                                        )
-                                    }}
-                                    
+                                    {{ sidebarCtaDesc }}
                                 </p>
                             </div>
                             <Link
                                 :href="contactHref"
                                 class="w-full bg-primary hover:bg-primary-hover text-surface text-[14px] font-medium px-5 py-2 rounded-[4px] text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
                             >
-                                {{ tt('Liên hệ tư vấn') }}
+                                {{ sidebarCtaBtn }}
                             </Link>
                         </div>
 
@@ -332,64 +327,16 @@
         </section>
 
         <!-- ======================================================== -->
-        <!-- SECTION 4: CTA TƯ VẤN KỸ THUẬT (Figma 967:28930)          -->
+        <!-- SECTION 4: CTA TƯ VẤN KỸ THUẬT (Shared CMS BANNER_GLOBAL_CTA) -->
         <!-- ======================================================== -->
-        <section class="bg-surface pb-10 lg:pb-20">
-            <div
-                class="relative w-full overflow-hidden bg-dark py-12 md:py-16 lg:min-h-[362px] flex items-center justify-center"
-            >
-                <div class="cta-texture cta-texture--left pointer-events-none select-none" aria-hidden="true">
-                    <div class="cta-texture__inner cta-texture__inner--left">
-                        <img src="/assets/images/posts/cta-chain.webp" alt="" width="1584" height="672" loading="lazy" />
-                    </div>
-                </div>
-                <div class="cta-texture cta-texture--right pointer-events-none select-none" aria-hidden="true">
-                    <div class="cta-texture__inner cta-texture__inner--right">
-                        <img src="/assets/images/posts/cta-chain.webp" alt="" width="1584" height="672" loading="lazy" />
-                    </div>
-                </div>
-
-                <div
-                    class="relative z-10 max-w-[600px] w-full mx-auto px-4 text-center flex flex-col items-center gap-6 lg:gap-8"
-                >
-                    <div class="flex flex-col items-center">
-                        <h2
-                            class="text-[22px] lg:text-[28px] font-bold leading-[1.6] text-surface uppercase lg:whitespace-nowrap"
-                        >
-                            {{ tt('CẦN TƯ VẤN HOẶC BÁO GIÁ NHANH ?') }}
-                        </h2>
-                        <p class="text-[14px] lg:text-[16px] font-medium leading-[1.6] text-gray-modern-400">
-                            {{ tt('Gửi yêu cầu và chúng tôi sẽ phản hồi trong vòng 2 giờ làm việc') }}
-                        </p>
-                    </div>
-
-                    <div
-                        class="grid grid-cols-1 gap-3 sm:gap-4 w-full max-w-[531px]"
-                        :class="contactPhone ? 'sm:grid-cols-2' : 'sm:max-w-[280px]'"
-                    >
-                        <Link
-                            :href="contactHref"
-                            class="bg-[#FAFAFA] hover:bg-[#005EA4] text-[#005EA4] hover:text-[#FAFAFA] text-[16px] lg:text-[18px] font-medium h-[49px] px-6 py-2.5 rounded-[4px] inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
-                        >
-                            {{ tt('Yêu cầu báo giá') }}
-                        </Link>
-                        <a
-                            v-if="contactPhone"
-                            :href="'tel:' + cleanPhone"
-                            class="bg-transparent border border-[#FAFAFA] text-[#FAFAFA] hover:bg-[#C9E0FF] hover:text-[#005EA4] hover:border-[#C9E0FF] text-[16px] lg:text-[18px] font-medium h-[49px] px-6 py-2.5 rounded-[4px] inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
-                        >
-                            {{ tt('Gọi Hotline') }}
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </section>
+        <ProductCtaBanner :banner="$page.props.globalCtaBanner" />
     </div>
 </template>
 
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, getCurrentInstance } from 'vue'
 import { usePage, Head, Link } from '@inertiajs/inertia-vue3'
+import ProductCtaBanner from '@/Pages/Product/Components/ProductCtaBanner.vue'
 
 const props = defineProps({
     post: { type: Object, default: () => ({}) },
@@ -403,8 +350,34 @@ const trans = (text) => (typeof instance?.proxy?.tt === 'function' ? instance.pr
 const page = usePage()
 const isEn = computed(() => (page.props.value?.locale?.current || 'vi') === 'en')
 
-const globalConfig = computed(() => page.props.value?.global || {})
-const siteConfigs = computed(() => page.props.value?.configs || {})
+const siteConfig = computed(() => ({
+    ...(page.props.value?.global || {}),
+    ...(page.props.value?.configs || {}),
+}))
+
+const getLocalizedConfig = (key) => {
+    const cfg = siteConfig.value
+    if (isEn.value) {
+        const enVal = cfg[`${key}_en`]
+        if (typeof enVal === 'string' && enVal.trim().length > 0) return enVal.trim()
+    }
+    const val = cfg[key]
+    return typeof val === 'string' && val.trim().length > 0 ? val.trim() : ''
+}
+
+const sidebarCtaTitle = computed(
+    () => getLocalizedConfig('post_sidebar_cta_title') || trans('Cần tra cứu mã xích phù hợp?')
+)
+const sidebarCtaDesc = computed(
+    () =>
+        getLocalizedConfig('post_sidebar_cta_desc') ||
+        trans(
+            'Gửi bước xích, tải trọng hoặc ảnh mẫu cho chúng tôi, đội ngũ kỹ sư Thành Khang phản hồi tư vấn & báo giá trong 2 giờ làm việc'
+        )
+)
+const sidebarCtaBtn = computed(
+    () => getLocalizedConfig('post_sidebar_cta_btn') || trans('Liên hệ tư vấn')
+)
 
 const safeRoute = (name, params, fallback) => {
     const proxy = instance?.proxy
@@ -426,16 +399,6 @@ const safeRoute = (name, params, fallback) => {
 const homeHref = computed(() => safeRoute('home', undefined, isEn.value ? '/en' : '/'))
 const postsIndexHref = computed(() => safeRoute('posts', undefined, isEn.value ? '/en/posts' : '/tin-tuc'))
 const contactHref = computed(() => safeRoute('contact', undefined, isEn.value ? '/en/contact' : '/lien-he'))
-
-const contactPhone = computed(
-    () =>
-        globalConfig.value.hotline ||
-        siteConfigs.value.hotline ||
-        globalConfig.value.general_phone ||
-        siteConfigs.value.general_phone ||
-        ''
-)
-const cleanPhone = computed(() => String(contactPhone.value || '').replace(/[^\d+]/g, ''))
 
 // ---------- SEO & Cover ----------
 const coverImage = computed(() => {
@@ -956,59 +919,5 @@ onBeforeUnmount(() => {
     border: 0;
     border-top: 1px solid #e3e8ef;
     margin: 1.75rem 0;
-}
-
-/* ========================================================= */
-/* CTA Texture (matches Posts/Index.vue)                     */
-/* ========================================================= */
-.cta-texture {
-    display: none;
-    position: absolute;
-    align-items: center;
-    justify-content: center;
-}
-.cta-texture--left {
-    left: -268.4px;
-    top: 85.11px;
-    width: 816.817px;
-    height: 415.251px;
-}
-.cta-texture--right {
-    right: -290.7px;
-    top: -129px;
-    width: 835.703px;
-    height: 424.852px;
-}
-.cta-texture__inner {
-    position: relative;
-    flex: none;
-}
-.cta-texture__inner img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    object-fit: cover;
-}
-.cta-texture__inner--left {
-    width: 779.966px;
-    height: 259.989px;
-    transform: rotate(-168.1deg) scaleY(-1);
-}
-.cta-texture__inner--right {
-    width: 798px;
-    height: 266px;
-    transform: rotate(11.9deg) scaleY(-1);
-}
-@media (min-width: 1056px) {
-    .cta-texture--right {
-        display: flex;
-    }
-}
-@media (min-width: 1088px) {
-    .cta-texture--left {
-        display: flex;
-    }
 }
 </style>

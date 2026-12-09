@@ -45,72 +45,26 @@
             <div class="absolute inset-0 bg-[#011229]/50 pointer-events-none" aria-hidden="true" />
 
             <template v-if="useWaveLayout">
-                <!-- Desktop 5-Node Wave Diagram (lg+, when <= 5 pillars; py-[159px] preserves 578px default height while giving generous top/bottom clearance) -->
+                <!-- Desktop Wave Diagram (lg+, supports 1..5 pillars centered cleanly inside 1152px canvas with generous vertical clearance for ~130-char descriptions) -->
                 <div
-                    class="hidden lg:flex items-center justify-center relative z-10 w-full py-[159px]"
+                    class="hidden lg:flex items-center justify-center relative z-10 w-full pt-[168px] pb-[180px]"
                 >
-                <div class="relative w-[1152px] h-[260px] shrink-0 lg:scale-[0.84] xl:scale-100 origin-center">
-                    <!-- 4 Concave Metaball Bridges -->
+                <div
+                    class="relative w-[1152px] h-[260px] shrink-0 lg:scale-[0.84] xl:scale-100 origin-center"
+                    :data-item-count="trustItems.length"
+                >
+                    <!-- Concave Metaball Bridges (exactly N-1 bridges, zero orphan bridges) -->
                     <div
-                        v-if="trustItems.length >= 2"
-                        class="absolute flex items-center justify-center left-[71.28px] top-[35.92px] w-[249.025px] h-[187.202px] pointer-events-none select-none"
+                        v-for="(bridge, bIdx) in activeDesktopBridges"
+                        :key="`bridge-${bIdx}`"
+                        class="absolute flex items-center justify-center w-[249.025px] h-[187.202px] pointer-events-none select-none"
+                        :style="{ left: `${bridge.left}px`, top: `${bridge.top}px` }"
                         aria-hidden="true"
                     >
-                        <div class="flex-none rotate-[-24.58deg]">
+                        <div class="flex-none" :class="bridge.transformClass">
                             <div class="relative w-[227.226px] h-[101.909px]">
                                 <img
-                                    src="/assets/svg/homepage/trust-bridge-1.svg"
-                                    alt=""
-                                    class="block w-full h-full max-w-none"
-                                    aria-hidden="true"
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div
-                        v-if="trustItems.length >= 3"
-                        class="absolute flex items-center justify-center left-[327px] top-[35.92px] w-[249.025px] h-[187.202px] pointer-events-none select-none"
-                        aria-hidden="true"
-                    >
-                        <div class="flex-none -scale-y-100 rotate-[-155.42deg]">
-                            <div class="relative w-[227.226px] h-[101.909px]">
-                                <img
-                                    src="/assets/svg/homepage/trust-bridge-2.svg"
-                                    alt=""
-                                    class="block w-full h-full max-w-none"
-                                    aria-hidden="true"
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div
-                        v-if="trustItems.length >= 4"
-                        class="absolute flex items-center justify-center left-[576px] top-[36px] w-[249.025px] h-[187.202px] pointer-events-none select-none"
-                        aria-hidden="true"
-                    >
-                        <div class="flex-none rotate-[-24.58deg]">
-                            <div class="relative w-[227.226px] h-[101.909px]">
-                                <img
-                                    src="/assets/svg/homepage/trust-bridge-3.svg"
-                                    alt=""
-                                    class="block w-full h-full max-w-none"
-                                    aria-hidden="true"
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div
-                        v-if="trustItems.length >= 5"
-                        class="absolute flex items-center justify-center left-[832px] top-[35.92px] w-[249.025px] h-[187.202px] pointer-events-none select-none"
-                        aria-hidden="true"
-                    >
-                        <div class="flex-none -scale-y-100 rotate-[-155.42deg]">
-                            <div class="relative w-[227.226px] h-[101.909px]">
-                                <img
-                                    src="/assets/svg/homepage/trust-bridge-2.svg"
+                                    :src="bridge.src"
                                     alt=""
                                     class="block w-full h-full max-w-none"
                                     aria-hidden="true"
@@ -124,10 +78,10 @@
                         <!-- Circular Icon Node (140x140) -->
                         <div
                             class="absolute w-[140px] h-[140px]"
-                            :class="DESKTOP_NODE_POSITIONS[idx].circleClass"
+                            :style="activeDesktopNodes[idx].circleStyle"
                         >
                             <img
-                                :src="DESKTOP_NODE_POSITIONS[idx].ring"
+                                :src="activeDesktopNodes[idx].ring"
                                 alt=""
                                 class="absolute inset-0 w-[140px] h-[140px] max-w-none pointer-events-none"
                                 aria-hidden="true"
@@ -151,11 +105,11 @@
                         <!-- Node Text Box (position: absolute — apply ONLY textAlign, never marginLeft/marginRight) -->
                         <div
                             class="absolute flex flex-col gap-[4px] leading-[1.6] break-words"
-                            :class="DESKTOP_NODE_POSITIONS[idx].textClass"
-                            :style="getBannerAlignStyle(item)"
+                            :class="activeDesktopNodes[idx].textAlignClass"
+                            :style="[activeDesktopNodes[idx].textStyle, getBannerAlignStyle(item)]"
                         >
                             <h3
-                                class="font-bold text-[24px] leading-[1.5] text-[#FAFAFA]"
+                                class="font-bold text-[22px] xl:text-[24px] leading-[1.4] text-[#FAFAFA]"
                                 :style="getBannerTextStyle(item, 'title')"
                             >
                                 {{ item.title }}
@@ -228,18 +182,18 @@
                                 <!-- Right Borderless Content on Dark Banner -->
                                 <div
                                     class="min-w-0 flex-1 pt-1"
-                                    :class="idx < trustItems.length - 1 ? 'pb-9' : 'pb-0'"
+                                    :class="idx < trustItems.length - 1 ? 'pb-8' : 'pb-1'"
                                     :style="getBannerAlignStyle(item)"
                                 >
                                     <h3
-                                        class="font-bold text-[16px] leading-[1.4] text-[#FAFAFA]"
+                                        class="font-bold text-[16px] leading-[1.4] text-[#FAFAFA] break-words"
                                         :style="getBannerTextStyle(item, 'title')"
                                     >
                                         {{ item.title }}
                                     </h3>
                                     <p
                                         v-if="item.description"
-                                        class="mt-1 font-normal text-[13px] leading-[20px] text-[#E3E8EF]"
+                                        class="mt-1 font-normal text-[13px] leading-[20px] text-[#E3E8EF] break-words"
                                         :style="getBannerTextStyle(item, 'description')"
                                     >
                                         {{ item.description }}
@@ -315,33 +269,80 @@ import {
     useBannerTypography,
 } from '@/composables/useBannerTypography.js'
 
-// Top-row nodes (0, 2, 4) anchor upward via bottom-[156px] above top-[120px] circles so longer titles expand upward without colliding into icon circles.
-// Bottom-row nodes (1, 3) anchor downward via top-[160px] below top-0 circles with full clearance into bottom padding.
-const DESKTOP_NODE_POSITIONS = [
+const WAVE_CANVAS_WIDTH = 1152
+const WAVE_NODE_DIAMETER = 140
+const WAVE_NODE_STEP_X = 253
+const WAVE_MAX_NODES = 5
+
+// Base 5-node bridge geometry (relative to node 0 starting at left = 0).
+// Shifted symmetrically by offsetX when rendering 2..4 nodes so metaball bridges align pixel-perfectly with circle rings.
+const BASE_DESKTOP_BRIDGES = [
     {
-        circleClass: 'left-0 top-[120px]',
-        ring: '/assets/svg/homepage/trust-ring-outer.svg',
-        textClass: 'left-0 bottom-[156px] w-[228px] text-left',
+        baseLeft: 71.28,
+        top: 35.92,
+        transformClass: 'rotate-[-24.58deg]',
+        src: '/assets/svg/homepage/trust-bridge-1.svg',
     },
     {
-        circleClass: 'left-[253px] top-0',
-        ring: '/assets/svg/homepage/trust-ring-alt.svg',
-        textClass: 'left-[208px] top-[160px] w-[230px] text-center',
+        baseLeft: 327,
+        top: 35.92,
+        transformClass: '-scale-y-100 rotate-[-155.42deg]',
+        src: '/assets/svg/homepage/trust-bridge-2.svg',
     },
     {
-        circleClass: 'left-[506px] top-[120px]',
-        ring: '/assets/svg/homepage/trust-ring-outer.svg',
-        textClass: 'left-[461px] bottom-[156px] w-[230px] text-center',
+        baseLeft: 576,
+        top: 36,
+        transformClass: 'rotate-[-24.58deg]',
+        src: '/assets/svg/homepage/trust-bridge-3.svg',
     },
     {
-        circleClass: 'left-[759px] top-0',
-        ring: '/assets/svg/homepage/trust-ring-outer.svg',
-        textClass: 'left-[714px] top-[160px] w-[230px] text-center',
+        baseLeft: 832,
+        top: 35.92,
+        transformClass: '-scale-y-100 rotate-[-155.42deg]',
+        src: '/assets/svg/homepage/trust-bridge-2.svg',
+    },
+]
+
+const NODE_RINGS = [
+    '/assets/svg/homepage/trust-ring-outer.svg',
+    '/assets/svg/homepage/trust-ring-alt.svg',
+    '/assets/svg/homepage/trust-ring-outer.svg',
+    '/assets/svg/homepage/trust-ring-outer.svg',
+    '/assets/svg/homepage/trust-ring-outer.svg',
+]
+
+// Top-row nodes (even indices: 0, 2, 4) anchor upward via bottom: 156px above top: 120px circles so longer titles/descriptions expand upward cleanly.
+// Bottom-row nodes (odd indices: 1, 3) anchor downward via top: 156px below top: 0 circles with generous bottom clearance.
+const DESKTOP_NODE_POSITIONS_5 = [
+    {
+        circleStyle: { left: '0px', top: '120px' },
+        ring: NODE_RINGS[0],
+        textStyle: { left: '0px', bottom: '156px', width: '228px' },
+        textAlignClass: 'text-left',
     },
     {
-        circleClass: 'left-[1012px] top-[120px]',
-        ring: '/assets/svg/homepage/trust-ring-outer.svg',
-        textClass: 'right-0 bottom-[156px] w-[228px] text-right',
+        circleStyle: { left: '253px', top: '0px' },
+        ring: NODE_RINGS[1],
+        textStyle: { left: '208px', top: '156px', width: '230px' },
+        textAlignClass: 'text-center',
+    },
+    {
+        circleStyle: { left: '506px', top: '120px' },
+        ring: NODE_RINGS[2],
+        textStyle: { left: '461px', bottom: '156px', width: '230px' },
+        textAlignClass: 'text-center',
+    },
+    {
+        circleStyle: { left: '759px', top: '0px' },
+        ring: NODE_RINGS[3],
+        textStyle: { left: '714px', top: '156px', width: '230px' },
+        textAlignClass: 'text-center',
+    },
+    {
+        circleStyle: { left: '1012px', top: '120px' },
+        ring: NODE_RINGS[4],
+        textStyle: { right: '0px', bottom: '156px', width: '228px' },
+        textAlignClass: 'text-right',
     },
 ]
 
@@ -364,7 +365,53 @@ const trustItems = computed(() => {
     return list.filter((item) => item && typeof item === 'object' && (item.title || item.description))
 })
 
-const useWaveLayout = computed(() => trustItems.value.length <= DESKTOP_NODE_POSITIONS.length)
+const useWaveLayout = computed(() => trustItems.value.length <= WAVE_MAX_NODES)
+
+const waveOffsetX = computed(() => {
+    const count = trustItems.value.length
+    if (count <= 0 || count >= WAVE_MAX_NODES) return 0
+    const spanWidth = (count - 1) * WAVE_NODE_STEP_X + WAVE_NODE_DIAMETER
+    return (WAVE_CANVAS_WIDTH - spanWidth) / 2
+})
+
+const activeDesktopBridges = computed(() => {
+    const bridgeCount = Math.max(0, Math.min(trustItems.value.length - 1, BASE_DESKTOP_BRIDGES.length))
+    const offset = waveOffsetX.value
+    return BASE_DESKTOP_BRIDGES.slice(0, bridgeCount).map((bridge) => ({
+        ...bridge,
+        left: bridge.baseLeft + offset,
+    }))
+})
+
+const activeDesktopNodes = computed(() => {
+    const count = trustItems.value.length
+    if (count === WAVE_MAX_NODES) {
+        return DESKTOP_NODE_POSITIONS_5
+    }
+    const offset = waveOffsetX.value
+    // Centered text boxes (270px wide) give 48px horizontal clearance from adjacent circles while wrapping ~130-char copy cleanly in 3 lines.
+    const textWidth = 270
+    return Array.from({ length: Math.min(count, WAVE_MAX_NODES) }, (_, idx) => {
+        const isLowerCircle = idx % 2 === 0
+        const circleLeft = offset + idx * WAVE_NODE_STEP_X
+        const circleCenterX = circleLeft + WAVE_NODE_DIAMETER / 2
+        const textLeft = Math.max(
+            0,
+            Math.min(WAVE_CANVAS_WIDTH - textWidth, circleCenterX - textWidth / 2)
+        )
+        return {
+            circleStyle: {
+                left: `${circleLeft}px`,
+                top: isLowerCircle ? '120px' : '0px',
+            },
+            ring: NODE_RINGS[idx] || NODE_RINGS[0],
+            textStyle: isLowerCircle
+                ? { left: `${textLeft}px`, bottom: '156px', width: `${textWidth}px` }
+                : { left: `${textLeft}px`, top: '156px', width: `${textWidth}px` },
+            textAlignClass: 'text-center',
+        }
+    })
+})
 
 const bannerUrl = computed(() => {
     const url = props.trust?.banner?.url

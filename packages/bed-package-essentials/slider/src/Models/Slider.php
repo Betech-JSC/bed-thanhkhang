@@ -87,6 +87,9 @@ class Slider extends BaseModel
             \Illuminate\Support\Facades\Cache::forget('documents_index_' . $locale);
             \Illuminate\Support\Facades\Cache::forget('documents_library_' . $locale);
             \Illuminate\Support\Facades\Cache::forget('galleries_index_' . $locale);
+            \Illuminate\Support\Facades\Cache::forget('posts_index_' . $locale);
+            \Illuminate\Support\Facades\Cache::forget('agencies_index_' . $locale);
+            \Illuminate\Support\Facades\Cache::forget('contact_index_' . $locale);
         }
     }
 

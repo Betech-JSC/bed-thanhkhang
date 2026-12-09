@@ -170,6 +170,72 @@ class Config extends Model
                 'product_detail_stock_status_en' => 'nullable|string|max:255',
                 'product_detail_support' => 'nullable|string|max:255',
                 'product_detail_support_en' => 'nullable|string|max:255',
+
+                // T2-01: Home Partners Block
+                'home_partners_enabled' => 'nullable|boolean',
+                'home_partners_title' => 'nullable|string|max:255',
+                'home_partners_title_en' => 'nullable|string|max:255',
+
+                // T2-02: Footer CMS Editing
+                'footer_description' => 'nullable|string|max:1000',
+                'footer_description_en' => 'nullable|string|max:1000',
+                'footer_col1_title' => 'nullable|string|max:255',
+                'footer_col1_title_en' => 'nullable|string|max:255',
+                'footer_col2_title' => 'nullable|string|max:255',
+                'footer_col2_title_en' => 'nullable|string|max:255',
+                'footer_col3_title' => 'nullable|string|max:255',
+                'footer_col3_title_en' => 'nullable|string|max:255',
+                'footer_address_label' => 'nullable|string|max:255',
+                'footer_address_label_en' => 'nullable|string|max:255',
+                'footer_showroom_label' => 'nullable|string|max:255',
+                'footer_showroom_label_en' => 'nullable|string|max:255',
+                'footer_copyright_text' => 'nullable|string|max:255',
+                'footer_copyright_text_en' => 'nullable|string|max:255',
+
+                // T2-03: Quote / RFQ Form & Surrounding Copy
+                'quote_popup_title' => 'nullable|string|max:255',
+                'quote_popup_title_en' => 'nullable|string|max:255',
+                'quote_popup_subtitle' => 'nullable|string|max:1000',
+                'quote_popup_subtitle_en' => 'nullable|string|max:1000',
+                'home_contact_commitment_1' => 'nullable|string|max:255',
+                'home_contact_commitment_1_en' => 'nullable|string|max:255',
+                'home_contact_commitment_2' => 'nullable|string|max:255',
+                'home_contact_commitment_2_en' => 'nullable|string|max:255',
+                'home_contact_commitment_3' => 'nullable|string|max:255',
+                'home_contact_commitment_3_en' => 'nullable|string|max:255',
+                'home_contact_commitment_4' => 'nullable|string|max:255',
+                'home_contact_commitment_4_en' => 'nullable|string|max:255',
+                'contact_form_title' => 'nullable|string|max:255',
+                'contact_form_title_en' => 'nullable|string|max:255',
+                'contact_form_description' => 'nullable|string|max:1000',
+                'contact_form_description_en' => 'nullable|string|max:1000',
+                'rfq_tab_quote' => 'nullable|string|max:120',
+                'rfq_tab_quote_en' => 'nullable|string|max:120',
+                'rfq_tab_consult' => 'nullable|string|max:120',
+                'rfq_tab_consult_en' => 'nullable|string|max:120',
+                'rfq_submit_label' => 'nullable|string|max:120',
+                'rfq_submit_label_en' => 'nullable|string|max:120',
+                'rfq_file_label' => 'nullable|string|max:255',
+                'rfq_file_label_en' => 'nullable|string|max:255',
+                'rfq_file_hint' => 'nullable|string|max:500',
+                'rfq_file_hint_en' => 'nullable|string|max:500',
+                'rfq_success_title' => 'nullable|string|max:255',
+                'rfq_success_title_en' => 'nullable|string|max:255',
+                'rfq_success_message' => 'nullable|string|max:1000',
+                'rfq_success_message_en' => 'nullable|string|max:1000',
+
+                // T2-04: Product Price, Stock & Pre-order Badge
+                'product_show_price_stock' => 'nullable|boolean',
+                'product_preorder_badge_text' => 'nullable|string|max:100',
+                'product_preorder_badge_text_en' => 'nullable|string|max:100',
+
+                // B2 Quick Win: Post Sidebar Consultation CTA
+                'post_sidebar_cta_title' => 'nullable|string|max:255',
+                'post_sidebar_cta_title_en' => 'nullable|string|max:255',
+                'post_sidebar_cta_desc' => 'nullable|string|max:1000',
+                'post_sidebar_cta_desc_en' => 'nullable|string|max:1000',
+                'post_sidebar_cta_btn' => 'nullable|string|max:120',
+                'post_sidebar_cta_btn_en' => 'nullable|string|max:120',
             ],
         ][$id] ?? [];
     }
@@ -219,8 +285,32 @@ class Config extends Model
             \Illuminate\Support\Facades\Cache::forget('products_index_' . $locale);
             \Illuminate\Support\Facades\Cache::forget('documents_index_' . $locale);
             \Illuminate\Support\Facades\Cache::forget('documents_library_' . $locale);
+            \Illuminate\Support\Facades\Cache::forget('posts_index_' . $locale);
             \Illuminate\Support\Facades\Cache::forget('contact_index_' . $locale);
         }
+    }
+
+    public static function parseBooleanSetting($value, bool $default = false): bool
+    {
+        if ($value === null || $value === '') {
+            return $default;
+        }
+        if (is_bool($value)) {
+            return $value;
+        }
+        if (is_int($value) || is_float($value)) {
+            return (int) $value === 1;
+        }
+        if (is_string($value)) {
+            $normalized = strtolower(trim($value));
+            if (in_array($normalized, ['1', 'true', 'yes', 'on'], true)) {
+                return true;
+            }
+            if (in_array($normalized, ['0', 'false', 'no', 'off'], true)) {
+                return false;
+            }
+        }
+        return $default;
     }
 
     public static function getFeaturedProduct()
@@ -572,6 +662,74 @@ class Config extends Model
 
         $mapIframe = self::extractIframeSrc($raw['map_iframe'] ?? $raw['general_map_iframe'] ?? '');
 
+        $resolveLocalized = static function (string $key, string $viDefault = '', string $enDefault = '') use ($raw, $isEn): string {
+            $viVal = isset($raw[$key]) && is_string($raw[$key]) ? trim($raw[$key]) : '';
+            $enVal = isset($raw[$key . '_en']) && is_string($raw[$key . '_en']) ? trim($raw[$key . '_en']) : '';
+
+            if ($isEn) {
+                if ($enVal !== '') {
+                    return $enVal;
+                }
+                if ($viVal !== '') {
+                    return $viVal;
+                }
+                return $enDefault;
+            }
+
+            return $viVal !== '' ? $viVal : $viDefault;
+        };
+
+        // T2-01: Home Partners Block (Default OFF)
+        $homePartnersEnabled = self::parseBooleanSetting($raw['home_partners_enabled'] ?? false, false);
+        $homePartnersTitle = $resolveLocalized(
+            'home_partners_title',
+            'Đối tác & Khách hàng tiêu biểu',
+            'Partners & Clients'
+        );
+
+        // T2-02: Footer CMS Editing
+        $footerDescription = $resolveLocalized('footer_description');
+        $footerCol1Title = $resolveLocalized('footer_col1_title');
+        $footerCol2Title = $resolveLocalized('footer_col2_title');
+        $footerCol3Title = $resolveLocalized('footer_col3_title');
+        $footerAddressLabel = $resolveLocalized('footer_address_label');
+        $footerShowroomLabel = $resolveLocalized('footer_showroom_label');
+        $footerCopyrightText = $resolveLocalized('footer_copyright_text');
+
+        // T2-03: Quote / RFQ Form & Surrounding Copy
+        $quotePopupTitle = $resolveLocalized('quote_popup_title');
+        $quotePopupSubtitle = $resolveLocalized('quote_popup_subtitle');
+        $commitment1 = $resolveLocalized('home_contact_commitment_1');
+        $commitment2 = $resolveLocalized('home_contact_commitment_2');
+        $commitment3 = $resolveLocalized('home_contact_commitment_3');
+        $commitment4 = $resolveLocalized('home_contact_commitment_4');
+        $quotePopupAssurances = array_values(array_filter(
+            [$commitment1, $commitment2, $commitment3, $commitment4],
+            static fn(string $item): bool => $item !== ''
+        ));
+        $contactFormTitle = $resolveLocalized('contact_form_title');
+        $contactFormDescription = $resolveLocalized('contact_form_description');
+        $rfqTabQuote = $resolveLocalized('rfq_tab_quote');
+        $rfqTabConsult = $resolveLocalized('rfq_tab_consult');
+        $rfqSubmitLabel = $resolveLocalized('rfq_submit_label');
+        $rfqFileLabel = $resolveLocalized('rfq_file_label');
+        $rfqFileHint = $resolveLocalized('rfq_file_hint');
+        $rfqSuccessTitle = $resolveLocalized('rfq_success_title');
+        $rfqSuccessMessage = $resolveLocalized('rfq_success_message');
+
+        // T2-04: Product Price, Stock & Pre-order Badge (Default OFF)
+        $productShowPriceStock = self::parseBooleanSetting($raw['product_show_price_stock'] ?? false, false);
+        $productPreorderBadgeText = $resolveLocalized(
+            'product_preorder_badge_text',
+            'Hàng đặt trước',
+            'Pre-order'
+        );
+
+        // B2 Quick Win: Post Sidebar Consultation CTA
+        $postSidebarCtaTitle = $resolveLocalized('post_sidebar_cta_title');
+        $postSidebarCtaDesc = $resolveLocalized('post_sidebar_cta_desc');
+        $postSidebarCtaBtn = $resolveLocalized('post_sidebar_cta_btn');
+
         return array_merge($raw, [
             'general_logo' => $logo,
             'logo' => $logo,
@@ -619,6 +777,46 @@ class Config extends Model
             'social_instagram' => $instagram,
             'map_iframe' => $mapIframe,
             'general_map_iframe' => $mapIframe,
+
+            // T2-01
+            'home_partners_enabled' => $homePartnersEnabled,
+            'home_partners_title' => $homePartnersTitle,
+
+            // T2-02
+            'footer_description' => $footerDescription,
+            'footer_col1_title' => $footerCol1Title,
+            'footer_col2_title' => $footerCol2Title,
+            'footer_col3_title' => $footerCol3Title,
+            'footer_address_label' => $footerAddressLabel,
+            'footer_showroom_label' => $footerShowroomLabel,
+            'footer_copyright_text' => $footerCopyrightText,
+
+            // T2-03
+            'quote_popup_title' => $quotePopupTitle,
+            'quote_popup_subtitle' => $quotePopupSubtitle,
+            'home_contact_commitment_1' => $commitment1,
+            'home_contact_commitment_2' => $commitment2,
+            'home_contact_commitment_3' => $commitment3,
+            'home_contact_commitment_4' => $commitment4,
+            'quote_popup_assurances' => $quotePopupAssurances,
+            'contact_form_title' => $contactFormTitle,
+            'contact_form_description' => $contactFormDescription,
+            'rfq_tab_quote' => $rfqTabQuote,
+            'rfq_tab_consult' => $rfqTabConsult,
+            'rfq_submit_label' => $rfqSubmitLabel,
+            'rfq_file_label' => $rfqFileLabel,
+            'rfq_file_hint' => $rfqFileHint,
+            'rfq_success_title' => $rfqSuccessTitle,
+            'rfq_success_message' => $rfqSuccessMessage,
+
+            // T2-04
+            'product_show_price_stock' => $productShowPriceStock,
+            'product_preorder_badge_text' => $productPreorderBadgeText,
+
+            // B2 Quick Win
+            'post_sidebar_cta_title' => $postSidebarCtaTitle,
+            'post_sidebar_cta_desc' => $postSidebarCtaDesc,
+            'post_sidebar_cta_btn' => $postSidebarCtaBtn,
         ]);
     }
 
@@ -692,6 +890,39 @@ class Config extends Model
         ];
     }
 
+    public static function getHomePartnersSettings(?string $locale = null): array
+    {
+        $locale = $locale ?: (function_exists('current_locale') ? current_locale() : app()->getLocale());
+        $isEn = $locale === 'en';
+
+        $raw = [];
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('settings')) {
+                $settings = settings()->group('general')->all();
+                if ($settings instanceof \Illuminate\Support\Collection) {
+                    $raw = $settings->toArray();
+                } elseif (is_array($settings)) {
+                    $raw = $settings;
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        $viTitle = trim((string) ($raw['home_partners_title'] ?? ''));
+        $enTitle = trim((string) ($raw['home_partners_title_en'] ?? ''));
+        if ($isEn) {
+            $title = $enTitle !== '' ? $enTitle : ($viTitle !== '' ? $viTitle : 'Partners & Clients');
+        } else {
+            $title = $viTitle !== '' ? $viTitle : 'Đối tác & Khách hàng tiêu biểu';
+        }
+
+        return [
+            'enabled' => self::parseBooleanSetting($raw['home_partners_enabled'] ?? false, false),
+            'title' => $title,
+        ];
+    }
+
     public static function getHomeContactSettings(?string $locale = null): array
     {
         $locale = $locale ?: (function_exists('current_locale') ? current_locale() : app()->getLocale());
@@ -722,9 +953,26 @@ class Config extends Model
             return $viVal;
         };
 
+        $commitments = array_values(array_filter([
+            $resolve('home_contact_commitment_1'),
+            $resolve('home_contact_commitment_2'),
+            $resolve('home_contact_commitment_3'),
+            $resolve('home_contact_commitment_4'),
+        ], static fn(string $item): bool => $item !== ''));
+
+        $badges = [];
+        foreach ($commitments as $idx => $text) {
+            $badges[] = [
+                'id' => $idx + 1,
+                'title' => $text,
+                'text' => $text,
+            ];
+        }
+
         return [
             'title' => $resolve('home_contact_title'),
             'description' => $resolve('home_contact_description'),
+            'badges' => $badges,
         ];
     }
 
@@ -859,6 +1107,9 @@ class Config extends Model
             return $viVal !== '' ? $viVal : null;
         };
 
+        $preorderText = $resolve('product_preorder_badge_text')
+            ?? ($isEn ? 'Pre-order' : 'Hàng đặt trước');
+
         return [
             'brand' => $resolve('product_detail_brand'),
             'origin' => $resolve('product_detail_origin'),
@@ -866,6 +1117,8 @@ class Config extends Model
             'condition' => $resolve('product_detail_condition'),
             'stock_status' => $resolve('product_detail_stock_status'),
             'technical_support' => $resolve('product_detail_support'),
+            'show_price_stock' => self::parseBooleanSetting($raw['product_show_price_stock'] ?? false, false),
+            'preorder_badge_text' => $preorderText,
         ];
     }
 

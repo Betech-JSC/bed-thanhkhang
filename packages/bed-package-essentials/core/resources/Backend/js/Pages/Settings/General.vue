@@ -723,6 +723,599 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- T2-04: Sản phẩm — Giá & Tồn kho -->
+                <div class="card">
+                    <div class="card-header font-bold text-slate-800">
+                        Sản phẩm — Giá &amp; Tồn kho
+                    </div>
+                    <div class="card-body">
+                        <p class="text-xs text-slate-500 mb-4">
+                            Bật/tắt hiển thị Giá bán, Số lượng tồn kho và nhãn &quot;Hàng đặt trước&quot; trên Website (Danh sách sản phẩm &amp; Chi tiết sản phẩm). Mặc định TẮT cho đến khi nhập đủ dữ liệu từng sản phẩm.
+                        </p>
+                        <Field
+                            v-model="form.product_show_price_stock"
+                            :field="{
+                                type: 'checkbox',
+                                label: 'Hiển thị Giá bán, Số lượng tồn kho & nhãn Hàng đặt trước trên Website',
+                                name: 'product_show_price_stock',
+                            }"
+                        />
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+                            <Field
+                                v-model="form.product_preorder_badge_text"
+                                :field="{
+                                    label: 'Nhãn Hàng đặt trước (VI)',
+                                    name: 'product_preorder_badge_text',
+                                    placeholder: 'VD: Hàng đặt trước',
+                                }"
+                            />
+                            <Field
+                                v-model="form.product_preorder_badge_text_en"
+                                :field="{
+                                    label: 'Nhãn Hàng đặt trước (EN)',
+                                    name: 'product_preorder_badge_text_en',
+                                    placeholder: 'VD: Pre-order (để trống lấy Tiếng Việt)',
+                                }"
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- T2-01: Trang chủ — Khối Logo Đối tác -->
+                <div class="card">
+                    <div class="card-header font-bold text-slate-800">
+                        Trang chủ — Khối Logo Đối tác
+                    </div>
+                    <div class="card-body">
+                        <p class="text-xs text-slate-500 mb-4">
+                            Quản lý danh sách logo tại mục Banner &amp; Hero Trang chủ &rarr; vị trí <strong>Logo Đối tác (Trang chủ)</strong> (<code>HOME_PARTNERS</code>). Mặc định TẮT trên website chính thức.
+                        </p>
+                        <Field
+                            v-model="form.home_partners_enabled"
+                            :field="{
+                                type: 'checkbox',
+                                label: 'Hiển thị khối Logo Đối tác trên Trang chủ',
+                                name: 'home_partners_enabled',
+                            }"
+                        />
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+                            <Field
+                                v-model="form.home_partners_title"
+                                :field="{
+                                    label: 'Tiêu đề khối Đối tác (VI)',
+                                    name: 'home_partners_title',
+                                    placeholder: 'VD: Đối tác & Khách hàng tiêu biểu',
+                                }"
+                            />
+                            <Field
+                                v-model="form.home_partners_title_en"
+                                :field="{
+                                    label: 'Tiêu đề khối Đối tác (EN)',
+                                    name: 'home_partners_title_en',
+                                    placeholder: 'VD: Partners & Clients (để trống lấy Tiếng Việt)',
+                                }"
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- T2-02: Chân trang (Footer) -->
+                <div class="card">
+                    <div class="card-header font-bold text-slate-800">
+                        Chân trang (Footer)
+                    </div>
+                    <div class="card-body">
+                        <p class="text-xs text-slate-500 mb-4">
+                            Tùy chỉnh mô tả chân trang, tiêu đề 3 cột, nhãn địa chỉ và dòng bản quyền. Để trống để dùng giá trị mặc định.
+                        </p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.footer_description"
+                                :field="{
+                                    type: 'textarea',
+                                    rows: 3,
+                                    label: 'Mô tả riêng chân trang (VI)',
+                                    name: 'footer_description',
+                                    placeholder: 'Để trống sẽ tự lấy Mô tả ngắn doanh nghiệp',
+                                }"
+                            />
+                            <Field
+                                v-model="form.footer_description_en"
+                                :field="{
+                                    type: 'textarea',
+                                    rows: 3,
+                                    label: 'Mô tả riêng chân trang (EN)',
+                                    name: 'footer_description_en',
+                                    placeholder: 'Để trống tự động lấy Tiếng Việt',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.footer_col1_title"
+                                :field="{
+                                    label: 'Tiêu đề cột 1 — Danh mục (VI)',
+                                    name: 'footer_col1_title',
+                                    placeholder: 'VD: Danh mục sản phẩm',
+                                }"
+                            />
+                            <Field
+                                v-model="form.footer_col1_title_en"
+                                :field="{
+                                    label: 'Tiêu đề cột 1 — Danh mục (EN)',
+                                    name: 'footer_col1_title_en',
+                                    placeholder: 'VD: Product Categories',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.footer_col2_title"
+                                :field="{
+                                    label: 'Tiêu đề cột 2 — Chính sách (VI)',
+                                    name: 'footer_col2_title',
+                                    placeholder: 'VD: Chính sách',
+                                }"
+                            />
+                            <Field
+                                v-model="form.footer_col2_title_en"
+                                :field="{
+                                    label: 'Tiêu đề cột 2 — Chính sách (EN)',
+                                    name: 'footer_col2_title_en',
+                                    placeholder: 'VD: Policies',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.footer_col3_title"
+                                :field="{
+                                    label: 'Tiêu đề cột 3 — Liên hệ (VI)',
+                                    name: 'footer_col3_title',
+                                    placeholder: 'VD: Thông tin liên hệ',
+                                }"
+                            />
+                            <Field
+                                v-model="form.footer_col3_title_en"
+                                :field="{
+                                    label: 'Tiêu đề cột 3 — Liên hệ (EN)',
+                                    name: 'footer_col3_title_en',
+                                    placeholder: 'VD: Contact Information',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.footer_address_label"
+                                :field="{
+                                    label: 'Nhãn địa chỉ Trụ sở (VI)',
+                                    name: 'footer_address_label',
+                                    placeholder: 'VD: Trụ sở',
+                                }"
+                            />
+                            <Field
+                                v-model="form.footer_address_label_en"
+                                :field="{
+                                    label: 'Nhãn địa chỉ Trụ sở (EN)',
+                                    name: 'footer_address_label_en',
+                                    placeholder: 'VD: Headquarters',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.footer_showroom_label"
+                                :field="{
+                                    label: 'Nhãn địa chỉ VPGD & Showroom (VI)',
+                                    name: 'footer_showroom_label',
+                                    placeholder: 'VD: VPGD & Showroom',
+                                }"
+                            />
+                            <Field
+                                v-model="form.footer_showroom_label_en"
+                                :field="{
+                                    label: 'Nhãn địa chỉ VPGD & Showroom (EN)',
+                                    name: 'footer_showroom_label_en',
+                                    placeholder: 'VD: Office & Showroom',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.copyright_name"
+                                :field="{
+                                    label: 'Tên thương hiệu bản quyền (VI)',
+                                    name: 'copyright_name',
+                                    placeholder: 'VD: THÀNH KHANG',
+                                }"
+                            />
+                            <Field
+                                v-model="form.copyright_name_en"
+                                :field="{
+                                    label: 'Tên thương hiệu bản quyền (EN)',
+                                    name: 'copyright_name_en',
+                                    placeholder: 'VD: THANH KHANG',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.footer_copyright_text"
+                                :field="{
+                                    label: 'Toàn văn dòng Copyright tùy chỉnh (VI)',
+                                    name: 'footer_copyright_text',
+                                    placeholder: 'VD: © 2026 Công ty TNHH Thành Khang (để trống dùng mẫu tự động)',
+                                }"
+                            />
+                            <Field
+                                v-model="form.footer_copyright_text_en"
+                                :field="{
+                                    label: 'Toàn văn dòng Copyright tùy chỉnh (EN)',
+                                    name: 'footer_copyright_text_en',
+                                    placeholder: 'Để trống tự động lấy Tiếng Việt hoặc mẫu mặc định',
+                                }"
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- T2-03: Form Yêu cầu Báo giá & Nội dung xung quanh -->
+                <div class="card">
+                    <div class="card-header font-bold text-slate-800">
+                        Form Yêu cầu Báo giá &amp; Nội dung xung quanh
+                    </div>
+                    <div class="card-body">
+                        <p class="text-xs text-slate-500 mb-4">
+                            Tùy chỉnh tiêu đề, mô tả, 4 dòng cam kết và chữ hiển thị trên Popup báo giá, Khối liên hệ Trang chủ và Trang Liên hệ. Để trống để dùng mặc định.
+                        </p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.quote_popup_title"
+                                :field="{
+                                    label: 'Tiêu đề Popup báo giá (VI)',
+                                    name: 'quote_popup_title',
+                                    placeholder: 'VD: Báo giá & tư vấn chọn vật tư',
+                                }"
+                            />
+                            <Field
+                                v-model="form.quote_popup_title_en"
+                                :field="{
+                                    label: 'Tiêu đề Popup báo giá (EN)',
+                                    name: 'quote_popup_title_en',
+                                    placeholder: 'Để trống tự động lấy Tiếng Việt',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.quote_popup_subtitle"
+                                :field="{
+                                    type: 'textarea',
+                                    rows: 2,
+                                    label: 'Mô tả ngắn Popup báo giá (VI)',
+                                    name: 'quote_popup_subtitle',
+                                }"
+                            />
+                            <Field
+                                v-model="form.quote_popup_subtitle_en"
+                                :field="{
+                                    type: 'textarea',
+                                    rows: 2,
+                                    label: 'Mô tả ngắn Popup báo giá (EN)',
+                                    name: 'quote_popup_subtitle_en',
+                                    placeholder: 'Để trống tự động lấy Tiếng Việt',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.home_contact_commitment_1"
+                                :field="{
+                                    label: 'Dòng cam kết 1 (VI)',
+                                    name: 'home_contact_commitment_1',
+                                    placeholder: 'VD: Tư vấn chọn đúng mã & quy cách vật tư',
+                                }"
+                            />
+                            <Field
+                                v-model="form.home_contact_commitment_1_en"
+                                :field="{
+                                    label: 'Dòng cam kết 1 (EN)',
+                                    name: 'home_contact_commitment_1_en',
+                                    placeholder: 'Để trống tự động lấy Tiếng Việt',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.home_contact_commitment_2"
+                                :field="{
+                                    label: 'Dòng cam kết 2 (VI)',
+                                    name: 'home_contact_commitment_2',
+                                    placeholder: 'VD: Giao hàng tận chân công trình',
+                                }"
+                            />
+                            <Field
+                                v-model="form.home_contact_commitment_2_en"
+                                :field="{
+                                    label: 'Dòng cam kết 2 (EN)',
+                                    name: 'home_contact_commitment_2_en',
+                                    placeholder: 'Để trống tự động lấy Tiếng Việt',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.home_contact_commitment_3"
+                                :field="{
+                                    label: 'Dòng cam kết 3 (VI)',
+                                    name: 'home_contact_commitment_3',
+                                    placeholder: 'VD: Đầy đủ CO/CQ, hóa đơn VAT',
+                                }"
+                            />
+                            <Field
+                                v-model="form.home_contact_commitment_3_en"
+                                :field="{
+                                    label: 'Dòng cam kết 3 (EN)',
+                                    name: 'home_contact_commitment_3_en',
+                                    placeholder: 'Để trống tự động lấy Tiếng Việt',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.home_contact_commitment_4"
+                                :field="{
+                                    label: 'Dòng cam kết 4 (VI)',
+                                    name: 'home_contact_commitment_4',
+                                    placeholder: 'VD: Cam kết bảo hành chính hãng',
+                                }"
+                            />
+                            <Field
+                                v-model="form.home_contact_commitment_4_en"
+                                :field="{
+                                    label: 'Dòng cam kết 4 (EN)',
+                                    name: 'home_contact_commitment_4_en',
+                                    placeholder: 'Để trống tự động lấy Tiếng Việt',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.contact_form_title"
+                                :field="{
+                                    label: 'Tiêu đề khối Form Trang Liên hệ (VI)',
+                                    name: 'contact_form_title',
+                                }"
+                            />
+                            <Field
+                                v-model="form.contact_form_title_en"
+                                :field="{
+                                    label: 'Tiêu đề khối Form Trang Liên hệ (EN)',
+                                    name: 'contact_form_title_en',
+                                    placeholder: 'Để trống tự động lấy Tiếng Việt',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.contact_form_description"
+                                :field="{
+                                    type: 'textarea',
+                                    rows: 2,
+                                    label: 'Mô tả khối Form Trang Liên hệ (VI)',
+                                    name: 'contact_form_description',
+                                }"
+                            />
+                            <Field
+                                v-model="form.contact_form_description_en"
+                                :field="{
+                                    type: 'textarea',
+                                    rows: 2,
+                                    label: 'Mô tả khối Form Trang Liên hệ (EN)',
+                                    name: 'contact_form_description_en',
+                                    placeholder: 'Để trống tự động lấy Tiếng Việt',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.rfq_tab_quote"
+                                :field="{
+                                    label: 'Tên Tab 1 — Yêu cầu báo giá (VI)',
+                                    name: 'rfq_tab_quote',
+                                    placeholder: 'VD: Yêu cầu báo giá (<= 25 ký tự)',
+                                }"
+                            />
+                            <Field
+                                v-model="form.rfq_tab_quote_en"
+                                :field="{
+                                    label: 'Tên Tab 1 — Yêu cầu báo giá (EN)',
+                                    name: 'rfq_tab_quote_en',
+                                    placeholder: 'VD: Request a Quote',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.rfq_tab_consult"
+                                :field="{
+                                    label: 'Tên Tab 2 — Tư vấn kỹ thuật (VI)',
+                                    name: 'rfq_tab_consult',
+                                    placeholder: 'VD: Tư vấn kỹ thuật (<= 25 ký tự)',
+                                }"
+                            />
+                            <Field
+                                v-model="form.rfq_tab_consult_en"
+                                :field="{
+                                    label: 'Tên Tab 2 — Tư vấn kỹ thuật (EN)',
+                                    name: 'rfq_tab_consult_en',
+                                    placeholder: 'VD: Technical Consultation',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.rfq_submit_label"
+                                :field="{
+                                    label: 'Chữ nút Gửi yêu cầu (VI)',
+                                    name: 'rfq_submit_label',
+                                    placeholder: 'VD: Gửi yêu cầu báo giá',
+                                }"
+                            />
+                            <Field
+                                v-model="form.rfq_submit_label_en"
+                                :field="{
+                                    label: 'Chữ nút Gửi yêu cầu (EN)',
+                                    name: 'rfq_submit_label_en',
+                                    placeholder: 'VD: Submit Quote Request',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.rfq_file_label"
+                                :field="{
+                                    label: 'Nhãn ô đính kèm tệp (VI)',
+                                    name: 'rfq_file_label',
+                                    placeholder: 'VD: Đính kèm bản vẽ / danh sách vật tư',
+                                }"
+                            />
+                            <Field
+                                v-model="form.rfq_file_label_en"
+                                :field="{
+                                    label: 'Nhãn ô đính kèm tệp (EN)',
+                                    name: 'rfq_file_label_en',
+                                    placeholder: 'Để trống tự động lấy Tiếng Việt',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.rfq_file_hint"
+                                :field="{
+                                    type: 'textarea',
+                                    rows: 2,
+                                    label: 'Gợi ý định dạng tệp đính kèm (VI)',
+                                    name: 'rfq_file_hint',
+                                    placeholder: 'VD: Hỗ trợ PDF, Excel, Word, ảnh, CAD (tối đa 10MB)',
+                                }"
+                            />
+                            <Field
+                                v-model="form.rfq_file_hint_en"
+                                :field="{
+                                    type: 'textarea',
+                                    rows: 2,
+                                    label: 'Gợi ý định dạng tệp đính kèm (EN)',
+                                    name: 'rfq_file_hint_en',
+                                    placeholder: 'Để trống tự động lấy Tiếng Việt',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.rfq_success_title"
+                                :field="{
+                                    label: 'Tiêu đề thông báo gửi thành công (VI)',
+                                    name: 'rfq_success_title',
+                                }"
+                            />
+                            <Field
+                                v-model="form.rfq_success_title_en"
+                                :field="{
+                                    label: 'Tiêu đề thông báo gửi thành công (EN)',
+                                    name: 'rfq_success_title_en',
+                                    placeholder: 'Để trống tự động lấy Tiếng Việt',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.rfq_success_message"
+                                :field="{
+                                    type: 'textarea',
+                                    rows: 2,
+                                    label: 'Nội dung thông báo gửi thành công (VI)',
+                                    name: 'rfq_success_message',
+                                }"
+                            />
+                            <Field
+                                v-model="form.rfq_success_message_en"
+                                :field="{
+                                    type: 'textarea',
+                                    rows: 2,
+                                    label: 'Nội dung thông báo gửi thành công (EN)',
+                                    name: 'rfq_success_message_en',
+                                    placeholder: 'Để trống tự động lấy Tiếng Việt',
+                                }"
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- B2 Quick Win: Trang Tin tức — Widget Tư vấn Sidebar -->
+                <div class="card">
+                    <div class="card-header font-bold text-slate-800">
+                        Trang Tin tức — Widget Tư vấn Sidebar
+                    </div>
+                    <div class="card-body">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.post_sidebar_cta_title"
+                                :field="{
+                                    label: 'Tiêu đề Widget Tư vấn (VI)',
+                                    name: 'post_sidebar_cta_title',
+                                }"
+                            />
+                            <Field
+                                v-model="form.post_sidebar_cta_title_en"
+                                :field="{
+                                    label: 'Tiêu đề Widget Tư vấn (EN)',
+                                    name: 'post_sidebar_cta_title_en',
+                                    placeholder: 'Để trống tự động lấy Tiếng Việt',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.post_sidebar_cta_desc"
+                                :field="{
+                                    type: 'textarea',
+                                    rows: 2,
+                                    label: 'Mô tả Widget Tư vấn (VI)',
+                                    name: 'post_sidebar_cta_desc',
+                                }"
+                            />
+                            <Field
+                                v-model="form.post_sidebar_cta_desc_en"
+                                :field="{
+                                    type: 'textarea',
+                                    rows: 2,
+                                    label: 'Mô tả Widget Tư vấn (EN)',
+                                    name: 'post_sidebar_cta_desc_en',
+                                    placeholder: 'Để trống tự động lấy Tiếng Việt',
+                                }"
+                            />
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field
+                                v-model="form.post_sidebar_cta_btn"
+                                :field="{
+                                    label: 'Chữ nút Widget Tư vấn (VI)',
+                                    name: 'post_sidebar_cta_btn',
+                                }"
+                            />
+                            <Field
+                                v-model="form.post_sidebar_cta_btn_en"
+                                :field="{
+                                    label: 'Chữ nút Widget Tư vấn (EN)',
+                                    name: 'post_sidebar_cta_btn_en',
+                                    placeholder: 'Để trống tự động lấy Tiếng Việt',
+                                }"
+                            />
+                        </div>
+                    </div>
+                </div>
                 <SeoFields
                     :modelValue="form"
                     @update:modelValue="form = $event"
@@ -755,6 +1348,18 @@ function parseJsonMedia(val) {
     return val
 }
 
+function parseBooleanSetting(val, defaultValue = false) {
+    if (val === undefined || val === null || val === '') return defaultValue
+    if (typeof val === 'boolean') return val
+    if (typeof val === 'number') return val === 1
+    if (typeof val === 'string') {
+        const normalized = val.trim().toLowerCase()
+        if (['1', 'true', 'yes', 'on'].includes(normalized)) return true
+        if (['0', 'false', 'no', 'off'].includes(normalized)) return false
+    }
+    return defaultValue
+}
+
 function buildGeneralFormData(item) {
     const raw = { ...(item || {}) }
     delete raw.tax_code
@@ -765,6 +1370,8 @@ function buildGeneralFormData(item) {
         general_logo: parseJsonMedia(item?.general_logo),
         general_tax_code: item?.general_tax_code || item?.tax_code || '',
         map_iframe: item?.map_iframe || item?.general_map_iframe || '',
+        home_partners_enabled: parseBooleanSetting(item?.home_partners_enabled, false),
+        product_show_price_stock: parseBooleanSetting(item?.product_show_price_stock, false),
     }
 }
 

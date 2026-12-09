@@ -378,14 +378,22 @@ class ProductController extends Controller
                 $productSchema['sku'] = $sku;
             }
 
-            if ($hasPrice && $formattedPrice !== null) {
+            $showPriceStock = (bool) ($generalSettings['product_show_price_stock'] ?? false);
+            $isPreorder = array_key_exists('is_preorder', $details)
+                ? (bool) $details['is_preorder']
+                : (!((bool) ($details['is_stock'] ?? false))
+                    || (isset($details['stock_quantity']) && $details['stock_quantity'] !== null && (int) $details['stock_quantity'] <= 0));
+
+            if ($showPriceStock && $hasPrice && $formattedPrice !== null) {
                 $productSchema['offers'] = [
                     '@type' => 'Offer',
                     'url' => $productUrl,
                     'priceCurrency' => 'VND',
                     'price' => $formattedPrice,
                     'itemCondition' => 'https://schema.org/NewCondition',
-                    'availability' => 'https://schema.org/InStock',
+                    'availability' => $isPreorder
+                        ? 'https://schema.org/PreOrder'
+                        : 'https://schema.org/InStock',
                     'seller' => [
                         '@type' => 'Organization',
                         'name' => $brandName,
@@ -454,6 +462,8 @@ class ProductController extends Controller
                     'condition' => null,
                     'stock_status' => null,
                     'technical_support' => null,
+                    'show_price_stock' => false,
+                    'preorder_badge_text' => $isEn ? 'Pre-order' : 'Hàng đặt trước',
                 ];
 
             $data = [

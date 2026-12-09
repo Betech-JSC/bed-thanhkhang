@@ -363,6 +363,46 @@ class HomeController extends Controller
                         ->values()
                         ->all();
 
+                    // Home Partners section (T2-01 — HOME_PARTNERS slider + general settings toggle, default OFF)
+                    $partnersSettings = Config::getHomePartnersSettings($locale);
+                    $rawPartners = Schema::hasTable('sliders')
+                        ? Slider::getByPosition('HOME_PARTNERS')
+                        : [];
+                    if ($rawPartners instanceof \Illuminate\Support\Collection) {
+                        $rawPartnerList = $rawPartners->values()->all();
+                    } elseif (is_array($rawPartners)) {
+                        $rawPartnerList = array_is_list($rawPartners) ? array_values($rawPartners) : [$rawPartners];
+                    } else {
+                        $rawPartnerList = [];
+                    }
+
+                    $partnerItems = array_values(array_map(function ($item) use ($normalizeLocalAssetUrl) {
+                        $itemArr = is_array($item) ? $item : (array) $item;
+                        $img = is_array($itemArr['image'] ?? null) ? $itemArr['image'] : [];
+                        $title = (string) ($itemArr['title'] ?? '');
+                        $rawLink = $itemArr['link'] ?? ($itemArr['primary_cta_link'] ?? null);
+                        $link = is_string($rawLink) && trim($rawLink) !== '' && trim($rawLink) !== '#'
+                            ? trim($rawLink)
+                            : null;
+
+                        return [
+                            'id' => $itemArr['id'] ?? null,
+                            'title' => $title,
+                            'link' => $link,
+                            'target' => $itemArr['target'] ?? null,
+                            'image' => [
+                                'url' => $normalizeLocalAssetUrl($img['url'] ?? null),
+                                'alt' => $img['alt'] ?? strip_tags($title),
+                            ],
+                        ];
+                    }, array_filter($rawPartnerList)));
+
+                    $partnersSection = [
+                        'enabled' => (bool) ($partnersSettings['enabled'] ?? false),
+                        'title' => (string) ($partnersSettings['title'] ?? ''),
+                        'items' => $partnerItems,
+                    ];
+
                     // Prepare Response Data
                     return [
                         'sliders' => $sliders,
@@ -370,6 +410,7 @@ class HomeController extends Controller
                         'categoriesCtaBanner' => $categoriesCtaBanner,
                         'trustSection' => $trustSection,
                         'processSection' => $processSection,
+                        'partnersSection' => $partnersSection,
                         'contactSection' => Config::getHomeContactSettings($locale),
                         'categories' => $categories,
                         'featured_posts' => $featured_posts,
@@ -381,6 +422,11 @@ class HomeController extends Controller
                         'categoriesCtaBanner' => null,
                         'trustSection' => null,
                         'processSection' => null,
+                        'partnersSection' => [
+                            'enabled' => false,
+                            'title' => '',
+                            'items' => [],
+                        ],
                         'contactSection' => null,
                         'categories' => [],
                         'featured_posts' => [],
@@ -567,6 +613,7 @@ class HomeController extends Controller
                         ],
                         'price' => $product->price ? (float)$product->price : null,
                         'compare_at_price' => $product->compare_at_price ? (float)$product->compare_at_price : null,
+                        ...$product->resolveStockState(),
                         'category_id' => $firstCat?->id,
                         'category' => $firstCat ? [
                             'id' => $firstCat->id,

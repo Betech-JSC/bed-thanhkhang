@@ -10,10 +10,96 @@ use App\Models\Post\PostCategory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use JamstackVietnam\MetaPage\Models\MetaPage;
+use JamstackVietnam\Slider\Models\Slider;
 
 class PostController extends Controller
 {
     public $model = Post::class;
+
+    protected function normalizeLocalAssetUrl(?string $url): ?string
+    {
+        if (!is_string($url) || trim($url) === '') {
+            return null;
+        }
+        $url = trim($url);
+        if (str_starts_with($url, '/')) {
+            return $url;
+        }
+        $parsedPath = parse_url($url, PHP_URL_PATH);
+        if (
+            is_string($parsedPath) &&
+            (str_starts_with($parsedPath, '/assets/') ||
+                str_starts_with($parsedPath, '/images/') ||
+                str_starts_with($parsedPath, '/static/'))
+        ) {
+            $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+            $reqHost = request()?->getHost();
+            $urlHost = parse_url($url, PHP_URL_HOST);
+            if (in_array($urlHost, array_filter([$appHost, $reqHost, 'localhost', '127.0.0.1']), true)) {
+                return $parsedPath;
+            }
+        }
+        if (str_starts_with($url, 'assets/') || str_starts_with($url, 'images/') || str_starts_with($url, 'static/')) {
+            return '/' . $url;
+        }
+        return $url;
+    }
+
+    protected function normalizeSliderBanner($rawBanner): ?array
+    {
+        if ($rawBanner instanceof \Illuminate\Support\Collection) {
+            $rawBanner = $rawBanner->first();
+        } elseif (is_array($rawBanner) && array_is_list($rawBanner)) {
+            $rawBanner = $rawBanner[0] ?? null;
+        }
+
+        if (!is_array($rawBanner) || empty($rawBanner)) {
+            return null;
+        }
+
+        $sanitizeLink = static function ($value): ?string {
+            if (!is_string($value)) {
+                return null;
+            }
+            $trimmed = trim($value);
+            return ($trimmed === '' || $trimmed === '#') ? null : $trimmed;
+        };
+
+        $img = is_array($rawBanner['image'] ?? null) ? $rawBanner['image'] : [];
+        $imgMobile = is_array($rawBanner['image_mobile'] ?? null) ? $rawBanner['image_mobile'] : [];
+        $fallbackAlt = trim((string) preg_replace(
+            '/\s+/',
+            ' ',
+            str_replace("\u{00A0}", ' ', html_entity_decode(strip_tags((string) ($rawBanner['title'] ?? '')), ENT_QUOTES | ENT_HTML5, 'UTF-8'))
+        ));
+        $desktopUrl = $this->normalizeLocalAssetUrl($img['url'] ?? null);
+        $mobileUrl = $this->normalizeLocalAssetUrl($imgMobile['url'] ?? null) ?? $desktopUrl;
+        $link = $sanitizeLink($rawBanner['link'] ?? null);
+
+        return [
+            'id' => $rawBanner['id'] ?? null,
+            'subtitle' => $rawBanner['subtitle'] ?? null,
+            'title' => $rawBanner['title'] ?? '',
+            'description' => $rawBanner['description'] ?? null,
+            'primary_cta_text' => $rawBanner['primary_cta_text'] ?? null,
+            'primary_cta_link' => $sanitizeLink($rawBanner['primary_cta_link'] ?? null) ?? $link,
+            'secondary_cta_text' => $rawBanner['secondary_cta_text'] ?? null,
+            'secondary_cta_link' => $sanitizeLink($rawBanner['secondary_cta_link'] ?? null),
+            'link' => $link,
+            'target' => $rawBanner['target'] ?? null,
+            'is_video' => (bool) ($rawBanner['is_video'] ?? false),
+            'position_display' => $rawBanner['position_display'] ?? null,
+            'custom_fields' => $rawBanner['custom_fields'] ?? null,
+            'image' => [
+                'url' => $desktopUrl,
+                'alt' => $img['alt'] ?? $fallbackAlt,
+            ],
+            'image_mobile' => [
+                'url' => $mobileUrl,
+                'alt' => $imgMobile['alt'] ?? ($img['alt'] ?? $fallbackAlt),
+            ],
+        ];
+    }
 
     public function index()
     {
@@ -28,9 +114,19 @@ class PostController extends Controller
                     ->get()
                     ->map(fn($item) => $item->transform());
 
+                $heroBanner = null;
+                try {
+                    if (Schema::hasTable('sliders')) {
+                        $heroBanner = $this->normalizeSliderBanner(Slider::getByPosition('BANNER_POST_HERO'));
+                    }
+                } catch (\Throwable $e) {
+                    $heroBanner = null;
+                }
+
                 return [
                     'posts' => $posts,
                     'courses' => [],
+                    'heroBanner' => $heroBanner,
                 ];
             });
 

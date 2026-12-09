@@ -23,6 +23,13 @@
             >
                 <span class="w-10 h-[3px] rounded-[2px] bg-[#CDD5DF]" />
             </div>
+            <span
+                v-if="showPreOrderBadge"
+                data-testid="product-card-preorder-badge"
+                class="pointer-events-none select-none absolute top-2 left-2 sm:top-2.5 sm:left-2.5 z-10 inline-flex items-center px-2 py-0.5 rounded-[4px] bg-[#00284B]/90 text-[#FAFAFA] text-[11px] sm:text-[12px] font-semibold leading-[1.35] shadow-xs max-w-[calc(100%-16px)] truncate"
+            >
+                {{ preOrderLabel }}
+            </span>
         </div>
 
         <!-- Product Info & CTA (Figma I979:30462;754:22350) -->
@@ -59,10 +66,65 @@ const props = defineProps({
         type: Object,
         required: true,
     },
+    showPriceStock: {
+        type: [Boolean, Number, String],
+        default: null,
+    },
 })
 
 const instance = getCurrentInstance()
-const { translate, currentLocale, isEn } = useTranslate()
+const { translate, currentLocale, isEn, pageProps } = useTranslate()
+
+function parseBooleanFlag(value) {
+    if (value === true || value === 1) return true
+    if (typeof value === 'string') {
+        const normalized = value.trim().toLowerCase()
+        return normalized === '1' || normalized === 'true'
+    }
+    return false
+}
+
+const globalConfig = computed(() => ({
+    ...(pageProps.value?.global || {}),
+    ...(pageProps.value?.configs || {}),
+}))
+
+const isPriceStockEnabled = computed(() => {
+    if (props.showPriceStock !== null && props.showPriceStock !== undefined) {
+        return parseBooleanFlag(props.showPriceStock)
+    }
+    return parseBooleanFlag(globalConfig.value?.product_show_price_stock)
+})
+
+const isPreOrder = computed(() => {
+    const p = props.product
+    if (!p || typeof p !== 'object') return false
+    if (typeof p.is_preorder === 'boolean') return p.is_preorder
+    if (p.is_stock === false || p.is_stock === 0 || p.is_stock === '0') return true
+    if (
+        p.stock_quantity !== null &&
+        p.stock_quantity !== undefined &&
+        p.stock_quantity !== '' &&
+        !Number.isNaN(Number(p.stock_quantity)) &&
+        Number(p.stock_quantity) <= 0
+    ) {
+        return true
+    }
+    return false
+})
+
+const preOrderLabel = computed(() => {
+    const rawCustom = isEn.value
+        ? globalConfig.value?.product_preorder_badge_text_en ||
+          globalConfig.value?.product_preorder_badge_text
+        : globalConfig.value?.product_preorder_badge_text
+    if (typeof rawCustom === 'string' && rawCustom.trim() !== '') {
+        return rawCustom.trim()
+    }
+    return translate('Hàng đặt trước')
+})
+
+const showPreOrderBadge = computed(() => Boolean(isPriceStockEnabled.value && isPreOrder.value))
 
 function safeRoute(name, params, fallback) {
     const proxy = instance?.proxy

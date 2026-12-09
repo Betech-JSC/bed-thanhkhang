@@ -52,6 +52,15 @@
                 </span>
             </div>
 
+            <!-- Pre-order Eyebrow Badge (Only rendered when CMS toggle is ON & product is pre-order) -->
+            <span
+                v-if="isPreorder"
+                data-testid="pdp-preorder-badge"
+                class="pointer-events-none select-none absolute top-3 left-3 md:top-4 md:left-4 z-10 inline-flex items-center px-2.5 py-1 rounded-[4px] bg-[#00284B]/90 text-[#FAFAFA] text-[12px] md:text-[13px] font-semibold leading-[1.3] tracking-[0.01em] shadow-xs"
+            >
+                {{ resolvedPreorderLabel }}
+            </span>
+
             <!-- Navigation Chevrons -->
             <button
                 v-if="galleryList.length > 1"
@@ -223,6 +232,14 @@ export default {
             type: String,
             default: '',
         },
+        isPreorder: {
+            type: Boolean,
+            default: false,
+        },
+        preorderLabel: {
+            type: String,
+            default: '',
+        },
     },
     data() {
         return {
@@ -256,6 +273,11 @@ export default {
         }
     },
     computed: {
+        resolvedPreorderLabel() {
+            const custom = typeof this.preorderLabel === 'string' ? this.preorderLabel.trim() : ''
+            if (custom) return custom
+            return typeof this.tt === 'function' ? this.tt('Hàng đặt trước') : 'Hàng đặt trước'
+        },
         galleryList() {
             if (!Array.isArray(this.images) || this.images.length === 0) {
                 return []

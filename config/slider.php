@@ -102,5 +102,20 @@ return [
             'value' => 'HOME_PROCESS_STEPS',
             'banner' => false,
         ],
+        'HOME_PARTNERS' => [
+            'title' => 'Logo Đối tác (Trang chủ)',
+            'value' => 'HOME_PARTNERS',
+            'banner' => false,
+        ],
+        'BANNER_POST_HERO' => [
+            'title' => 'Hero Banner Trang Tin tức',
+            'value' => 'BANNER_POST_HERO',
+            'banner' => true,
+        ],
+        'BANNER_CONTACT_HERO' => [
+            'title' => 'Hero Banner Trang Liên hệ',
+            'value' => 'BANNER_CONTACT_HERO',
+            'banner' => true,
+        ],
     ]
 ];

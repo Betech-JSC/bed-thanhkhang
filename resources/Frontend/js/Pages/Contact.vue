@@ -15,34 +15,60 @@
 
     <div class="bg-surface text-ink-body">
         <!-- ======================================================== -->
-        <!-- HERO BANNER — Liên hệ (Figma 939:2604, 1440×252)          -->
+        <!-- HERO BANNER — Liên hệ (Figma 939:2604, 1440×252 / CMS BANNER_CONTACT_HERO) -->
         <!-- ======================================================== -->
         <section class="relative w-full overflow-hidden bg-dark min-h-[220px] lg:min-h-[252px] flex items-center">
-            <img
-                src="/assets/images/contact/lien-he-hero.webp"
-                alt=""
-                aria-hidden="true"
-                width="1920"
-                height="336"
-                class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
-                loading="eager"
-            />
+            <picture class="absolute inset-0 block w-full h-full pointer-events-none select-none">
+                <source
+                    v-if="heroMobileImageUrl && heroMobileImageUrl !== heroDesktopImageUrl"
+                    media="(max-width: 767px)"
+                    :srcset="heroMobileImageUrl"
+                />
+                <img
+                    :src="heroDesktopImageUrl"
+                    :alt="heroImageAlt"
+                    :aria-hidden="!heroImageAlt ? 'true' : undefined"
+                    width="1920"
+                    height="336"
+                    class="w-full h-full object-cover object-center pointer-events-none select-none"
+                    loading="eager"
+                    @error="handleHeroImageError"
+                />
+            </picture>
             <div class="hero-scrim absolute inset-0 pointer-events-none" aria-hidden="true" />
             <div class="app-container-narrow relative z-10 py-10 lg:py-0">
-                <div class="flex flex-col gap-5 max-w-[580px]">
-                    <nav :aria-label="tt('Breadcrumb')" class="flex items-center gap-2 text-[14px]">
+                <div
+                    class="flex flex-col gap-5 max-w-[580px]"
+                    :style="heroBoxAlignStyle"
+                >
+                    <nav
+                        :aria-label="tt('Breadcrumb')"
+                        class="w-full flex items-center gap-2 text-[14px]"
+                        :style="[heroSubtitleStyle, heroFlexJustifyStyle]"
+                    >
                         <Link :href="homeHref" class="text-gray-modern-300 hover:text-white transition-colors">
                             {{ tt('Trang chủ') }}
                         </Link>
                         <span class="text-gray-modern-300" aria-hidden="true">/</span>
-                        <span class="font-medium text-surface" aria-current="page">{{ tt('Liên hệ') }}</span>
+                        <span class="font-medium text-surface" aria-current="page">{{ heroBreadcrumbLabel }}</span>
                     </nav>
-                    <div class="flex flex-col gap-2">
-                        <h1 class="text-h1-page-mobile lg:text-h1-page font-bold text-surface uppercase">
-                            {{ tt('LIÊN HỆ VỚI CHÚNG TÔI') }}
+                    <div
+                        class="w-full flex flex-col gap-2"
+                        :style="heroHasTextAlign ? { alignItems: heroBoxAlignStyle.alignItems } : {}"
+                    >
+                        <h1
+                            class="font-bold text-surface uppercase break-words"
+                            :class="heroHasTitleSize ? '' : 'text-h1-page-mobile lg:text-h1-page'"
+                            :style="heroTitleStyle"
+                        >
+                            {{ heroTitle }}
                         </h1>
-                        <p class="text-[14px] leading-[1.6] text-white max-w-[400px] drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]">
-                            {{ tt('Đội ngũ tư vấn viên của Thành Khang luôn sẵn sàng hỗ trợ báo giá, tư vấn kỹ thuật và cung ứng vật tư chính hãng trên toàn quốc') }}
+                        <p
+                            v-if="heroDescription"
+                            class="text-[14px] leading-[1.6] text-white max-w-[400px] drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)] break-words"
+                            :style="heroDescriptionStyle"
+                        >
+                            {{ heroDescription }}
                         </p>
                     </div>
                 </div>
@@ -85,14 +111,14 @@
         <!-- ======================================================== -->
         <section class="pt-6 pb-10 lg:pt-10 lg:pb-20">
             <div class="app-container-narrow grid grid-cols-1 lg:grid-cols-[448px_minmax(0,627px)] lg:justify-between gap-8 lg:gap-10">
-                <!-- Left: Support & Commitments (mapped to match QuotePopupModal) -->
+                <!-- Left: Support & Commitments (CMS-bound with safe fallback matching QuotePopupModal) -->
                 <div class="flex flex-col gap-7">
                     <div class="flex flex-col gap-3">
                         <h2 class="!text-h2-mobile lg:!text-pc-h5 font-bold text-dark">
-                            {{ tt('Báo giá & tư vấn chọn vật tư') }}
+                            {{ contactFormTitle }}
                         </h2>
                         <p class="text-body-md text-ink-body">
-                            {{ tt('Để lại thông tin để nhận báo giá và tư vấn lựa chọn tay vịn Semperit, xích thang cuốn, xích công nghiệp, quạt công nghiệp chính hãng.') }}
+                            {{ contactFormDescription }}
                         </p>
                     </div>
                     <ul class="flex flex-col gap-4">
@@ -265,23 +291,111 @@
 </template>
 
 <script setup>
-import { ref, computed, getCurrentInstance } from 'vue'
+import { ref, computed, watch, getCurrentInstance } from 'vue'
 import { Head, Link } from '@inertiajs/inertia-vue3'
 import { useTranslate } from '@/composables/useTranslate.js'
+import { useBannerTypography } from '@/composables/useBannerTypography.js'
 import QuoteConsultationForm from '@/Components/QuoteConsultationForm.vue'
 import ProductCtaBanner from '@/Pages/Product/Components/ProductCtaBanner.vue'
+
+const DEFAULT_CONTACT_HERO_IMAGE = '/assets/images/contact/lien-he-hero.webp'
 
 const props = defineProps({
     agencies: { type: Array, default: () => [] },
     faqs: { type: Array, default: () => [] },
+    heroBanner: { type: Object, default: null },
     seo: { type: Object, default: () => null },
 })
 
 const instance = getCurrentInstance()
 const { translate: trans, isEn, page } = useTranslate()
 
-// Shared site settings (HandleInertiaFrontendRequests shares `global`)
-const site = computed(() => page.props.value?.global || {})
+const {
+    titleStyle: heroTitleStyle,
+    subtitleStyle: heroSubtitleStyle,
+    descriptionStyle: heroDescriptionStyle,
+    hasTitleSize: heroHasTitleSize,
+    hasTextAlign: heroHasTextAlign,
+    boxAlignStyle: heroBoxAlignStyle,
+    flexJustifyStyle: heroFlexJustifyStyle,
+} = useBannerTypography(() => props.heroBanner)
+
+// Shared site settings (HandleInertiaFrontendRequests shares `global` & `configs`)
+const site = computed(() => ({
+    ...(page.props.value?.global || {}),
+    ...(page.props.value?.configs || {}),
+}))
+
+const getLocalizedConfig = (key) => {
+    const cfg = site.value
+    if (isEn.value) {
+        const enVal = cfg[`${key}_en`]
+        if (typeof enVal === 'string' && enVal.trim().length > 0) return enVal.trim()
+        if (Array.isArray(enVal) && enVal.length > 0) return enVal
+    }
+    const val = cfg[key]
+    if (typeof val === 'string') return val.trim() || ''
+    return val ?? ''
+}
+
+const normalizeHeroImageUrl = (url) => {
+    if (!url || typeof url !== 'string') return ''
+    const trimmed = url.trim()
+    if (!trimmed) return ''
+    if (trimmed.includes('/static/assets/')) {
+        return trimmed.replace(/^https?:\/\/[^/]+/, '').replace('/static/', '/')
+    }
+    return trimmed
+}
+
+const cmsHeroDesktopUrl = computed(() => {
+    const raw = props.heroBanner?.image
+    return normalizeHeroImageUrl(typeof raw === 'string' ? raw : raw?.url || props.heroBanner?.image_url || '')
+})
+const cmsHeroMobileUrl = computed(() => {
+    const raw = props.heroBanner?.image_mobile
+    return normalizeHeroImageUrl(typeof raw === 'string' ? raw : raw?.url || '')
+})
+const heroImageFailed = ref(false)
+watch([cmsHeroDesktopUrl, cmsHeroMobileUrl], () => {
+    heroImageFailed.value = false
+})
+const heroDesktopImageUrl = computed(() =>
+    !heroImageFailed.value && (cmsHeroDesktopUrl.value || cmsHeroMobileUrl.value)
+        ? cmsHeroDesktopUrl.value || cmsHeroMobileUrl.value
+        : DEFAULT_CONTACT_HERO_IMAGE
+)
+const heroMobileImageUrl = computed(() =>
+    !heroImageFailed.value && (cmsHeroMobileUrl.value || cmsHeroDesktopUrl.value)
+        ? cmsHeroMobileUrl.value || cmsHeroDesktopUrl.value
+        : DEFAULT_CONTACT_HERO_IMAGE
+)
+const handleHeroImageError = () => {
+    if (!heroImageFailed.value && (cmsHeroDesktopUrl.value || cmsHeroMobileUrl.value)) {
+        heroImageFailed.value = true
+    }
+}
+const heroBreadcrumbLabel = computed(() => {
+    const val = typeof props.heroBanner?.subtitle === 'string' ? props.heroBanner.subtitle.trim() : ''
+    return val || trans('Liên hệ')
+})
+const heroTitle = computed(() => {
+    const val = typeof props.heroBanner?.title === 'string' ? props.heroBanner.title.trim() : ''
+    return val || trans('LIÊN HỆ VỚI CHÚNG TÔI')
+})
+const heroDescription = computed(() => {
+    const val = typeof props.heroBanner?.description === 'string' ? props.heroBanner.description.trim() : ''
+    return (
+        val ||
+        trans(
+            'Đội ngũ tư vấn viên của Thành Khang luôn sẵn sàng hỗ trợ báo giá, tư vấn kỹ thuật và cung ứng vật tư chính hãng trên toàn quốc'
+        )
+    )
+})
+const heroImageAlt = computed(() => {
+    const alt = props.heroBanner?.image?.alt || props.heroBanner?.image_mobile?.alt || ''
+    return typeof alt === 'string' ? alt.trim() : ''
+})
 
 const safeRoute = (name, params, fallback) => {
     const proxy = instance?.proxy
@@ -356,28 +470,92 @@ const contactCards = computed(() => [
     },
 ])
 
-const assurances = computed(() => [
+const contactFormTitle = computed(
+    () => getLocalizedConfig('contact_form_title') || trans('Báo giá & tư vấn chọn vật tư')
+)
+
+const contactFormDescription = computed(
+    () =>
+        getLocalizedConfig('contact_form_description') ||
+        trans(
+            'Để lại thông tin để nhận báo giá và tư vấn lựa chọn tay vịn Semperit, xích thang cuốn, xích công nghiệp, quạt công nghiệp chính hãng.'
+        )
+)
+
+const DEFAULT_ASSURANCES = [
     {
         key: 'check',
         icon: '/assets/figma/quote-popup/icon-check-circle.svg',
-        title: trans('Tư vấn chọn đúng mã & quy cách vật tư'),
+        label: 'Tư vấn chọn đúng mã & quy cách vật tư',
     },
     {
         key: 'truck',
         icon: '/assets/figma/quote-popup/icon-truck.svg',
-        title: trans('Giao hàng tận chân công trình'),
+        label: 'Giao hàng tận chân công trình',
     },
     {
         key: 'file-check',
         icon: '/assets/figma/quote-popup/icon-file-check.svg',
-        title: trans('Đầy đủ CO/CQ, hóa đơn VAT'),
+        label: 'Đầy đủ CO/CQ, hóa đơn VAT',
     },
     {
         key: 'warranty',
         icon: '/assets/figma/quote-popup/icon-coins-hand.svg',
-        title: trans('Cam kết bảo hành chính hãng'),
+        label: 'Cam kết bảo hành chính hãng',
     },
-])
+]
+
+const normalizeAssuranceItems = (rawList) => {
+    if (!Array.isArray(rawList) || rawList.length === 0) return null
+    const items = rawList
+        .map((item, idx) => {
+            const fallback = DEFAULT_ASSURANCES[idx % DEFAULT_ASSURANCES.length]
+            if (typeof item === 'string') {
+                const title = item.trim()
+                return title ? { key: `${fallback.key}-${idx}`, icon: fallback.icon, title } : null
+            }
+            if (item && typeof item === 'object') {
+                const title = String(item.title || item.label || item.text || '').trim()
+                if (!title) return null
+                return {
+                    key: item.key || `${fallback.key}-${idx}`,
+                    icon: (typeof item.icon === 'string' && item.icon.trim()) || fallback.icon,
+                    title,
+                }
+            }
+            return null
+        })
+        .filter(Boolean)
+    return items.length > 0 ? items : null
+}
+
+const assurances = computed(() => {
+    const rawGlobalAssurances = getLocalizedConfig('quote_popup_assurances')
+    const parsedGlobalAssurances =
+        typeof rawGlobalAssurances === 'string' && rawGlobalAssurances
+            ? (() => {
+                  try {
+                      return JSON.parse(rawGlobalAssurances)
+                  } catch (e) {
+                      return null
+                  }
+              })()
+            : rawGlobalAssurances
+    const fromGlobal = normalizeAssuranceItems(parsedGlobalAssurances)
+    if (fromGlobal) return fromGlobal
+
+    const commitmentFields = [1, 2, 3, 4]
+        .map((n) => getLocalizedConfig(`home_contact_commitment_${n}`))
+        .filter((val) => typeof val === 'string' && val.length > 0)
+    const fromCommitments = normalizeAssuranceItems(commitmentFields)
+    if (fromCommitments) return fromCommitments
+
+    return DEFAULT_ASSURANCES.map((item) => ({
+        key: item.key,
+        icon: item.icon,
+        title: trans(item.label),
+    }))
+})
 
 // ---------- Offices (AgencyController `agencies` grouped by region) ----------
 const offices = computed(() => {

@@ -23,18 +23,10 @@
                 </svg>
             </div>
             <h3 class="text-h3-mobile md:text-h3 font-bold text-ink-heading">
-                {{
-                    activeTab === 'consultation'
-                        ? translate('Gửi yêu cầu tư vấn thành công')
-                        : translate('Gửi yêu cầu báo giá thành công')
-                }}
+                {{ successTitle }}
             </h3>
             <p class="text-body-sm text-ink-body max-w-md leading-[1.6]">
-                {{
-                    translate(
-                        'Cảm ơn quý khách đã liên hệ Thành Khang. Đội ngũ kỹ thuật và kinh doanh của chúng tôi sẽ phản hồi báo giá trong thời gian sớm nhất.'
-                    )
-                }}
+                {{ successMessage }}
             </p>
             <div class="mt-2 flex flex-wrap items-center justify-center gap-3">
                 <button
@@ -91,7 +83,7 @@
                     @keydown.right.prevent="selectTab('consultation')"
                     @keydown.left.prevent="selectTab('consultation')"
                 >
-                    {{ translate('Yêu cầu báo giá') }}
+                    {{ tabQuoteLabel }}
                 </button>
                 <button
                     :id="`${formId}-tab-consultation`"
@@ -111,7 +103,7 @@
                     @keydown.right.prevent="selectTab('quote')"
                     @keydown.left.prevent="selectTab('quote')"
                 >
-                    {{ translate('Tư vấn chọn sản phẩm') }}
+                    {{ tabConsultLabel }}
                 </button>
             </div>
 
@@ -508,6 +500,45 @@ const emit = defineEmits(['submitted', 'close', 'state-change'])
 const instance = getCurrentInstance()
 const { translate, currentLocale, pageProps } = useTranslate()
 
+const siteConfig = computed(() => ({
+    ...(pageProps.value?.global || {}),
+    ...(pageProps.value?.configs || {}),
+}))
+
+const getLocalizedConfig = (key) => {
+    const cfg = siteConfig.value
+    if (currentLocale.value === 'en') {
+        const enVal = cfg[`${key}_en`]
+        if (typeof enVal === 'string' && enVal.trim().length > 0) return enVal.trim()
+    }
+    const val = cfg[key]
+    return typeof val === 'string' && val.trim().length > 0 ? val.trim() : ''
+}
+
+const tabQuoteLabel = computed(
+    () => getLocalizedConfig('rfq_tab_quote') || translate('Yêu cầu báo giá')
+)
+
+const tabConsultLabel = computed(
+    () => getLocalizedConfig('rfq_tab_consult') || translate('Tư vấn chọn sản phẩm')
+)
+
+const successTitle = computed(() => {
+    const custom = getLocalizedConfig('rfq_success_title')
+    if (custom) return custom
+    return activeTab.value === 'consultation'
+        ? translate('Gửi yêu cầu tư vấn thành công')
+        : translate('Gửi yêu cầu báo giá thành công')
+})
+
+const successMessage = computed(
+    () =>
+        getLocalizedConfig('rfq_success_message') ||
+        translate(
+            'Cảm ơn quý khách đã liên hệ Thành Khang. Đội ngũ kỹ thuật và kinh doanh của chúng tôi sẽ phản hồi báo giá trong thời gian sớm nhất.'
+        )
+)
+
 const isModalVariant = computed(() => props.variant === 'modal')
 
 const inputPaddingYClass = computed(() => (isModalVariant.value ? 'py-1.5' : 'py-2'))
@@ -589,6 +620,8 @@ const showProductBar = computed(() => {
 
 const submitButtonLabel = computed(() => {
     if (isLoading.value) return translate('Đang gửi yêu cầu...')
+    const customLabel = getLocalizedConfig('rfq_submit_label')
+    if (customLabel) return customLabel
     return activeTab.value === 'consultation'
         ? translate('Gửi yêu cầu tư vấn')
         : translate('Gửi yêu cầu báo giá')

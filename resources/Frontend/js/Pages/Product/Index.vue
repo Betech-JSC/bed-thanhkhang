@@ -37,7 +37,10 @@
                         <ProductFilter
                             :categories="categories"
                             :selected-ids="selectedCategoryIds"
+                            :restore-on-reload="isInitialReloadSession"
+                            :synced-accordion="sharedAccordionState"
                             @update:selected-ids="handleSelectedIdsUpdate"
+                            @accordion-change="handleAccordionChange"
                         />
                     </aside>
 
@@ -78,7 +81,10 @@
                                     :categories="categories"
                                     :selected-ids="selectedCategoryIds"
                                     :show-mobile-header="true"
+                                    :restore-on-reload="isInitialReloadSession"
+                                    :synced-accordion="sharedAccordionState"
                                     @update:selected-ids="handleSelectedIdsUpdate"
+                                    @accordion-change="handleAccordionChange"
                                     @close="isMobileFilterOpen = false"
                                 />
                             </aside>
@@ -312,6 +318,10 @@
 <script>
 import MainLayout from '@/Layouts/MainLayout.vue'
 
+const SCROLL_STORAGE_PREFIX = 'tk_product_catalog_scroll:'
+const SCROLL_SAVE_THROTTLE_MS = 120
+let hasConsumedInitialReload = false
+
 export default {
     name: 'ProductIndex',
     layout: MainLayout,
@@ -319,10 +329,9 @@ export default {
 </script>
 
 <script setup>
-import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Inertia } from '@inertiajs/inertia'
 import { useTranslate } from '@/composables/useTranslate.js'
-import { sortSubcategoriesChildfulFirst } from '@/lib/categoryOrder'
 import ProductHeroBanner from './Components/ProductHeroBanner.vue'
 import ProductFilter from './Components/ProductFilter.vue'
 import ProductCard from './Components/ProductCard.vue'
@@ -441,11 +450,9 @@ const categoryIndex = computed(() => {
         const resolvedRootId = level === 0 ? resolvedId : rootId
         const slug = String(raw.slug || raw.seo_slug || resolvedId).trim()
         const rawChildren = extractRawChildren(raw)
-        const builtChildren = rawChildren
+        const children = rawChildren
             .map((child) => buildNode(child, level + 1, resolvedId, resolvedRootId))
             .filter(Boolean)
-        const children =
-            level === 0 ? sortSubcategoriesChildfulFirst(builtChildren) : builtChildren
 
         const leafIds =
             children.length > 0 ? children.flatMap((c) => c.leafIds) : [resolvedId]
@@ -528,6 +535,234 @@ const isMobileFilterOpen = ref(false)
 const isSortOpen = ref(false)
 const sortDropdownRef = ref(null)
 const productCatalogTop = ref(null)
+const sharedAccordionState = ref(null)
+
+// ---------------------------------------------------------------------------
+// F5 Reload Detection & Scroll Position Persistence (SSR-Safe)
+// ---------------------------------------------------------------------------
+function getScrollStorageKey() {
+    if (typeof window === 'undefined' || !window.location) return ''
+    return `${SCROLL_STORAGE_PREFIX}${window.location.pathname}${window.location.search}`
+}
+
+function detectReloadForCurrentUrl() {
+    if (typeof window === 'undefined' || typeof performance === 'undefined') return false
+    try {
+        const entries =
+            typeof performance.getEntriesByType === 'function'
+                ? performance.getEntriesByType('navigation')
+                : null
+        const navEntry = Array.isArray(entries) && entries.length > 0 ? entries[0] : null
+        if (navEntry) {
+            if (navEntry.type !== 'reload') return false
+            if (typeof navEntry.name === 'string' && navEntry.name) {
+                try {
+                    const entryUrl = new URL(navEntry.name)
+                    return (
+                        `${entryUrl.pathname}${entryUrl.search}` ===
+                        `${window.location.pathname}${window.location.search}`
+                    )
+                } catch (e) {
+                    return true
+                }
+            }
+            return true
+        }
+        if (performance.navigation && performance.navigation.type === 1) {
+            return true
+        }
+    } catch (e) {
+        return false
+    }
+    return false
+}
+
+const isInitialReloadSession = ref(false)
+if (typeof window !== 'undefined' && !hasConsumedInitialReload) {
+    isInitialReloadSession.value = detectReloadForCurrentUrl()
+    hasConsumedInitialReload = true
+}
+
+let isRestoringScroll = false
+let pendingRestoreScrollY = null
+let scrollSaveTimer = null
+let restoreSettleTimer = null
+let restoreRaf1 = null
+let restoreRaf2 = null
+let hasUserInterruptListeners = false
+
+function saveScrollPositionNow() {
+    if (
+        isRestoringScroll ||
+        typeof window === 'undefined' ||
+        typeof window.sessionStorage === 'undefined'
+    ) {
+        return
+    }
+    const key = getScrollStorageKey()
+    if (!key) return
+    const y = Math.max(0, Math.round(window.scrollY || window.pageYOffset || 0))
+    try {
+        window.sessionStorage.setItem(key, JSON.stringify({ y }))
+    } catch (e) {
+        // Ignore sessionStorage quota or privacy restriction errors
+    }
+}
+
+function readSavedScrollY() {
+    if (typeof window === 'undefined' || typeof window.sessionStorage === 'undefined') return null
+    const key = getScrollStorageKey()
+    if (!key) return null
+    try {
+        const raw = window.sessionStorage.getItem(key)
+        if (!raw) return null
+        const parsed = JSON.parse(raw)
+        const y = Number(parsed?.y)
+        return Number.isFinite(y) && y >= 0 ? y : null
+    } catch (e) {
+        return null
+    }
+}
+
+function clearSavedScrollY() {
+    if (typeof window === 'undefined' || typeof window.sessionStorage === 'undefined') return
+    const key = getScrollStorageKey()
+    if (!key) return
+    try {
+        window.sessionStorage.removeItem(key)
+    } catch (e) {
+        // Ignore sessionStorage errors
+    }
+}
+
+function applyScrollY(targetY) {
+    if (typeof window === 'undefined') return
+    const safeY = Math.max(0, Math.round(targetY))
+    try {
+        window.scrollTo({ top: safeY, left: 0, behavior: 'instant' })
+    } catch (e) {
+        window.scrollTo(0, safeY)
+    }
+}
+
+function removeUserInterruptListeners() {
+    if (!hasUserInterruptListeners || typeof window === 'undefined') return
+    window.removeEventListener('wheel', handleUserScrollInterrupt)
+    window.removeEventListener('touchstart', handleUserScrollInterrupt)
+    window.removeEventListener('pointerdown', handleUserScrollInterrupt)
+    window.removeEventListener('keydown', handleUserKeyScrollInterrupt)
+    hasUserInterruptListeners = false
+}
+
+function cancelScrollRestoration() {
+    if (restoreRaf1 !== null && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(restoreRaf1)
+    }
+    if (restoreRaf2 !== null && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(restoreRaf2)
+    }
+    if (restoreSettleTimer !== null) {
+        clearTimeout(restoreSettleTimer)
+    }
+    restoreRaf1 = null
+    restoreRaf2 = null
+    restoreSettleTimer = null
+    isRestoringScroll = false
+    pendingRestoreScrollY = null
+    removeUserInterruptListeners()
+}
+
+function handleUserScrollInterrupt() {
+    cancelScrollRestoration()
+}
+
+function handleUserKeyScrollInterrupt(e) {
+    const scrollKeys = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '])
+    if (scrollKeys.has(e.key)) {
+        cancelScrollRestoration()
+    }
+}
+
+function restoreScrollPosition(targetY) {
+    if (typeof window === 'undefined' || !Number.isFinite(targetY) || targetY <= 0) return
+
+    cancelScrollRestoration()
+    isRestoringScroll = true
+    pendingRestoreScrollY = targetY
+
+    window.addEventListener('wheel', handleUserScrollInterrupt, { passive: true, once: true })
+    window.addEventListener('touchstart', handleUserScrollInterrupt, { passive: true, once: true })
+    window.addEventListener('pointerdown', handleUserScrollInterrupt, { passive: true, once: true })
+    window.addEventListener('keydown', handleUserKeyScrollInterrupt, { passive: true })
+    hasUserInterruptListeners = true
+
+    nextTick(() => {
+        if (!isRestoringScroll || pendingRestoreScrollY !== targetY) return
+        const runRestore = () => {
+            if (!isRestoringScroll || pendingRestoreScrollY !== targetY) return
+            applyScrollY(targetY)
+            restoreSettleTimer = setTimeout(() => {
+                if (!isRestoringScroll || pendingRestoreScrollY !== targetY) return
+                const currentY = window.scrollY || window.pageYOffset || 0
+                if (Math.abs(currentY - targetY) > 2) {
+                    applyScrollY(targetY)
+                }
+                cancelScrollRestoration()
+            }, 180)
+        }
+
+        if (typeof window.requestAnimationFrame === 'function') {
+            restoreRaf1 = window.requestAnimationFrame(() => {
+                restoreRaf2 = window.requestAnimationFrame(runRestore)
+            })
+        } else {
+            runRestore()
+        }
+    })
+}
+
+function handleWindowScroll() {
+    if (isRestoringScroll || scrollSaveTimer !== null) return
+    scrollSaveTimer = setTimeout(() => {
+        scrollSaveTimer = null
+        saveScrollPositionNow()
+    }, SCROLL_SAVE_THROTTLE_MS)
+}
+
+function handlePageUnload() {
+    if (scrollSaveTimer !== null) {
+        clearTimeout(scrollSaveTimer)
+        scrollSaveTimer = null
+    }
+    saveScrollPositionNow()
+}
+
+function handleAccordionChange(nextState) {
+    if (
+        !nextState ||
+        typeof nextState !== 'object' ||
+        !Array.isArray(nextState.expandedRootIds) ||
+        !Array.isArray(nextState.expandedL1Ids)
+    ) {
+        return
+    }
+    const prev = sharedAccordionState.value
+    const nextRoots = nextState.expandedRootIds.map(String)
+    const nextL1s = nextState.expandedL1Ids.map(String)
+    if (
+        prev &&
+        prev.expandedRootIds.length === nextRoots.length &&
+        prev.expandedL1Ids.length === nextL1s.length &&
+        prev.expandedRootIds.every((id, i) => id === nextRoots[i]) &&
+        prev.expandedL1Ids.every((id, i) => id === nextL1s[i])
+    ) {
+        return
+    }
+    sharedAccordionState.value = {
+        expandedRootIds: nextRoots,
+        expandedL1Ids: nextL1s,
+    }
+}
 
 const trimmedSearch = computed(() => String(searchKeyword.value || '').trim())
 
@@ -693,6 +928,8 @@ function syncBrowserUrl() {
     } catch (e) {
         // Ignore history API restriction errors
     }
+
+    saveScrollPositionNow()
 }
 
 // ---------------------------------------------------------------------------
@@ -1036,6 +1273,7 @@ function selectSort(value) {
 
 function handlePageChange(nextPage) {
     if (nextPage < 1 || nextPage > totalPages.value || nextPage === currentPage.value) return
+    cancelScrollRestoration()
     currentPage.value = nextPage
     syncBrowserUrl()
 
@@ -1100,17 +1338,62 @@ onMounted(() => {
         document.addEventListener('click', handleDocumentClick)
         document.addEventListener('keydown', handleKeydown)
     }
+    if (typeof window !== 'undefined') {
+        if (isInitialReloadSession.value) {
+            const savedY = readSavedScrollY()
+            if (savedY !== null && savedY > 0) {
+                restoreScrollPosition(savedY)
+            }
+        } else {
+            clearSavedScrollY()
+        }
+
+        window.addEventListener('scroll', handleWindowScroll, { passive: true })
+        window.addEventListener('beforeunload', handlePageUnload)
+        window.addEventListener('pagehide', handlePageUnload)
+    }
     if (typeof Inertia?.on === 'function') {
         removeInertiaListener = Inertia.on('navigate', (event) => {
             const nextUrl = event?.detail?.page?.url
             if (typeof nextUrl === 'string') {
                 initFiltersFromUrl(nextUrl)
             }
+            if (isRestoringScroll && pendingRestoreScrollY !== null && typeof window !== 'undefined') {
+                const normalizedNext =
+                    typeof nextUrl === 'string'
+                        ? nextUrl.replace(/^https?:\/\/[^/]+/, '').split('#')[0]
+                        : ''
+                const currentKey = `${window.location.pathname}${window.location.search}`
+                if (normalizedNext && normalizedNext !== currentKey) {
+                    cancelScrollRestoration()
+                } else {
+                    const targetY = pendingRestoreScrollY
+                    if (typeof window.requestAnimationFrame === 'function') {
+                        window.requestAnimationFrame(() => {
+                            if (isRestoringScroll && pendingRestoreScrollY === targetY) {
+                                applyScrollY(targetY)
+                            }
+                        })
+                    } else {
+                        applyScrollY(targetY)
+                    }
+                }
+            }
         })
     }
 })
 
 onBeforeUnmount(() => {
+    cancelScrollRestoration()
+    if (scrollSaveTimer !== null) {
+        clearTimeout(scrollSaveTimer)
+        scrollSaveTimer = null
+    }
+    if (typeof window !== 'undefined') {
+        window.removeEventListener('scroll', handleWindowScroll)
+        window.removeEventListener('beforeunload', handlePageUnload)
+        window.removeEventListener('pagehide', handlePageUnload)
+    }
     if (typeof document !== 'undefined') {
         document.removeEventListener('click', handleDocumentClick)
         document.removeEventListener('keydown', handleKeydown)

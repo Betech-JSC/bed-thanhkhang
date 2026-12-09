@@ -3,10 +3,8 @@
         class="w-full relative overflow-hidden bg-[#00284B]"
         aria-roledescription="carousel"
         :aria-label="tt('Banner trang chủ')"
-        @mouseenter="pauseAutoplay"
-        @mouseleave="resumeAutoplay"
-        @focusin="pauseAutoplay"
-        @focusout="resumeAutoplay"
+        @mouseenter="handlePointerEnter"
+        @mouseleave="handlePointerLeave"
         @keydown.left.prevent="prevSlide"
         @keydown.right.prevent="nextSlide"
     >
@@ -23,7 +21,12 @@
         </div>
 
         <!-- Flexible Hero Viewport (Mobile min-h 460px — Figma 1314:52003, Desktop min-h 582px — Figma 1264:48232; grows cleanly for longer text) -->
-        <div v-else class="relative w-full min-h-[460px] md:min-h-[480px] lg:min-h-[582px] overflow-hidden">
+        <div
+            v-else
+            class="relative w-full min-h-[460px] md:min-h-[480px] lg:min-h-[582px] overflow-hidden"
+            @touchstart.passive="onTouchStart"
+            @touchend.passive="onTouchEnd"
+        >
             <!-- Horizontal Slide Track (translate-x, zero opacity blank flash) -->
             <div
                 class="flex items-stretch min-h-[460px] md:min-h-[480px] lg:min-h-[582px] w-full transition-transform duration-500 ease-out will-change-transform"
@@ -121,6 +124,8 @@
                                     :href="slide.primary_cta_link"
                                     :tabindex="index === activeIndex ? undefined : -1"
                                     class="w-full md:flex-1 h-[49px] bg-[#005EA4] hover:bg-[#004D86] active:bg-[#003967] text-[#FAFAFA] font-medium text-[18px] leading-[1.6] px-4 md:px-[24px] py-[10px] rounded-[4px] transition-colors inline-flex items-center justify-center text-center whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#01101E]"
+                                    @focus="handleCtaFocus"
+                                    @blur="handleCtaBlur"
                                 >
                                     {{ slide.primary_cta_text }}
                                 </Link>
@@ -131,6 +136,8 @@
                                     :rel="isExternalUrl(slide.primary_cta_link) ? 'noopener noreferrer' : undefined"
                                     :tabindex="index === activeIndex ? undefined : -1"
                                     class="w-full md:flex-1 h-[49px] bg-[#005EA4] hover:bg-[#004D86] active:bg-[#003967] text-[#FAFAFA] font-medium text-[18px] leading-[1.6] px-4 md:px-[24px] py-[10px] rounded-[4px] transition-colors inline-flex items-center justify-center text-center whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#01101E]"
+                                    @focus="handleCtaFocus"
+                                    @blur="handleCtaBlur"
                                 >
                                     {{ slide.primary_cta_text }}
                                 </a>
@@ -140,6 +147,8 @@
                                     :href="slide.secondary_cta_link"
                                     :tabindex="index === activeIndex ? undefined : -1"
                                     class="w-full md:flex-1 h-[49px] bg-[#C9E0FF] hover:bg-[#81BDFF] text-[#003967] font-medium text-[18px] leading-[1.6] px-4 md:px-[24px] py-[10px] rounded-[4px] transition-colors inline-flex items-center justify-center text-center whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#01101E]"
+                                    @focus="handleCtaFocus"
+                                    @blur="handleCtaBlur"
                                 >
                                     {{ slide.secondary_cta_text }}
                                 </Link>
@@ -150,6 +159,8 @@
                                     :rel="isExternalUrl(slide.secondary_cta_link) ? 'noopener noreferrer' : undefined"
                                     :tabindex="index === activeIndex ? undefined : -1"
                                     class="w-full md:flex-1 h-[49px] bg-[#C9E0FF] hover:bg-[#81BDFF] text-[#003967] font-medium text-[18px] leading-[1.6] px-4 md:px-[24px] py-[10px] rounded-[4px] transition-colors inline-flex items-center justify-center text-center whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#01101E]"
+                                    @focus="handleCtaFocus"
+                                    @blur="handleCtaBlur"
                                 >
                                     {{ slide.secondary_cta_text }}
                                 </a>
@@ -159,15 +170,15 @@
                 </div>
             </div>
 
-            <!-- Slider Bottom Controls Overlay: Pagination Squares (Left) + Prev/Next Arrows (Right) -->
+            <!-- Slider Bottom Controls Overlay: Pagination Squares Only -->
             <div
                 v-if="normalizedSlides.length > 1"
                 class="absolute inset-x-0 bottom-0 z-20 pointer-events-none"
             >
-                <div class="app-container-narrow pb-6 md:pb-10 flex items-center md:items-end justify-between gap-4">
-                    <!-- Pagination Squares (10x10 visual; 44x44 touch wrapper on Mobile — Figma 1314:52018..52020 / 1171:41755) -->
+                <div class="app-container-narrow pb-5 md:pb-8 flex items-center justify-start">
+                    <!-- Pagination Squares (10x10 visual; 44x44 touch wrapper on Mobile, 28x28 hit area on Desktop) -->
                     <div
-                        class="flex items-center gap-0 md:gap-6 -ml-4 md:ml-0 pointer-events-auto"
+                        class="flex items-center gap-0 md:gap-1.5 -ml-[17px] md:-ml-[9px] pointer-events-auto"
                         role="tablist"
                         :aria-label="tt('Chọn slide')"
                     >
@@ -178,8 +189,8 @@
                             role="tab"
                             :aria-selected="idx === activeIndex"
                             :aria-label="`${tt('Slide')} ${idx + 1}`"
-                            class="group min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-[10px] md:h-[10px] inline-flex items-center justify-center rounded-[4px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#01101E]"
-                            @click="goToSlide(idx)"
+                            class="group min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-7 md:h-7 inline-flex items-center justify-center rounded-[4px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#01101E]"
+                            @click="handleDotClick(idx)"
                         >
                             <span
                                 class="block w-[10px] h-[10px] rounded-[2px] transition-colors"
@@ -189,40 +200,6 @@
                                         : 'border border-[#FAFAFA] bg-transparent group-hover:bg-white/40'
                                 "
                                 aria-hidden="true"
-                            />
-                        </button>
-                    </div>
-
-                    <!-- Right Prev / Next Arrow Controls (44x44 touch target Mobile, 40x40 gap-3 bg-[#697586] Desktop Figma 1171:41760) -->
-                    <div class="flex items-center gap-2 lg:gap-3 pointer-events-auto">
-                        <button
-                            type="button"
-                            class="w-11 h-11 lg:w-10 lg:h-10 rounded-[4px] bg-[#697586] hover:bg-[#4B5565] flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                            :aria-label="tt('Slide trước')"
-                            @click="prevSlide"
-                        >
-                            <img
-                                src="/assets/svg/icons/hero-chevron-left.svg"
-                                alt=""
-                                aria-hidden="true"
-                                width="20"
-                                height="20"
-                                class="w-[18px] h-[18px] lg:w-5 lg:h-5"
-                            />
-                        </button>
-                        <button
-                            type="button"
-                            class="w-11 h-11 lg:w-10 lg:h-10 rounded-[4px] bg-[#697586] hover:bg-[#4B5565] flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                            :aria-label="tt('Slide tiếp theo')"
-                            @click="nextSlide"
-                        >
-                            <img
-                                src="/assets/svg/icons/hero-chevron-left.svg"
-                                alt=""
-                                aria-hidden="true"
-                                width="20"
-                                height="20"
-                                class="w-[18px] h-[18px] lg:w-5 lg:h-5 rotate-180"
                             />
                         </button>
                     </div>
@@ -257,7 +234,12 @@ const instance = getCurrentInstance()
 const activeIndex = ref(0)
 const failedImages = reactive({})
 let autoplayTimer = null
-let isPaused = false
+let isHovered = false
+let isCtaFocused = false
+let isDocumentHidden = false
+let touchStartX = 0
+let touchStartY = 0
+let isTrackingTouch = false
 
 const pageProps = computed(() => page.props?.value ?? page.props ?? {})
 
@@ -333,6 +315,7 @@ watch(
         } else if (activeIndex.value >= len) {
             activeIndex.value = 0
         }
+        syncAutoplay()
     }
 )
 
@@ -374,11 +357,19 @@ function isExternalUrl(href) {
     return /^https?:\/\//i.test(href.trim())
 }
 
-function goToSlide(index) {
+function goToSlide(index, { forceRestart = false } = {}) {
     const total = normalizedSlides.value.length
     if (total <= 1) return
     activeIndex.value = ((index % total) + total) % total
+    if (forceRestart) {
+        isHovered = false
+        isCtaFocused = false
+    }
     restartAutoplay()
+}
+
+function handleDotClick(index) {
+    goToSlide(index, { forceRestart: true })
 }
 
 function nextSlide() {
@@ -389,9 +380,34 @@ function prevSlide() {
     goToSlide(activeIndex.value - 1)
 }
 
+function onTouchStart(event) {
+    if (!event.touches || event.touches.length !== 1) return
+    touchStartX = event.touches[0].clientX
+    touchStartY = event.touches[0].clientY
+    isTrackingTouch = true
+}
+
+function onTouchEnd(event) {
+    if (!isTrackingTouch || !event.changedTouches || event.changedTouches.length === 0) return
+    isTrackingTouch = false
+    const deltaX = event.changedTouches[0].clientX - touchStartX
+    const deltaY = event.changedTouches[0].clientY - touchStartY
+    if (Math.abs(deltaX) > 40 && Math.abs(deltaX) > Math.abs(deltaY)) {
+        if (deltaX < 0) {
+            goToSlide(activeIndex.value + 1, { forceRestart: true })
+        } else {
+            goToSlide(activeIndex.value - 1, { forceRestart: true })
+        }
+    }
+}
+
 function prefersReducedMotion() {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function shouldPauseAutoplay() {
+    return isHovered || isCtaFocused || isDocumentHidden
 }
 
 function stopAutoplay() {
@@ -404,7 +420,7 @@ function stopAutoplay() {
 function startAutoplay() {
     stopAutoplay()
     if (typeof window === 'undefined') return
-    if (isPaused || normalizedSlides.value.length <= 1 || prefersReducedMotion()) return
+    if (shouldPauseAutoplay() || normalizedSlides.value.length <= 1 || prefersReducedMotion()) return
     autoplayTimer = setInterval(() => {
         const total = normalizedSlides.value.length
         if (total > 1) {
@@ -413,27 +429,57 @@ function startAutoplay() {
     }, AUTOPLAY_INTERVAL_MS)
 }
 
-function restartAutoplay() {
-    if (!isPaused) {
+function syncAutoplay() {
+    if (shouldPauseAutoplay() || normalizedSlides.value.length <= 1) {
+        stopAutoplay()
+    } else {
         startAutoplay()
     }
 }
 
-function pauseAutoplay() {
-    isPaused = true
+function restartAutoplay() {
+    if (!shouldPauseAutoplay()) {
+        startAutoplay()
+    }
+}
+
+function handlePointerEnter() {
+    isHovered = true
     stopAutoplay()
 }
 
-function resumeAutoplay() {
-    isPaused = false
-    startAutoplay()
+function handlePointerLeave() {
+    isHovered = false
+    syncAutoplay()
+}
+
+function handleCtaFocus() {
+    isCtaFocused = true
+    stopAutoplay()
+}
+
+function handleCtaBlur() {
+    isCtaFocused = false
+    syncAutoplay()
+}
+
+function handleVisibilityChange() {
+    isDocumentHidden = typeof document !== 'undefined' ? Boolean(document.hidden) : false
+    syncAutoplay()
 }
 
 onMounted(() => {
-    startAutoplay()
+    if (typeof document !== 'undefined') {
+        isDocumentHidden = Boolean(document.hidden)
+        document.addEventListener('visibilitychange', handleVisibilityChange)
+    }
+    syncAutoplay()
 })
 
 onBeforeUnmount(() => {
     stopAutoplay()
+    if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
 })
 </script>

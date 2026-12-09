@@ -152,7 +152,7 @@
                                             ? 'text-primary-600'
                                             : 'text-[#697586] group-hover/navitem:text-primary-600'
                                     "
-                                    @click="closeDesktopDropdown"
+                                    @click="closeDesktopDropdown(true)"
                                 >
                                     {{ menu.title }}
                                 </Link>
@@ -209,7 +209,7 @@
                                                     "
                                                     @mouseenter="activeRootCategoryIndex = idx"
                                                     @focus="activeRootCategoryIndex = idx"
-                                                    @click="closeDesktopDropdown"
+                                                    @click="closeDesktopDropdown(true)"
                                                 >
                                                     <span class="line-clamp-2 text-left">{{ cat.title }}</span>
                                                     <img
@@ -226,7 +226,7 @@
                                             <Link
                                                 :href="allProductsHref"
                                                 class="h-[38px] w-full rounded-cta bg-primary hover:bg-primary-hover active:bg-primary-active text-surface text-[14px] leading-[1.6] font-medium inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                                                @click="closeDesktopDropdown"
+                                                @click="closeDesktopDropdown(true)"
                                             >
                                                 {{ tt('Xem tất cả sản phẩm') }}
                                             </Link>
@@ -256,7 +256,7 @@
                                                             :href="sub.url"
                                                             class="py-0.5 text-[14px] leading-[1.6] font-bold text-primary hover:text-primary-sub-hover transition-colors block rounded-cta focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                                             :class="activeLevel2Columns.length >= 3 ? 'px-2.5 xl:px-3' : 'px-3 xl:px-4'"
-                                                            @click="closeDesktopDropdown"
+                                                            @click="closeDesktopDropdown(true)"
                                                         >
                                                             {{ sub.title }}
                                                         </Link>
@@ -271,7 +271,7 @@
                                                                 :href="leaf.url"
                                                                 class="min-h-[42px] xl:min-h-[46px] py-2 xl:py-2.5 rounded-cta text-[14px] leading-[1.6] font-medium text-ink-subtle bg-surface hover:bg-surface-100 hover:text-dark active:bg-surface-200 flex items-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                                                 :class="activeLevel2Columns.length >= 3 ? 'px-2.5 xl:px-3' : 'px-3 xl:px-4'"
-                                                                @click="closeDesktopDropdown"
+                                                                @click="closeDesktopDropdown(true)"
                                                             >
                                                                 <span class="line-clamp-2">{{ leaf.title }}</span>
                                                             </Link>
@@ -284,7 +284,7 @@
                                                 <Link
                                                     :href="activeRootCategory.url"
                                                     class="text-[14px] leading-[1.6] font-bold text-primary hover:text-primary-sub-hover transition-colors"
-                                                    @click="closeDesktopDropdown"
+                                                    @click="closeDesktopDropdown(true)"
                                                 >
                                                     {{ activeRootCategory.title }}
                                                 </Link>
@@ -683,9 +683,9 @@
 
 <script>
 import { Link } from '@inertiajs/inertia-vue3'
+import { Inertia } from '@inertiajs/inertia'
 import SearchModal from '@/Components/SearchModal.vue'
 import { openQuoteModal } from '@/composables/useQuoteModal'
-import { sortSubcategoriesChildfulFirst } from '@/lib/categoryOrder'
 
 export default {
     name: 'Header',
@@ -828,29 +828,27 @@ export default {
             return roots.map((root) => {
                 const rootSlug = root.slug || ''
                 const level2Raw = extractRawChildren(root)
-                const level2 = sortSubcategoriesChildfulFirst(
-                    level2Raw
-                        .filter((sub) => sub && (sub.title || sub.name))
-                        .map((sub) => {
-                            const level3Raw = extractRawChildren(sub)
-                            const level3 = level3Raw
-                                .filter((leaf) => leaf && (leaf.title || leaf.name))
-                                .map((leaf) => ({
-                                    id: leaf.id,
-                                    title: leaf.title || leaf.name,
-                                    slug: leaf.slug,
-                                    url: buildCategoryUrl(leaf, rootSlug),
-                                }))
+                const level2 = level2Raw
+                    .filter((sub) => sub && (sub.title || sub.name))
+                    .map((sub) => {
+                        const level3Raw = extractRawChildren(sub)
+                        const level3 = level3Raw
+                            .filter((leaf) => leaf && (leaf.title || leaf.name))
+                            .map((leaf) => ({
+                                id: leaf.id,
+                                title: leaf.title || leaf.name,
+                                slug: leaf.slug,
+                                url: buildCategoryUrl(leaf, rootSlug),
+                            }))
 
-                            return {
-                                id: sub.id,
-                                title: sub.title || sub.name,
-                                slug: sub.slug,
-                                url: buildCategoryUrl(sub, rootSlug),
-                                children: level3,
-                            }
-                        })
-                )
+                        return {
+                            id: sub.id,
+                            title: sub.title || sub.name,
+                            slug: sub.slug,
+                            url: buildCategoryUrl(sub, rootSlug),
+                            children: level3,
+                        }
+                    })
 
                 return {
                     id: root.id,
@@ -875,21 +873,17 @@ export default {
 
             const getWeight = (sub) => 1 + (Array.isArray(sub?.children) ? sub.children.length : 0)
 
-            // Place categories with nested sub-items first (e.g. Xích thang cuốn in Column 1),
-            // preserving CMS relative order within childful groups and within leaf groups.
-            const orderedGroups = sortSubcategoriesChildfulFirst(groups)
-
-            // Up to 3 groups: give each group its own dedicated column (e.g. Col 1: Xích thang cuốn,
-            // Col 2: Tay vịn thang cuốn, Col 3: Bánh xe thang cuốn) so leaf categories are not stacked.
-            if (orderedGroups.length <= 3) {
-                return orderedGroups.map((sub) => [sub])
+            // Preserve CMS position order for level 2 groups.
+            // Up to 3 groups: give each group its own dedicated column so leaf categories are not stacked.
+            if (groups.length <= 3) {
+                return groups.map((sub) => [sub])
             }
 
-            // 4+ groups: balance across 3 columns while keeping the first childful group in Column 1.
+            // 4+ groups: balance across 3 columns while preserving CMS relative order.
             const cols = [[], [], []]
             const heights = [0, 0, 0]
 
-            orderedGroups.forEach((sub) => {
+            groups.forEach((sub) => {
                 const weight = getWeight(sub)
                 let targetIdx = 0
                 for (let i = 1; i < heights.length; i += 1) {
@@ -916,12 +910,24 @@ export default {
         megaMenuColumnsGridClass() {
             const cols = this.activeLevel2Columns
             if (cols.length >= 3) {
-                const firstHasChildren = cols[0]?.some((sub) => Array.isArray(sub?.children) && sub.children.length > 0)
-                const othersAreLeaves = cols
-                    .slice(1)
-                    .every((col) => col.every((sub) => !(Array.isArray(sub?.children) && sub.children.length > 0)))
-                if (firstHasChildren && othersAreLeaves) {
-                    return 'grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)] gap-x-2 xl:gap-x-3 items-start'
+                const childfulColIndices = cols.reduce((acc, col, idx) => {
+                    const hasChildren = col?.some(
+                        (sub) => Array.isArray(sub?.children) && sub.children.length > 0
+                    )
+                    if (hasChildren) acc.push(idx)
+                    return acc
+                }, [])
+                if (childfulColIndices.length === 1) {
+                    const onlyChildfulIdx = childfulColIndices[0]
+                    if (onlyChildfulIdx === 0) {
+                        return 'grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)] gap-x-2 xl:gap-x-3 items-start'
+                    }
+                    if (onlyChildfulIdx === 1) {
+                        return 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] gap-x-2 xl:gap-x-3 items-start'
+                    }
+                    if (onlyChildfulIdx === 2) {
+                        return 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)] gap-x-2 xl:gap-x-3 items-start'
+                    }
                 }
                 return 'grid grid-cols-3 gap-x-2 xl:gap-x-3 items-start'
             }
@@ -1184,8 +1190,21 @@ export default {
                 this.activeDropdown = type
             }
         },
-        closeDesktopDropdown() {
+        closeDesktopDropdown(shouldBlur = false) {
             this.activeDropdown = null
+            if (shouldBlur === true && typeof document !== 'undefined') {
+                const activeEl = document.activeElement
+                const root = this.$refs.headerRoot
+                if (
+                    root &&
+                    activeEl &&
+                    activeEl !== document.body &&
+                    root.contains(activeEl) &&
+                    typeof activeEl.blur === 'function'
+                ) {
+                    activeEl.blur()
+                }
+            }
         },
         openDrawer() {
             this.isDrawerOpen = true
@@ -1250,6 +1269,11 @@ export default {
             window.addEventListener('scroll', this.handleScroll, { passive: true })
             window.addEventListener('keydown', this.handleKeydown)
             document.addEventListener('click', this.handleClickOutside)
+            if (typeof Inertia?.on === 'function') {
+                this._removeInertiaStartListener = Inertia.on('start', () => {
+                    this.closeDesktopDropdown(true)
+                })
+            }
         }
     },
     beforeUnmount() {
@@ -1258,6 +1282,10 @@ export default {
             window.removeEventListener('keydown', this.handleKeydown)
             document.removeEventListener('click', this.handleClickOutside)
             document.body.classList.remove('overflow-hidden')
+        }
+        if (typeof this._removeInertiaStartListener === 'function') {
+            this._removeInertiaStartListener()
+            this._removeInertiaStartListener = null
         }
     },
 }

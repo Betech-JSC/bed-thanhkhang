@@ -203,9 +203,26 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'clear-error'])
 
-const { translate } = useTranslate()
+const { translate, currentLocale, pageProps } = useTranslate()
 
-const resolvedLabel = computed(() => props.label || translate('Tệp đính kèm / Bản vẽ'))
+const siteConfig = computed(() => ({
+    ...(pageProps.value?.global || {}),
+    ...(pageProps.value?.configs || {}),
+}))
+
+const getLocalizedConfig = (key) => {
+    const cfg = siteConfig.value
+    if (currentLocale.value === 'en') {
+        const enVal = cfg[`${key}_en`]
+        if (typeof enVal === 'string' && enVal.trim().length > 0) return enVal.trim()
+    }
+    const val = cfg[key]
+    return typeof val === 'string' && val.trim().length > 0 ? val.trim() : ''
+}
+
+const resolvedLabel = computed(
+    () => props.label || getLocalizedConfig('rfq_file_label') || translate('Tệp đính kèm / Bản vẽ')
+)
 const resolvedActionText = computed(
     () => props.actionText || translate('Chọn tệp hoặc kéo thả vào đây')
 )
@@ -220,6 +237,8 @@ const isLimitReached = computed(() => (props.modelValue?.length || 0) >= props.m
 const displayError = computed(() => clientError.value || props.error || '')
 
 const helperText = computed(() => {
+    const customHint = getLocalizedConfig('rfq_file_hint')
+    if (customHint) return customHint
     const base = translate('JPG, PNG, PDF, DOC, XLS, DWG, STEP, ZIP · Tối đa 5 tệp, 10MB/tệp')
     if (props.maxFiles === 5 && props.maxSizeMb === 10) {
         return base

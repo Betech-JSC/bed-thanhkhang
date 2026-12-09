@@ -97,7 +97,7 @@
                                     >
                                         {{ displayTitle }}
                                     </h2>
-                                    <p class="text-body-sm font-medium leading-[1.6] text-ink-muted">
+                                    <p class="text-body-sm font-medium leading-[1.6] text-surface-200">
                                         {{ displaySubtitle }}
                                     </p>
                                 </div>
@@ -121,7 +121,7 @@
                                             />
                                         </span>
                                         <span class="text-body-sm font-bold leading-[1.6] text-surface-100">
-                                            {{ translate(item.label) }}
+                                            {{ item.isCms ? item.label : translate(item.label) }}
                                         </span>
                                     </li>
                                 </ul>
@@ -217,41 +217,52 @@ const siteConfig = computed(() => ({
 const getLocalizedConfig = (key) => {
     const cfg = siteConfig.value
     if (currentLocale.value === 'en') {
-        return cfg[`${key}_en`] || cfg[key] || null
+        const enVal = cfg[`${key}_en`]
+        if (typeof enVal === 'string' && enVal.trim().length > 0) return enVal.trim()
+        if (Array.isArray(enVal) && enVal.length > 0) return enVal
     }
-    return cfg[key] || null
+    const val = cfg[key]
+    if (typeof val === 'string') return val.trim() || null
+    return val ?? null
 }
 
 const DEFAULT_ASSURANCE_ITEMS = [
     {
         icon: '/assets/figma/quote-popup/icon-check-circle.svg',
         label: 'Tư vấn chọn đúng mã & quy cách vật tư',
+        isCms: false,
     },
     {
         icon: '/assets/figma/quote-popup/icon-truck.svg',
         label: 'Giao hàng tận chân công trình',
+        isCms: false,
     },
     {
         icon: '/assets/figma/quote-popup/icon-file-check.svg',
         label: 'Đầy đủ CO/CQ, hóa đơn VAT',
+        isCms: false,
     },
     {
         icon: '/assets/figma/quote-popup/icon-coins-hand.svg',
         label: 'Cam kết bảo hành chính hãng',
+        isCms: false,
     },
 ]
 
 const displayTitle = computed(() => {
+    const fromProp = typeof props.quoteContent?.title === 'string' ? props.quoteContent.title.trim() : ''
     return (
-        props.quoteContent?.title ||
+        fromProp ||
         getLocalizedConfig('quote_popup_title') ||
         translate('Báo giá & tư vấn chọn vật tư')
     )
 })
 
 const displaySubtitle = computed(() => {
+    const fromProp =
+        typeof props.quoteContent?.subtitle === 'string' ? props.quoteContent.subtitle.trim() : ''
     return (
-        props.quoteContent?.subtitle ||
+        fromProp ||
         getLocalizedConfig('quote_popup_subtitle') ||
         translate(
             'Để lại thông tin để nhận báo giá và tư vấn lựa chọn tay vịn Semperit, xích thang cuốn, xích công nghiệp, quạt công nghiệp chính hãng.'
@@ -266,7 +277,7 @@ const normalizeAssurances = (rawList) => {
             const fallback = DEFAULT_ASSURANCE_ITEMS[idx % DEFAULT_ASSURANCE_ITEMS.length]
             if (typeof item === 'string') {
                 const label = item.trim()
-                return label ? { icon: fallback.icon, label } : null
+                return label ? { icon: fallback.icon, label, isCms: true } : null
             }
             if (item && typeof item === 'object') {
                 const label = String(item.label || item.title || item.text || '').trim()
@@ -274,6 +285,7 @@ const normalizeAssurances = (rawList) => {
                 return {
                     icon: item.icon || fallback.icon,
                     label,
+                    isCms: true,
                 }
             }
             return null
@@ -299,6 +311,12 @@ const assuranceItems = computed(() => {
             : rawConfigAssurances
     const fromConfig = normalizeAssurances(parsedConfigAssurances)
     if (fromConfig) return fromConfig
+
+    const commitmentFields = [1, 2, 3, 4]
+        .map((n) => getLocalizedConfig(`home_contact_commitment_${n}`))
+        .filter((val) => typeof val === 'string' && val.length > 0)
+    const fromCommitments = normalizeAssurances(commitmentFields)
+    if (fromCommitments) return fromCommitments
 
     return DEFAULT_ASSURANCE_ITEMS
 })

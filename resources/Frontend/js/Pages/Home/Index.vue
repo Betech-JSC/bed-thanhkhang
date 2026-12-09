@@ -29,6 +29,9 @@
             <!-- 5. Process Section (Figma Node 1171:41607 / 1191:6449 — CMS processSection) -->
             <ProcessSection :process="processSection" />
 
+            <!-- 5b. Partners Logo Grid (CMS HOME_PARTNERS — hidden by default until enabled in Admin) -->
+            <PartnersSection :section="partnersSection" />
+
             <!-- 6. Blog / News Section (Figma Node 1171:41649 / 1191:6474 — CMS featured_posts) -->
             <BlogSection :posts="featured_posts" />
 
@@ -45,6 +48,7 @@ import BrandStorySection from './Components/BrandStorySection.vue'
 import ProductsSection from './Components/ProductsSection.vue'
 import ServicesSection from './Components/ServicesSection.vue'
 import ProcessSection from './Components/ProcessSection.vue'
+import PartnersSection from './Components/PartnersSection.vue'
 import BlogSection from './Components/BlogSection.vue'
 import ContactSection from './Components/ContactSection.vue'
 
@@ -57,6 +61,7 @@ export default {
         ProductsSection,
         ServicesSection,
         ProcessSection,
+        PartnersSection,
         BlogSection,
         ContactSection,
     },
@@ -84,6 +89,10 @@ export default {
         processSection: {
             type: Object,
             default: () => null,
+        },
+        partnersSection: {
+            type: Object,
+            default: () => ({ enabled: false, title: '', items: [] }),
         },
         featured_posts: {
             type: Array,

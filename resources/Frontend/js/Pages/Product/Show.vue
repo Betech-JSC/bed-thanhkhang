@@ -82,6 +82,8 @@
                             <ProductGallery
                                 :images="galleryImages"
                                 :product-title="currentTitle"
+                                :is-preorder="showPreOrderBadge"
+                                :preorder-label="preOrderLabel"
                             />
                         </div>
 
@@ -97,6 +99,26 @@
                                 >
                                     {{ currentDescription }}
                                 </p>
+                            </div>
+
+                            <!-- Giá bán (chỉ hiển thị khi bật cờ CMS product_show_price_stock) -->
+                            <div
+                                v-if="isPriceStockEnabled"
+                                data-testid="pdp-price-block"
+                                class="flex flex-wrap items-baseline gap-x-3 gap-y-1"
+                            >
+                                <span class="text-body-sm font-medium text-ink-body font-sans">
+                                    {{ tt('Giá:') }}
+                                </span>
+                                <span class="text-[20px] md:text-[24px] font-bold leading-[1.35] text-primary font-sans">
+                                    {{ formattedPrice }}
+                                </span>
+                                <span
+                                    v-if="formattedCompareAtPrice"
+                                    class="text-body-sm text-ink-subtle line-through font-sans"
+                                >
+                                    {{ formattedCompareAtPrice }}
+                                </span>
                             </div>
 
                             <!-- Hộp thông số nhanh -->
@@ -141,6 +163,13 @@
                                         </p>
                                         <p class="break-words">
                                             {{ tt('Trạng thái:') }} <strong class="font-bold">{{ resolvedStockStatus }}</strong>
+                                        </p>
+                                        <p
+                                            v-if="isPriceStockEnabled"
+                                            data-testid="pdp-stock-row"
+                                            class="break-words"
+                                        >
+                                            {{ tt('Tồn kho:') }} <strong class="font-bold text-ink-heading">{{ resolvedStockQuantityText }}</strong>
                                         </p>
                                     </div>
                                 </div>
@@ -584,6 +613,86 @@ const resolvedStockStatus = computed(
         ) || '—'
 )
 
+function parseBooleanFlag(value) {
+    if (value === true || value === 1) return true
+    if (typeof value === 'string') {
+        const normalized = value.trim().toLowerCase()
+        return normalized === '1' || normalized === 'true'
+    }
+    return false
+}
+
+function formatVndPrice(raw) {
+    if (raw === null || raw === undefined || raw === '') return ''
+    const num = Number(raw)
+    if (!Number.isFinite(num) || num <= 0) return ''
+    return `${new Intl.NumberFormat('vi-VN').format(Math.round(num))} ₫`
+}
+
+const isPriceStockEnabled = computed(() => {
+    if (props.pdpDefaults && props.pdpDefaults.show_price_stock !== undefined && props.pdpDefaults.show_price_stock !== null) {
+        return parseBooleanFlag(props.pdpDefaults.show_price_stock)
+    }
+    return parseBooleanFlag(globalConfig.value?.product_show_price_stock)
+})
+
+const isPreOrder = computed(() => {
+    const p = props.product
+    if (!p || typeof p !== 'object') return false
+    if (typeof p.is_preorder === 'boolean') return p.is_preorder
+    if (p.is_stock === false || p.is_stock === 0 || p.is_stock === '0') return true
+    if (
+        p.stock_quantity !== null &&
+        p.stock_quantity !== undefined &&
+        p.stock_quantity !== '' &&
+        !Number.isNaN(Number(p.stock_quantity)) &&
+        Number(p.stock_quantity) <= 0
+    ) {
+        return true
+    }
+    return false
+})
+
+const preOrderLabel = computed(() => {
+    const custom = pickNonEmpty(
+        props.pdpDefaults?.preorder_badge_text,
+        isEn.value ? globalConfig.value?.product_preorder_badge_text_en : undefined,
+        globalConfig.value?.product_preorder_badge_text
+    )
+    return custom || translate('Hàng đặt trước')
+})
+
+const showPreOrderBadge = computed(() => Boolean(isPriceStockEnabled.value && isPreOrder.value))
+
+const formattedPrice = computed(() => {
+    return formatVndPrice(props.product?.price) || translate('Liên hệ')
+})
+
+const formattedCompareAtPrice = computed(() => {
+    const priceNum = Number(props.product?.price)
+    const compareNum = Number(props.product?.compare_at_price)
+    if (!Number.isFinite(priceNum) || priceNum <= 0) return ''
+    if (!Number.isFinite(compareNum) || compareNum <= priceNum) return ''
+    return formatVndPrice(compareNum)
+})
+
+const resolvedStockQuantityText = computed(() => {
+    if (isPreOrder.value) {
+        return preOrderLabel.value
+    }
+    const rawQty = props.product?.stock_quantity
+    if (
+        rawQty !== null &&
+        rawQty !== undefined &&
+        rawQty !== '' &&
+        !Number.isNaN(Number(rawQty)) &&
+        Number(rawQty) > 0
+    ) {
+        return new Intl.NumberFormat('vi-VN').format(Math.floor(Number(rawQty)))
+    }
+    return translate('Sẵn hàng')
+})
+
 const resolvedFaqs = computed(() => {
     return Array.isArray(props.faqs) ? props.faqs : []
 })
@@ -635,7 +744,7 @@ const productJsonLd = computed(() => {
         !Number.isNaN(Number(rawPrice)) &&
         Number(rawPrice) > 0
 
-    if (hasPrice) {
+    if (isPriceStockEnabled.value && hasPrice) {
         const currentUrl =
             typeof window !== 'undefined'
                 ? window.location.href
@@ -645,7 +754,9 @@ const productJsonLd = computed(() => {
             priceCurrency: 'VND',
             price: String(Number(rawPrice)),
             itemCondition: 'https://schema.org/NewCondition',
-            availability: 'https://schema.org/InStock',
+            availability: isPreOrder.value
+                ? 'https://schema.org/PreOrder'
+                : 'https://schema.org/InStock',
         }
         if (currentUrl) {
             offer.url = currentUrl
