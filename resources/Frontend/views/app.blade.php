@@ -149,27 +149,54 @@
             $robots = $seo['seo_meta_robots'] ?? $seo['robots'] ?? ($global['seo_meta_robots'] ?? 'index, follow');
         }
 
-        // Ưu tiên ảnh từ $seo -> $global['seo_image'] (Zero hardcoded fallback image)
-        $rawImage = $seo['seo_image'] ?? $seo['image'] ?? ($global['seo_image'] ?? null);
+        // Ưu tiên ảnh từ $seo -> $global['seo_image'], fallback sang ảnh OG thương hiệu 1200x630
+        $defaultOgImagePath = '/og-image.jpg?v=20261210';
+        $rawImageCandidate = $seo['seo_image'] ?? $seo['image'] ?? ($global['seo_image'] ?? null);
+        $rawImage = method_exists(\App\Models\Config::class, 'resolveMediaSettingUrl')
+            ? \App\Models\Config::resolveMediaSettingUrl($rawImageCandidate)
+            : (is_string($rawImageCandidate) ? trim($rawImageCandidate) : '');
+
+        $isFallbackOgImage = ($rawImage === '');
+        if ($isFallbackOgImage) {
+            $rawImage = $defaultOgImagePath;
+        }
+
         $image = null;
+        $ogImageWidth = null;
+        $ogImageHeight = null;
+        $ogImageType = null;
 
-        if (!empty($rawImage) && is_string($rawImage)) {
-            $rawImage = trim($rawImage);
-            if ($rawImage !== '') {
-                if (!Str::startsWith($rawImage, ['http://', 'https://'])) {
-                    $hostDomain = request()->getSchemeAndHttpHost() ?: rtrim((string) config('app.url'), '/');
-                    $rawImage = rtrim($hostDomain, '/') . '/' . ltrim($rawImage, '/');
+        if ($rawImage !== '') {
+            if (!Str::startsWith($rawImage, ['http://', 'https://'])) {
+                $hostDomain = rtrim((string) (config('app.url') ?: request()->getSchemeAndHttpHost()), '/');
+                $rawImage = $hostDomain . '/' . ltrim($rawImage, '/');
+            }
+
+            $parsed = parse_url($rawImage);
+            if (!empty($parsed['host'])) {
+                $encodedPath = implode('/', array_map('rawurlencode', explode('/', $parsed['path'] ?? '')));
+                $image = ($parsed['scheme'] ?? 'https') . '://' . $parsed['host'] . (isset($parsed['port']) ? ':' . $parsed['port'] : '') . $encodedPath;
+                if (isset($parsed['query'])) {
+                    $image .= '?' . $parsed['query'];
                 }
+            } else {
+                $image = $rawImage;
+            }
 
-                $parsed = parse_url($rawImage);
-                if (!empty($parsed['host'])) {
-                    $encodedPath = implode('/', array_map('rawurlencode', explode('/', $parsed['path'] ?? '')));
-                    $image = ($parsed['scheme'] ?? 'https') . '://' . $parsed['host'] . (isset($parsed['port']) ? ':' . $parsed['port'] : '') . $encodedPath;
-                    if (isset($parsed['query'])) {
-                        $image .= '?' . $parsed['query'];
-                    }
-                } else {
-                    $image = $rawImage;
+            if ($isFallbackOgImage) {
+                $ogImageWidth = 1200;
+                $ogImageHeight = 630;
+                $ogImageType = 'image/jpeg';
+            } else {
+                $imagePathOnly = strtolower((string) (parse_url($image, PHP_URL_PATH) ?? ''));
+                if (str_ends_with($imagePathOnly, '.png')) {
+                    $ogImageType = 'image/png';
+                } elseif (str_ends_with($imagePathOnly, '.webp')) {
+                    $ogImageType = 'image/webp';
+                } elseif (str_ends_with($imagePathOnly, '.gif')) {
+                    $ogImageType = 'image/gif';
+                } elseif (str_ends_with($imagePathOnly, '.jpg') || str_ends_with($imagePathOnly, '.jpeg')) {
+                    $ogImageType = 'image/jpeg';
                 }
             }
         }
@@ -177,44 +204,33 @@
         $keywords = $seo['seo_meta_keywords'] ?? $seo['keywords'] ?? ($global['seo_meta_keywords'] ?? null);
 
         if ($title) {
-            SEOMeta::setTitle($title);
-            SEO::setTitle($title);
-            SEO::jsonLd()->setTitle($title);
+            SEO::metatags()->setTitle($title);
+            SEO::jsonLdMulti()->setTitle($title);
         }
 
         if ($description) {
-            SEOMeta::setDescription($description);
-            SEO::setDescription($description);
-            SEO::jsonLd()->setDescription($description);
+            SEO::metatags()->setDescription($description);
+            SEO::jsonLdMulti()->setDescription($description);
         }
 
         if ($keywords) {
-            SEOMeta::addKeyword($keywords);
             SEO::metatags()->setKeywords($keywords);
         }
 
         if ($robots) {
-            SEOMeta::setRobots($robots);
             SEO::metatags()->setRobots($robots);
         }
 
         if ($image) {
-            SEO::opengraph()->addImage($image, ['height' => 630, 'width' => 1200]);
-            SEO::twitter()->addValue('image', $image);
-            SEO::twitter()->addValue('card', 'summary_large_image');
-            SEO::jsonLd()->setImage($image);
+            SEO::jsonLdMulti()->setImage($image);
         }
 
         if ($site) {
-            SEO::opengraph()->setSiteName($site);
-            SEO::twitter()->setSite($site);
-            SEO::jsonLd()->setSite($site);
+            SEO::jsonLdMulti()->setSite($site);
         }
 
-        SEOMeta::setCanonical($url);
-        SEO::opengraph()->setUrl($url);
-        SEO::setCanonical($canonical);
-        SEO::jsonLd()->setUrl($url);
+        SEO::metatags()->setCanonical($canonical);
+        SEO::jsonLdMulti()->setUrl($url);
 
         $schemas = $seo['seo_schemas'] ?? null;
         if (is_string($schemas)) {
@@ -222,33 +238,45 @@
         }
     @endphp
 
-    {!! SEO::generate() !!}
+    {!! SEO::metatags()->generate() !!}
+    {!! SEO::jsonLdMulti()->generate() !!}
 
-    <!-- Open Graph & Twitter Cards Tags (CMS-driven) -->
+    <!-- Open Graph & Twitter Cards Tags (Single Authoritative Set) -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ $url }}">
+    @if (!empty($site))
+        <meta property="og:site_name" content="{{ $site }}">
+    @endif
     @if (!empty($title))
         <meta property="og:title" content="{{ $title }}">
-        <meta name="twitter:title" content="{{ $title }}">
     @endif
     @if (!empty($description))
         <meta property="og:description" content="{{ $description }}">
-        <meta name="twitter:description" content="{{ $description }}">
     @endif
     @if (!empty($image))
         <meta property="og:image" content="{{ $image }}">
         <meta property="og:image:secure_url" content="{{ $image }}">
-        <meta property="og:image:width" content="1200">
-        <meta property="og:image:height" content="630">
+        @if (!empty($ogImageType))
+            <meta property="og:image:type" content="{{ $ogImageType }}">
+        @endif
+        @if (!empty($ogImageWidth) && !empty($ogImageHeight))
+            <meta property="og:image:width" content="{{ $ogImageWidth }}">
+            <meta property="og:image:height" content="{{ $ogImageHeight }}">
+        @endif
         @if (!empty($title))
             <meta property="og:image:alt" content="{{ $title }}">
         @endif
-        <meta name="twitter:image" content="{{ $image }}">
-    @endif
-    @if (!empty($site))
-        <meta property="og:site_name" content="{{ $site }}">
     @endif
     <meta name="twitter:card" content="summary_large_image">
+    @if (!empty($title))
+        <meta name="twitter:title" content="{{ $title }}">
+    @endif
+    @if (!empty($description))
+        <meta name="twitter:description" content="{{ $description }}">
+    @endif
+    @if (!empty($image))
+        <meta name="twitter:image" content="{{ $image }}">
+    @endif
 
     @isset($schemas)
         @foreach ($schemas as $schema)

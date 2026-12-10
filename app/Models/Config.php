@@ -79,6 +79,8 @@ class Config extends Model
             'general' => [
                 'general_logo' => 'nullable',
                 'logo' => 'nullable',
+                'seo_image' => 'nullable',
+                'general_seo_image' => 'nullable',
                 'general_business_name' => 'nullable',
                 'general_business_name_en' => 'nullable',
                 'general_site_name' => 'nullable',
@@ -510,6 +512,11 @@ class Config extends Model
             : ($raw['logo'] ?? null);
         $logo = self::resolveMediaSettingUrl($logoRaw);
 
+        $seoImageRaw = array_key_exists('seo_image', $raw)
+            ? $raw['seo_image']
+            : ($raw['general_seo_image'] ?? null);
+        $seoImage = self::resolveMediaSettingUrl($seoImageRaw);
+
         $viBusinessName = $pickNonEmpty([
             $raw['general_business_name'] ?? null,
             $raw['general_business_name_vi'] ?? null,
@@ -733,6 +740,7 @@ class Config extends Model
         return array_merge($raw, [
             'general_logo' => $logo,
             'logo' => $logo,
+            'seo_image' => $seoImage !== '' ? $seoImage : null,
             'general_business_name_vi' => $viBusinessName,
             'general_site_name_vi' => $viSiteName,
             'general_description_vi' => $viDescription,
