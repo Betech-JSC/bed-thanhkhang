@@ -18,6 +18,7 @@
             <file>./tests/Feature/BackendProductTest.php</file>
             <file>./tests/Feature/ThanhKhangHeroBannerWebpMigrationTest.php</file>
             <file>./tests/Feature/ThanhKhangHomeAboutImageMigrationTest.php</file>
+            <file>./tests/Feature/ThanhKhangHomeTrustRestoreMigrationTest.php</file>
         </testsuite>
         <testsuite name="Legacy">
             <file>./tests/Feature/ProductTest.php</file>

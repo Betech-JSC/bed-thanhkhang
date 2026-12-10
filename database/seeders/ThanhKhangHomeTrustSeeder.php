@@ -37,8 +37,8 @@ class ThanhKhangHomeTrustSeeder extends Seeder
                 'position_sort' => 50,
                 'icon_path' => '/assets/svg/icons/trust-thumbs-up.svg',
                 'vi' => [
-                    'title' => 'Uy tín tận tâm',
-                    'description' => 'Đặt sự hài lòng của khách hàng về chất lượng sản phẩm và dịch vụ lên hàng đầu',
+                    'title' => 'Uy tín, tận tâm',
+                    'description' => 'Đặt sự hài lòng của khách hàng về chất lượng sản phẩm - dịch vụ lên hàng đầu',
                 ],
                 'en' => [
                     'title' => 'Dedicated Integrity',
@@ -49,12 +49,12 @@ class ThanhKhangHomeTrustSeeder extends Seeder
                 'position_sort' => 40,
                 'icon_path' => '/assets/svg/icons/trust-check-circle.svg',
                 'vi' => [
-                    'title' => 'Hàng chính hãng',
+                    'title' => 'Hàng rõ nguồn gốc',
                     'description' => 'Sản phẩm nhập khẩu có chứng từ CO/CQ minh bạch, cam kết bảo hành chính hãng',
                 ],
                 'en' => [
-                    'title' => 'Genuine Products',
-                    'description' => 'Imported products with transparent CO/CQ documentation and genuine warranty commitment',
+                    'title' => 'Verified Origin',
+                    'description' => 'Imported products with transparent CO/CQ documentation and genuine manufacturer warranty',
                 ],
             ],
             [
@@ -62,35 +62,35 @@ class ThanhKhangHomeTrustSeeder extends Seeder
                 'icon_path' => '/assets/svg/icons/trust-clipboard.svg',
                 'vi' => [
                     'title' => 'Quy trình tối ưu',
-                    'description' => 'Quy trình đặt hàng nhanh gọn, thuận tiện, giúp khách hàng dễ dàng quản lý dữ liệu đơn hàng',
+                    'description' => 'Nâng cao chất lượng quản lý dữ liệu, chủ động cập nhật tới khách hàng thông tin tiến độ, dữ liệu, lịch sử đơn hàng',
                 ],
                 'en' => [
                     'title' => 'Optimized Process',
-                    'description' => 'Streamlined, convenient ordering workflow helping customers manage order data effortlessly',
+                    'description' => 'Structured order data management with proactive updates on progress, specifications, and order history',
                 ],
             ],
             [
                 'position_sort' => 20,
                 'icon_path' => '/assets/svg/icons/trust-truck.svg',
                 'vi' => [
-                    'title' => 'Giao hàng nhanh',
-                    'description' => 'Giao hàng toàn quốc 24/7, kể cả các ngày cuối tuần',
+                    'title' => 'Giao hàng toàn quốc',
+                    'description' => 'Theo tiến độ đã cam kết với từng khách hàng.',
                 ],
                 'en' => [
-                    'title' => 'Fast Delivery',
-                    'description' => 'Nationwide 24/7 delivery service, including weekends',
+                    'title' => 'Nationwide Delivery',
+                    'description' => 'Delivered reliably according to the schedule committed to every customer.',
                 ],
             ],
             [
                 'position_sort' => 10,
                 'icon_path' => '/assets/svg/icons/trust-tool.svg',
                 'vi' => [
-                    'title' => 'Hỗ trợ kỹ thuật',
-                    'description' => 'Đội ngũ kỹ thuật tư vấn lựa chọn sản phẩm phù hợp theo dự án của khách hàng',
+                    'title' => 'Dịch vụ sau bán',
+                    'description' => 'Đáp ứng kịp thời nhu cầu đổi, trả, bảo hành vật tư của khách hàng',
                 ],
                 'en' => [
-                    'title' => 'Technical Support',
-                    'description' => 'Engineering team advising optimal product selection tailored to every customer project',
+                    'title' => 'After-Sales Service',
+                    'description' => 'Prompt response for product exchanges, returns, and warranty support whenever needed',
                 ],
             ],
         ];
