@@ -502,7 +502,7 @@ const heroDescription = computed(() => {
     return (
         val ||
         trans(
-            'Cập nhật kiến thức truyền động công nghiệp, hướng dẫn bảo trì xích tải – thang cuốn và chia sẻ kinh nghiệm thực tế từ đội ngũ kỹ sư Thành Khang.'
+            'Cập nhật kiến thức truyền động công nghiệp, hướng dẫn bảo trì xích tải – thang cuốn.'
         )
     )
 })
@@ -524,7 +524,7 @@ const pageDescription = computed(
         (isEn.value
             ? 'Explore technical guides, escalator maintenance knowledge, and industrial automation news from Thanh Khang.'
             : trans(
-                  'Cập nhật kiến thức truyền động công nghiệp, hướng dẫn bảo trì xích tải – thang cuốn và chia sẻ kinh nghiệm thực tế từ đội ngũ kỹ sư Thành Khang.'
+                  'Cập nhật kiến thức truyền động công nghiệp, hướng dẫn bảo trì xích tải – thang cuốn.'
               ))
 )
 
