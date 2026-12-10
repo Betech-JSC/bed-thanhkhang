@@ -90,10 +90,10 @@
                             {{ paragraph }}
                         </p>
 
-                        <!-- Highlighted Commitment Tagline (Figma 1171:41944: 20px/32px 700 #005EA4) -->
+                        <!-- Highlighted Commitment Tagline (Figma 1171:41944: 20px/32px 700 #005EA4, supports 2-line quote + sub-line) -->
                         <p
                             v-if="commitment"
-                            class="font-bold text-[16px] leading-[26px] sm:text-[18px] sm:leading-[28px] lg:text-[20px] lg:leading-[32px] text-[#005EA4] break-words"
+                            class="font-bold text-[16px] leading-[26px] sm:text-[18px] sm:leading-[28px] lg:text-[20px] lg:leading-[32px] text-[#005EA4] whitespace-pre-line break-words"
                         >
                             {{ commitment }}
                         </p>

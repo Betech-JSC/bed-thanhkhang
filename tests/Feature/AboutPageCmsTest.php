@@ -142,9 +142,9 @@ class AboutPageCmsTest extends TestCase
 
         // Section 2: Story + 3 Gallery Images
         $this->assertSame('Câu chuyện của chúng tôi', $viProps['storySection']['eyebrow']);
-        $this->assertSame('Công ty TNHH Thương Mại và Dịch Vụ Kỹ Thuật Thành Khang', $viProps['storySection']['heading']);
+        $this->assertSame("Không chỉ là sản phẩm\nLà giải pháp và sự an tâm", $viProps['storySection']['heading']);
         $this->assertCount(3, $viProps['storySection']['paragraphs']);
-        $this->assertSame('"Đúng nguồn gốc – Đúng thông số – Đúng tiến độ" — Đó là cam kết chúng tôi mang đến cho mỗi khách hàng', $viProps['storySection']['commitment']);
+        $this->assertSame("\"Đúng nguồn gốc – Đúng thông số – Đúng tiến độ\"\nĐó là cam kết chúng tôi mang đến cho mỗi khách hàng", $viProps['storySection']['commitment']);
         $this->assertCount(3, $viProps['storySection']['images']);
         $this->assertSame('/assets/images/homepage/about-engineer-blueprint.webp', $viProps['storySection']['images'][0]['url']);
         $this->assertSame('/assets/images/about/about-story-sprocket.png', $viProps['storySection']['images'][1]['url']);

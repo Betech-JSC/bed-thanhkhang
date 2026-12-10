@@ -109,7 +109,7 @@
                             :style="[activeDesktopNodes[idx].textStyle, getBannerAlignStyle(item)]"
                         >
                             <h3
-                                class="font-bold text-[22px] xl:text-[24px] leading-[1.4] text-[#FAFAFA]"
+                                class="font-bold text-[20px] xl:text-[22px] leading-[1.4] text-[#FAFAFA]"
                                 :style="getBannerTextStyle(item, 'title')"
                             >
                                 {{ item.title }}
@@ -323,19 +323,19 @@ const DESKTOP_NODE_POSITIONS_5 = [
     {
         circleStyle: { left: '253px', top: '0px' },
         ring: NODE_RINGS[1],
-        textStyle: { left: '208px', top: '156px', width: '230px' },
+        textStyle: { left: '196px', top: '156px', width: '254px' },
         textAlignClass: 'text-center',
     },
     {
         circleStyle: { left: '506px', top: '120px' },
         ring: NODE_RINGS[2],
-        textStyle: { left: '461px', bottom: '156px', width: '230px' },
+        textStyle: { left: '449px', bottom: '156px', width: '254px' },
         textAlignClass: 'text-center',
     },
     {
         circleStyle: { left: '759px', top: '0px' },
         ring: NODE_RINGS[3],
-        textStyle: { left: '714px', top: '156px', width: '230px' },
+        textStyle: { left: '702px', top: '156px', width: '254px' },
         textAlignClass: 'text-center',
     },
     {

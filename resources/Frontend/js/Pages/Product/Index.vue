@@ -587,9 +587,47 @@ let isRestoringScroll = false
 let pendingRestoreScrollY = null
 let scrollSaveTimer = null
 let restoreSettleTimer = null
+let restoreFinalSettleTimer = null
 let restoreRaf1 = null
 let restoreRaf2 = null
 let hasUserInterruptListeners = false
+let hasWindowLoadRestoreListener = false
+let previousScrollRestoration = null
+
+function restoreHistoryScrollMode() {
+    if (
+        previousScrollRestoration === null ||
+        typeof window === 'undefined' ||
+        !window.history ||
+        !('scrollRestoration' in window.history)
+    ) {
+        return
+    }
+    try {
+        window.history.scrollRestoration = previousScrollRestoration
+    } catch (e) {
+        // Ignore history.scrollRestoration restriction errors
+    }
+    previousScrollRestoration = null
+}
+
+function handleWindowLoadRestore() {
+    hasWindowLoadRestoreListener = false
+    if (!isRestoringScroll || pendingRestoreScrollY === null || typeof window === 'undefined') {
+        return
+    }
+    const targetY = pendingRestoreScrollY
+    const currentY = window.scrollY || window.pageYOffset || 0
+    if (Math.abs(currentY - targetY) > 2) {
+        applyScrollY(targetY)
+    }
+}
+
+function removeWindowLoadRestoreListener() {
+    if (!hasWindowLoadRestoreListener || typeof window === 'undefined') return
+    window.removeEventListener('load', handleWindowLoadRestore)
+    hasWindowLoadRestoreListener = false
+}
 
 function saveScrollPositionNow() {
     if (
@@ -664,12 +702,18 @@ function cancelScrollRestoration() {
     if (restoreSettleTimer !== null) {
         clearTimeout(restoreSettleTimer)
     }
+    if (restoreFinalSettleTimer !== null) {
+        clearTimeout(restoreFinalSettleTimer)
+    }
     restoreRaf1 = null
     restoreRaf2 = null
     restoreSettleTimer = null
+    restoreFinalSettleTimer = null
     isRestoringScroll = false
     pendingRestoreScrollY = null
+    removeWindowLoadRestoreListener()
     removeUserInterruptListeners()
+    restoreHistoryScrollMode()
 }
 
 function handleUserScrollInterrupt() {
@@ -690,11 +734,25 @@ function restoreScrollPosition(targetY) {
     isRestoringScroll = true
     pendingRestoreScrollY = targetY
 
+    if (window.history && 'scrollRestoration' in window.history) {
+        try {
+            previousScrollRestoration = window.history.scrollRestoration || 'auto'
+            window.history.scrollRestoration = 'manual'
+        } catch (e) {
+            previousScrollRestoration = null
+        }
+    }
+
     window.addEventListener('wheel', handleUserScrollInterrupt, { passive: true, once: true })
     window.addEventListener('touchstart', handleUserScrollInterrupt, { passive: true, once: true })
     window.addEventListener('pointerdown', handleUserScrollInterrupt, { passive: true, once: true })
     window.addEventListener('keydown', handleUserKeyScrollInterrupt, { passive: true })
     hasUserInterruptListeners = true
+
+    if (typeof document !== 'undefined' && document.readyState !== 'complete') {
+        window.addEventListener('load', handleWindowLoadRestore, { once: true })
+        hasWindowLoadRestoreListener = true
+    }
 
     nextTick(() => {
         if (!isRestoringScroll || pendingRestoreScrollY !== targetY) return
@@ -707,8 +765,15 @@ function restoreScrollPosition(targetY) {
                 if (Math.abs(currentY - targetY) > 2) {
                     applyScrollY(targetY)
                 }
-                cancelScrollRestoration()
             }, 180)
+            restoreFinalSettleTimer = setTimeout(() => {
+                if (!isRestoringScroll || pendingRestoreScrollY !== targetY) return
+                const currentY = window.scrollY || window.pageYOffset || 0
+                if (Math.abs(currentY - targetY) > 2) {
+                    applyScrollY(targetY)
+                }
+                cancelScrollRestoration()
+            }, 450)
         }
 
         if (typeof window.requestAnimationFrame === 'function') {
