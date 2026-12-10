@@ -61,7 +61,7 @@
                         </h1>
                         <p
                             v-if="heroDescription"
-                            class="text-[14px] leading-[1.6] text-gray-modern-200 max-w-[400px] break-words"
+                            class="text-[14px] leading-[1.6] text-gray-modern-200 max-w-[460px] break-words md:whitespace-pre-line"
                             :style="heroDescriptionStyle"
                         >
                             {{ heroDescription }}
@@ -502,7 +502,7 @@ const heroDescription = computed(() => {
     return (
         val ||
         trans(
-            'Cập nhật kiến thức truyền động công nghiệp, hướng dẫn bảo trì xích tải – thang cuốn.'
+            'Cập nhật kiến thức truyền động công nghiệp,\nhướng dẫn bảo trì xích tải – thang cuốn.'
         )
     )
 })

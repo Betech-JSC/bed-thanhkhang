@@ -28,12 +28,12 @@ class ThanhKhangProductHeroSeeder extends Seeder
         $translations = [
             'vi' => [
                 'title' => 'SẢN PHẨM',
-                'description' => 'Linh kiện - thiết bị truyền động đa ngành kèm tư vấn kỹ thuật chọn đúng loại cho công trình của bạn',
+                'description' => "Linh kiện - thiết bị truyền động đa ngành kèm tư vấn kỹ thuật\nchọn đúng loại cho công trình của bạn",
                 'alt' => 'Sản phẩm - Thành Khang',
             ],
             'en' => [
                 'title' => 'PRODUCTS',
-                'description' => 'Multi-industry power transmission components & equipment with technical consultation to choose the right type for your project',
+                'description' => "Multi-industry power transmission components & equipment\nwith technical consultation to choose the right type for your project",
                 'alt' => 'Products - Thanh Khang',
             ],
         ];

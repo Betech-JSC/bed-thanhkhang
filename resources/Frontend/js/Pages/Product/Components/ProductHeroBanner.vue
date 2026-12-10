@@ -81,7 +81,7 @@
                     </h1>
                     <p
                         v-if="heroDescription"
-                        class="w-full text-[14px] leading-[22px] font-normal text-[#FAFAFA] font-sans max-w-[470px] break-words"
+                        class="w-full text-[14px] leading-[22px] font-normal text-[#FAFAFA] font-sans max-w-[540px] break-words md:whitespace-pre-line"
                         :style="descriptionStyle"
                     >
                         {{ heroDescription }}

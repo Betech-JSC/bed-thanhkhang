@@ -247,7 +247,7 @@ class ProductsPageCmsTest extends TestCase
         $this->assertSame('/assets/figma/san-pham/hero-bg.webp', $viRes['heroBanner']['image']['url']);
         $this->assertSame('/assets/figma/san-pham/hero-bg.webp', $viRes['heroBanner']['image_mobile']['url']);
         $this->assertSame(
-            'Linh kiện - thiết bị truyền động đa ngành kèm tư vấn kỹ thuật chọn đúng loại cho công trình của bạn',
+            "Linh kiện - thiết bị truyền động đa ngành kèm tư vấn kỹ thuật\nchọn đúng loại cho công trình của bạn",
             $viRes['heroBanner']['description']
         );
         $this->assertCount(1, $viRes['products']);
@@ -263,7 +263,7 @@ class ProductsPageCmsTest extends TestCase
         $this->assertSame('PRODUCTS', $enRes['heroBanner']['title']);
         $this->assertSame('/assets/figma/san-pham/hero-bg.webp', $enRes['heroBanner']['image']['url']);
         $this->assertSame(
-            'Multi-industry power transmission components & equipment with technical consultation to choose the right type for your project',
+            "Multi-industry power transmission components & equipment\nwith technical consultation to choose the right type for your project",
             $enRes['heroBanner']['description']
         );
         $this->assertCount(1, $enRes['products']);
