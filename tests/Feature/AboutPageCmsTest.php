@@ -135,9 +135,9 @@ class AboutPageCmsTest extends TestCase
         $this->assertSame('About/Index', $viData['component']);
         $viProps = $viData['props'];
 
-        // Section 1: Hero Banner (synced by T1-10 migration)
+        // Section 1: Hero Banner (synced by T1-10 + hero line-break migration)
         $this->assertSame('Về Thành Khang', $viProps['heroBanner']['subtitle']);
-        $this->assertSame('KẾT NỐI UY TÍN - ĐỒNG HÀNH DÀI LÂU', $viProps['heroBanner']['title']);
+        $this->assertSame("KẾT NỐI UY TÍN\nĐỒNG HÀNH DÀI LÂU", $viProps['heroBanner']['title']);
         $this->assertSame('/assets/images/about/about-hero-banner.png', $viProps['heroBanner']['image']['url']);
 
         // Section 2: Story + 3 Gallery Images
@@ -182,7 +182,7 @@ class AboutPageCmsTest extends TestCase
         $enProps = $enRes->json();
 
         $this->assertSame('About Thanh Khang', $enProps['heroBanner']['subtitle']);
-        $this->assertSame('TRUSTED CONNECTIONS — LONG-TERM PARTNERSHIP', $enProps['heroBanner']['title']);
+        $this->assertSame("TRUSTED CONNECTIONS\nLONG-TERM PARTNERSHIP", $enProps['heroBanner']['title']);
         $this->assertSame('Our Story', $enProps['storySection']['eyebrow']);
         $this->assertCount(3, $enProps['storySection']['paragraphs']);
         $this->assertSame('MISSION', $enProps['missionVisionSection']['items'][0]['subtitle']);

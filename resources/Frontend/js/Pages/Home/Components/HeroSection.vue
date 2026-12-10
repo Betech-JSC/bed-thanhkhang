@@ -82,48 +82,48 @@
                         :class="normalizedSlides.length > 1 ? 'pb-24 md:pb-24 lg:pb-28' : 'pb-10 md:pb-14 lg:pb-16'"
                     >
                         <div
-                            class="w-full max-w-[580px] flex flex-col items-start"
+                            class="w-full max-w-[673px] flex flex-col items-start"
                             :style="getBannerBoxAlignStyle(slide)"
                         >
-                            <!-- Eyebrow (Figma 1264:48265 — exact 40.037% gradient stop) -->
+                            <!-- Eyebrow (Figma 1754:2586 / 1759:2862 / 1754:2775 — exact 40.037% gradient stop) -->
                             <p
                                 v-if="slide.subtitle"
-                                class="w-full bg-[linear-gradient(90deg,#009FFF_0%,#C9E0FF_40.037%)] bg-clip-text text-transparent font-normal text-[18px] md:text-[24px] lg:text-[28px] leading-[1.6] break-words"
+                                class="w-full bg-[linear-gradient(90deg,#009FFF_0%,#C9E0FF_40.037%)] bg-clip-text text-transparent font-normal text-[18px] md:text-[24px] lg:text-[28px] leading-[1.6] break-words md:whitespace-pre-line"
                                 :style="getBannerTextStyle(slide, 'subtitle')"
                             >
                                 {{ slide.subtitle }}
                             </p>
 
-                            <!-- Main Heading (single <h1> on first slide for valid SEO — Figma 1264:48266 48px/1.4 Desktop) -->
+                            <!-- Main Heading (single <h1> on first slide for valid SEO — Figma 48px/1.4 Desktop, gap-[4px] below subtitle) -->
                             <component
                                 :is="index === 0 ? 'h1' : 'p'"
                                 v-if="slide.title"
-                                class="mt-0 font-bold text-[28px] md:text-[38px] lg:text-[48px] leading-[36px] md:leading-[1.4] text-white uppercase tracking-normal break-words"
+                                class="mt-1 font-bold text-[28px] md:text-[38px] lg:text-[48px] leading-[36px] md:leading-[1.4] text-white uppercase tracking-normal break-words whitespace-pre-line"
                                 :style="getBannerTextStyle(slide, 'title')"
                             >
                                 {{ slide.title }}
                             </component>
 
-                            <!-- Description (Figma 1264:48267 18px/1.6 Desktop, full text on Mobile) -->
+                            <!-- Description (Figma 18px/1.6 Desktop, full text on Mobile) -->
                             <p
                                 v-if="slide.description"
-                                class="mt-2 font-medium text-[14px] md:text-[16px] lg:text-[18px] leading-[1.6] text-[#C9E0FF] break-words"
+                                class="mt-2 font-medium text-[14px] md:text-[16px] lg:text-[18px] leading-[1.6] text-[#C9E0FF] break-words md:whitespace-pre-line"
                                 :style="getBannerTextStyle(slide, 'description')"
                             >
                                 {{ slide.description }}
                             </p>
 
-                            <!-- 2 Equal-Width CTA Buttons (Figma 1264:48268..48270 — w=542px -> 2x 263x49px via flex-1, gap-[16px]) -->
+                            <!-- CTA Buttons (Figma 1754:2593 / 1759:2869 / 1754:2796 — content-fit px-[24px] h-[49px] Desktop, full-width stacked Mobile) -->
                             <div
                                 v-if="(slide.primary_cta_text && slide.primary_cta_link) || (slide.secondary_cta_text && slide.secondary_cta_link)"
-                                class="mt-5 md:mt-7 lg:mt-10 w-full max-w-[542px] flex flex-col md:flex-row gap-3 md:gap-[16px] items-stretch md:items-center"
+                                class="mt-5 md:mt-7 lg:mt-10 w-full md:w-auto flex flex-col md:flex-row md:flex-wrap gap-3 md:gap-[16px] items-stretch md:items-center"
                                 :style="getBannerFlexJustifyStyle(slide)"
                             >
                                 <Link
                                     v-if="slide.primary_cta_text && slide.primary_cta_link && isInertiaLink(slide.primary_cta_link)"
                                     :href="slide.primary_cta_link"
                                     :tabindex="index === activeIndex ? undefined : -1"
-                                    class="w-full md:flex-1 h-[49px] bg-[#005EA4] hover:bg-[#004D86] active:bg-[#003967] text-[#FAFAFA] font-medium text-[18px] leading-[1.6] px-4 md:px-[24px] py-[10px] rounded-[4px] transition-colors inline-flex items-center justify-center text-center whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#01101E]"
+                                    class="w-full md:w-auto h-[49px] bg-[#005EA4] hover:bg-[#004D86] active:bg-[#003967] text-[#FAFAFA] font-medium text-[18px] leading-[1.6] px-4 md:px-[24px] py-[10px] rounded-[4px] transition-colors inline-flex items-center justify-center text-center whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#01101E]"
                                     @focus="handleCtaFocus"
                                     @blur="handleCtaBlur"
                                 >
@@ -135,7 +135,7 @@
                                     :target="isExternalUrl(slide.primary_cta_link) ? '_blank' : undefined"
                                     :rel="isExternalUrl(slide.primary_cta_link) ? 'noopener noreferrer' : undefined"
                                     :tabindex="index === activeIndex ? undefined : -1"
-                                    class="w-full md:flex-1 h-[49px] bg-[#005EA4] hover:bg-[#004D86] active:bg-[#003967] text-[#FAFAFA] font-medium text-[18px] leading-[1.6] px-4 md:px-[24px] py-[10px] rounded-[4px] transition-colors inline-flex items-center justify-center text-center whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#01101E]"
+                                    class="w-full md:w-auto h-[49px] bg-[#005EA4] hover:bg-[#004D86] active:bg-[#003967] text-[#FAFAFA] font-medium text-[18px] leading-[1.6] px-4 md:px-[24px] py-[10px] rounded-[4px] transition-colors inline-flex items-center justify-center text-center whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#01101E]"
                                     @focus="handleCtaFocus"
                                     @blur="handleCtaBlur"
                                 >
@@ -146,7 +146,7 @@
                                     v-if="slide.secondary_cta_text && slide.secondary_cta_link && isInertiaLink(slide.secondary_cta_link)"
                                     :href="slide.secondary_cta_link"
                                     :tabindex="index === activeIndex ? undefined : -1"
-                                    class="w-full md:flex-1 h-[49px] bg-[#C9E0FF] hover:bg-[#81BDFF] text-[#003967] font-medium text-[18px] leading-[1.6] px-4 md:px-[24px] py-[10px] rounded-[4px] transition-colors inline-flex items-center justify-center text-center whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#01101E]"
+                                    class="w-full md:w-auto h-[49px] bg-[#C9E0FF] hover:bg-[#81BDFF] text-[#003967] font-medium text-[18px] leading-[1.6] px-4 md:px-[24px] py-[10px] rounded-[4px] transition-colors inline-flex items-center justify-center text-center whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#01101E]"
                                     @focus="handleCtaFocus"
                                     @blur="handleCtaBlur"
                                 >
@@ -158,7 +158,7 @@
                                     :target="isExternalUrl(slide.secondary_cta_link) ? '_blank' : undefined"
                                     :rel="isExternalUrl(slide.secondary_cta_link) ? 'noopener noreferrer' : undefined"
                                     :tabindex="index === activeIndex ? undefined : -1"
-                                    class="w-full md:flex-1 h-[49px] bg-[#C9E0FF] hover:bg-[#81BDFF] text-[#003967] font-medium text-[18px] leading-[1.6] px-4 md:px-[24px] py-[10px] rounded-[4px] transition-colors inline-flex items-center justify-center text-center whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#01101E]"
+                                    class="w-full md:w-auto h-[49px] bg-[#C9E0FF] hover:bg-[#81BDFF] text-[#003967] font-medium text-[18px] leading-[1.6] px-4 md:px-[24px] py-[10px] rounded-[4px] transition-colors inline-flex items-center justify-center text-center whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#01101E]"
                                     @focus="handleCtaFocus"
                                     @blur="handleCtaBlur"
                                 >

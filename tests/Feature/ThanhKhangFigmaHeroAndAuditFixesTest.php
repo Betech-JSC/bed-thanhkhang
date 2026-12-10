@@ -113,7 +113,7 @@ class ThanhKhangFigmaHeroAndAuditFixesTest extends TestCase
         $this->assertSame('/assets/images/homepage/hero-banner-2-bldc-figma.webp', json_decode((string) $s2Vi->image, true)['path']);
         $this->assertSame('/assets/images/homepage/hero-banner-2-bldc-figma.webp', json_decode((string) $s2Vi->image_mobile, true)['path']);
         $this->assertSame('/assets/images/homepage/hero-banner-2-bldc-figma.webp', json_decode((string) $s2En->image, true)['path']);
-        $this->assertSame('Giải pháp thông gió tiết kiệm điện cho nhà xưởng, trang trại', $s2Vi->title);
+        $this->assertSame("GIẢI PHÁP THÔNG GIÓ\nTIẾT KIỆM ĐIỆN CHO\nNHÀ XƯỞNG, TRANG TRẠI", $s2Vi->title);
         $this->assertSame('/san-pham?category=quat-bldc', $s2Vi->primary_cta_link);
         $this->assertSame('#contact-section', $s2Vi->secondary_cta_link);
         $this->assertSame($customFields2, $s2Vi->custom_fields);
@@ -122,7 +122,7 @@ class ThanhKhangFigmaHeroAndAuditFixesTest extends TestCase
         $this->assertSame('/assets/images/homepage/hero-banner-3-dossier-figma.webp', json_decode((string) $s3Vi->image, true)['path']);
         $this->assertSame('/assets/images/homepage/hero-banner-3-dossier-figma.webp', json_decode((string) $s3Vi->image_mobile, true)['path']);
         $this->assertSame('/assets/images/homepage/hero-banner-3-dossier-figma.webp', json_decode((string) $s3En->image, true)['path']);
-        $this->assertSame('Thành Khang chủ động - Khách hàng thuận tiện', $s3Vi->title);
+        $this->assertSame("THÀNH KHANG CHỦ ĐỘNG\nKHÁCH HÀNG THUẬN TIỆN", $s3Vi->title);
         $this->assertSame('#contact-section', $s3Vi->primary_cta_link);
         $this->assertSame('https://zalo.me/42371340851284318', $s3Vi->secondary_cta_link);
         $this->assertSame($customFields3, $s3Vi->custom_fields);
