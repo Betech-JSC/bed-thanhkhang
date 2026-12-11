@@ -28,7 +28,7 @@ class ThanhKhangProductDetailSettingsSeeder extends Seeder
         $defaults = [
             'product_detail_brand' => 'Hàng nhập khẩu chính hãng',
             'product_detail_brand_en' => 'Genuine Imported Products',
-            'product_detail_origin' => 'Hàng nhập khẩu chính hãng',
+            'product_detail_origin' => 'Nhập khẩu chính hãng',
             'product_detail_origin_en' => 'Genuine Imported',
             'product_detail_warranty' => '12 tháng',
             'product_detail_warranty_en' => '12 months',

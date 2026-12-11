@@ -147,31 +147,27 @@
                                     </div>
                                 </div>
 
-                                <!-- Nhóm dưới: 4 thông số mặc định/riêng của sản phẩm -->
-                                <div class="border-t border-[#CDD5DF] pt-4 md:pt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-x-[40px] md:gap-y-2 text-[#4B5565]">
-                                    <div class="space-y-2">
-                                        <p class="break-words">
-                                            {{ tt('Xuất xứ:') }} <strong class="font-bold">{{ resolvedOrigin }}</strong>
-                                        </p>
-                                        <p class="break-words">
-                                            {{ tt('Bảo hành:') }} <strong class="font-bold">{{ resolvedWarranty }}</strong>
-                                        </p>
-                                    </div>
-                                    <div class="space-y-2">
-                                        <p class="break-words">
-                                            {{ tt('Tình trạng:') }} <strong class="font-bold">{{ resolvedCondition }}</strong>
-                                        </p>
-                                        <p class="break-words">
-                                            {{ tt('Trạng thái:') }} <strong class="font-bold">{{ resolvedStockStatus }}</strong>
-                                        </p>
-                                        <p
-                                            v-if="isPriceStockEnabled"
-                                            data-testid="pdp-stock-row"
-                                            class="break-words"
-                                        >
-                                            {{ tt('Tồn kho:') }} <strong class="font-bold text-ink-heading">{{ resolvedStockQuantityText }}</strong>
-                                        </p>
-                                    </div>
+                                <!-- Nhóm dưới: Thông số mặc định/riêng của sản phẩm & Ngành ứng dụng -->
+                                <div class="border-t border-[#CDD5DF] pt-4 md:pt-5 grid grid-cols-1 sm:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] gap-y-2 sm:gap-x-6 text-[#4B5565]">
+                                    <p data-testid="pdp-origin-row" class="break-words">
+                                        {{ tt('Xuất xứ:') }} <strong class="font-bold">{{ resolvedOrigin }}</strong>
+                                    </p>
+                                    <p class="break-words">
+                                        {{ tt('Tình trạng:') }} <strong class="font-bold">{{ resolvedCondition }}</strong>
+                                    </p>
+                                    <p class="break-words">
+                                        {{ tt('Bảo hành:') }} <strong class="font-bold">{{ resolvedWarranty }}</strong>
+                                    </p>
+                                    <p class="break-words">
+                                        {{ tt('Trạng thái:') }} <strong class="font-bold">{{ resolvedStockStatus }}</strong>
+                                    </p>
+                                    <p
+                                        v-if="isPriceStockEnabled"
+                                        data-testid="pdp-stock-row"
+                                        class="sm:col-span-2 break-words"
+                                    >
+                                        {{ tt('Tồn kho:') }} <strong class="font-bold text-ink-heading">{{ resolvedStockQuantityText }}</strong>
+                                    </p>
                                     <p
                                         v-if="resolvedApplicationIndustry"
                                         data-testid="pdp-application-industry-row"

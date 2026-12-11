@@ -524,5 +524,6 @@ CHỈN CHU TỪNG SẢN PHẨM',
     'Đội ngũ kỹ thuật sẽ liên hệ quý khách trong thời gian sớm nhất' => 'Đội ngũ kỹ thuật sẽ liên hệ quý khách trong thời gian sớm nhất',
     'Thép hợp kim / Thép carbon nhiệt luyện (Hàng nhập khẩu chính hãng)' => 'Thép hợp kim / Thép carbon nhiệt luyện (Hàng nhập khẩu chính hãng)',
     'Hàng nhập khẩu chính hãng' => 'Hàng nhập khẩu chính hãng',
+    'Nhập khẩu chính hãng' => 'Nhập khẩu chính hãng',
     'Đội ngũ tư vấn viên của Thành Khang luôn sẵn sàng hỗ trợ báo giá, tư vấn kỹ thuật và cung ứng vật tư chính hãng trên toàn quốc' => 'Đội ngũ tư vấn viên của Thành Khang luôn sẵn sàng hỗ trợ báo giá, tư vấn kỹ thuật và cung ứng vật tư chính hãng trên toàn quốc',
 ];

@@ -637,7 +637,7 @@
                                 :field="{
                                     label: 'Xuất xứ mặc định (VI)',
                                     name: 'product_detail_origin',
-                                    placeholder: 'VD: Hàng nhập khẩu chính hãng',
+                                    placeholder: 'VD: Nhập khẩu chính hãng',
                                 }"
                             />
                             <Field

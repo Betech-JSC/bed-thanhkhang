@@ -332,4 +332,133 @@ class ProductApplicationIndustryTest extends TestCase
             );
         }
     }
+
+    public function test_origin_migration_removes_hang_prefix_safely_and_updates_pdp_payload(): void
+    {
+        $now = now();
+        DB::table('settings')->updateOrInsert(
+            ['group' => 'general', 'name' => 'product_detail_origin'],
+            ['val' => 'Hàng nhập khẩu chính hãng', 'created_at' => $now, 'updated_at' => $now]
+        );
+        DB::table('settings')->updateOrInsert(
+            ['group' => 'general', 'name' => 'product_detail_origin_en'],
+            ['val' => 'Genuine Imported', 'created_at' => $now, 'updated_at' => $now]
+        );
+
+        $defaultOriginPid = DB::table('products')->insertGetId([
+            'status' => Product::STATUS_ACTIVE,
+            'sku' => 'ORIGIN-MIG-1',
+            'is_stock' => 1,
+            'view_count' => 0,
+            'pdp_metadata' => json_encode([
+                'origin' => 'Hàng nhập khẩu chính hãng',
+                'warranty' => '12 tháng',
+            ], JSON_UNESCAPED_UNICODE),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        DB::table('product_translations')->insert([
+            'product_id' => $defaultOriginPid,
+            'locale' => 'vi',
+            'title' => 'Sản phẩm Xuất xứ Mặc định',
+            'slug' => 'san-pham-xuat-xu-mac-dinh',
+            'seo_slug' => 'san-pham-xuat-xu-mac-dinh',
+        ]);
+
+        $customOriginPid = DB::table('products')->insertGetId([
+            'status' => Product::STATUS_ACTIVE,
+            'sku' => 'ORIGIN-MIG-2',
+            'is_stock' => 1,
+            'view_count' => 0,
+            'pdp_metadata' => json_encode([
+                'origin' => 'Đức (OEM)',
+                'warranty' => '24 tháng',
+            ], JSON_UNESCAPED_UNICODE),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        DB::table('product_translations')->insert([
+            'product_id' => $customOriginPid,
+            'locale' => 'vi',
+            'title' => 'Sản phẩm Xuất xứ Riêng',
+            'slug' => 'san-pham-xuat-xu-rieng',
+            'seo_slug' => 'san-pham-xuat-xu-rieng',
+        ]);
+
+        // Run migration twice for idempotency
+        $migration = require database_path('migrations/2026_12_11_180000_update_pdp_origin_text_remove_hang.php');
+        $migration->up();
+        $migration->up();
+
+        $this->assertSame(
+            'Nhập khẩu chính hãng',
+            DB::table('settings')->where('group', 'general')->where('name', 'product_detail_origin')->value('val')
+        );
+
+        $updatedMeta = json_decode((string) DB::table('products')->where('id', $defaultOriginPid)->value('pdp_metadata'), true);
+        $this->assertSame('Nhập khẩu chính hãng', $updatedMeta['origin']);
+        $this->assertSame('12 tháng', $updatedMeta['warranty']);
+
+        $customMeta = json_decode((string) DB::table('products')->where('id', $customOriginPid)->value('pdp_metadata'), true);
+        $this->assertSame('Đức (OEM)', $customMeta['origin']);
+        $this->assertSame('24 tháng', $customMeta['warranty']);
+
+        $pdpRes = $this->getJson('/san-pham/san-pham-xuat-xu-mac-dinh');
+        $pdpRes->assertStatus(200);
+        $this->assertSame('Nhập khẩu chính hãng', $pdpRes->json('pdpDefaults.origin'));
+        $this->assertSame('Nhập khẩu chính hãng', $pdpRes->json('product.origin'));
+    }
+
+    public function test_frontend_pages_include_gtm_tag_once_without_duplication_and_exclude_admin(): void
+    {
+        foreach (['/', '/san-pham', '/en'] as $path) {
+            $response = $this->get($path);
+            $response->assertStatus(200);
+            $html = $response->getContent();
+
+            $this->assertSame(
+                1,
+                substr_count($html, 'https://www.googletagmanager.com/gtm.js?id=GTM-WFXMGX4Z'),
+                "Expected GTM head script exactly once on {$path}"
+            );
+            $this->assertStringContainsString('window.dataLayer = window.dataLayer || [];', $html);
+            $this->assertStringContainsString('function gtag(){dataLayer.push(arguments);}', $html);
+            $this->assertStringContainsString("gtag('js', new Date());", $html);
+            $this->assertSame(
+                1,
+                substr_count($html, 'https://www.googletagmanager.com/ns.html?id=GTM-WFXMGX4Z'),
+                "Expected GTM noscript iframe exactly once on {$path}"
+            );
+        }
+
+        // Guard against duplicate GTM when CMS inject_head / inject_body_start already contain GTM-WFXMGX4Z
+        $now = now();
+        DB::table('settings')->updateOrInsert(
+            ['group' => 'general', 'name' => 'inject_head'],
+            [
+                'val' => '<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WFXMGX4Z"></script>',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]
+        );
+        DB::table('settings')->updateOrInsert(
+            ['group' => 'general', 'name' => 'inject_body_start'],
+            [
+                'val' => '<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WFXMGX4Z" height="0" width="0"></iframe></noscript>',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]
+        );
+        \App\Models\Config::clearBrandCaches();
+
+        $dedupRes = $this->withServerVariables(['HTTP_USER_AGENT' => 'Mozilla/5.0'])->get('/');
+        $dedupRes->assertStatus(200);
+        $dedupHtml = $dedupRes->getContent();
+        $this->assertSame(1, substr_count($dedupHtml, 'https://www.googletagmanager.com/gtm.js?id=GTM-WFXMGX4Z'));
+        $this->assertSame(1, substr_count($dedupHtml, 'https://www.googletagmanager.com/ns.html?id=GTM-WFXMGX4Z'));
+
+        // Backend Admin view must NOT include GTM
+        $adminBlade = (string) file_get_contents(resource_path('Backend/views/app.blade.php'));
+        $this->assertStringNotContainsString('GTM-WFXMGX4Z', $adminBlade);
+    }
 }

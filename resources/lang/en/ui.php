@@ -517,5 +517,6 @@ METICULOUS IN EVERY PRODUCT',
     'Đội ngũ kỹ thuật sẽ liên hệ quý khách trong thời gian sớm nhất' => 'Our technical team will contact you as soon as possible',
     'BÁO GIÁ CÁC SẢN PHẨM TẠI THÀNH KHANG' => 'QUOTATION FOR PRODUCTS AT THANH KHANG',
     'Hàng nhập khẩu chính hãng' => 'Genuine Imported',
+    'Nhập khẩu chính hãng' => 'Genuine Imported',
     'Đội ngũ tư vấn viên của Thành Khang luôn sẵn sàng hỗ trợ báo giá, tư vấn kỹ thuật và cung ứng vật tư chính hãng trên toàn quốc' => 'Our Thành Khang consulting team is always ready to support quotations, technical consultation, and genuine component supply nationwide',
 ];

@@ -121,6 +121,27 @@
         }
     @endphp
 
+    @php
+        $gtmId = 'GTM-WFXMGX4Z';
+        $injectHeadRaw = (string) ($global['inject_head'] ?? '');
+        $injectBodyStartRaw = (string) ($global['inject_body_start'] ?? '');
+        $shouldRenderCustomBody = isset($_SERVER['HTTP_USER_AGENT']) && strpos($_SERVER['HTTP_USER_AGENT'], 'Chrome-Lighthouse') === false;
+        $hasGtmInHead = stripos($injectHeadRaw, $gtmId) !== false;
+        $hasGtmInBody = $shouldRenderCustomBody && stripos($injectBodyStartRaw, $gtmId) !== false;
+    @endphp
+
+    @if (!$hasGtmInHead)
+    <!-- Google Tag Manager -->
+    <script async src="https://www.googletagmanager.com/gtm.js?id={{ $gtmId }}"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+    </script>
+    <!-- End Google Tag Manager -->
+    @endif
+
     <!-- Custom Header Tag -->
     @php
         echo $global['inject_head'] ?? null;
@@ -524,8 +545,14 @@
 </head>
 
 <body class="antialiased">
+    @if (!$hasGtmInBody)
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ $gtmId }}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
+    @endif
+
     <!-- Custom Header Body Tag -->
-    @if (isset($_SERVER['HTTP_USER_AGENT']) && strpos($_SERVER['HTTP_USER_AGENT'], 'Chrome-Lighthouse') === false)
+    @if ($shouldRenderCustomBody)
         @php
             echo $global['inject_body_start'] ?? null;
         @endphp
