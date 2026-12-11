@@ -552,43 +552,9 @@ class HomeController extends Controller
                 $limit = 8;
             }
 
-            $query = Product::query()->active();
+            $searchResult = app(\App\Services\ProductSearchService::class)->search($keyword, $locale, $limit);
 
-            if (!empty($keyword)) {
-                $viKeyword = $this->reverseTranslateKeyword($keyword);
-                $query->where(function ($q) use ($keyword, $viKeyword) {
-                    $q->whereHas('translations', function ($t) use ($keyword, $viKeyword) {
-                        $t->where('title', 'like', "%{$keyword}%")
-                            ->orWhere('description', 'like', "%{$keyword}%")
-                            ->orWhere('slug', 'like', "%{$keyword}%");
-                        if ($viKeyword) {
-                            $t->orWhere('title', 'like', "%{$viKeyword}%")
-                                ->orWhere('description', 'like', "%{$viKeyword}%");
-                        }
-                    })
-                    ->orWhereHas('categories', function ($c) use ($keyword, $viKeyword) {
-                        $c->whereHas('translations', function ($ct) use ($keyword, $viKeyword) {
-                            $ct->where('title', 'like', "%{$keyword}%")
-                                ->orWhere('slug', 'like', "%{$keyword}%");
-                            if ($viKeyword) {
-                                $ct->orWhere('title', 'like', "%{$viKeyword}%");
-                            }
-                        });
-                    })
-                    ->orWhere('sku', 'like', "%{$keyword}%")
-                    ->orWhere('material', 'like', "%{$keyword}%")
-                    ->orWhere('print_technology', 'like', "%{$keyword}%");
-
-                    if ($viKeyword) {
-                        $q->orWhere('material', 'like', "%{$viKeyword}%")
-                            ->orWhere('print_technology', 'like', "%{$viKeyword}%");
-                    }
-                });
-            }
-
-            $products = $query->with(['categories', 'translations'])
-                ->take($limit)
-                ->get()
+            $products = $searchResult['products']
                 ->map(function ($product) use ($locale) {
                     $firstCat = $product->categories->first();
                     $imageDetail = $product->getImageDetail($product->image);
@@ -607,6 +573,7 @@ class HomeController extends Controller
                         'name' => $product->title,
                         'title' => $product->title,
                         'slug' => $productSlug,
+                        'sku' => $product->sku,
                         'image' => [
                             'url' => $imageUrl,
                             'alt' => $product->title,
@@ -630,6 +597,7 @@ class HomeController extends Controller
 
             return response()->json([
                 'success' => true,
+                'total' => $searchResult['total'],
                 'products' => $products->values(),
             ]);
         } catch (\Throwable $th) {

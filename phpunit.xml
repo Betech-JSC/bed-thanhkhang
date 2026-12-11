@@ -20,6 +20,9 @@
             <file>./tests/Feature/ThanhKhangHomeAboutImageMigrationTest.php</file>
             <file>./tests/Feature/ThanhKhangHomeTrustRestoreMigrationTest.php</file>
             <file>./tests/Feature/ThanhKhangFigmaHeroAndAuditFixesTest.php</file>
+            <file>./tests/Feature/ProductApplicationIndustryTest.php</file>
+            <file>./tests/Feature/ProductSearchTest.php</file>
+            <file>./tests/Feature/SitemapValidationTest.php</file>
         </testsuite>
         <testsuite name="Legacy">
             <file>./tests/Feature/ProductTest.php</file>

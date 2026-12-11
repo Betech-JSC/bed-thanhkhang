@@ -8,6 +8,7 @@ use App\Models\Post\Post;
 use App\Models\Post\PostCategory;
 use App\Models\Product\Product;
 use App\Models\Policy\Policy;
+use App\Models\Service;
 
 class SitemapController extends Controller
 {
@@ -18,6 +19,7 @@ class SitemapController extends Controller
             ->add(Post::active()->get())
             ->add(PostCategory::active()->get())
             ->add(Product::active()->get())
+            ->add(Service::active()->get())
             ->add(Policy::active()->get())
             ->render();
         return $data;

@@ -15,12 +15,18 @@
             >
                 <!-- Top Input Bar -->
                 <div class="relative flex items-center px-4 sm:px-5 border-b border-[#E3E8EF] bg-[#F8FAFC]">
-                    <!-- Search Icon -->
-                    <div class="text-[#005EA4] shrink-0 mr-3">
-                        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <!-- Clickable Search Icon Button (44px touch-safe hitbox) -->
+                    <button
+                        type="button"
+                        @click="submitSearch"
+                        class="w-11 h-11 -ml-2 mr-1 rounded-full inline-flex items-center justify-center text-[#005EA4] hover:text-[#004D86] hover:bg-[#EEF2F6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4] transition-colors cursor-pointer shrink-0"
+                        :title="tt('Tìm kiếm')"
+                        :aria-label="tt('Tìm kiếm')"
+                    >
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                         </svg>
-                    </div>
+                    </button>
 
                     <!-- Search Input -->
                     <input
@@ -30,7 +36,7 @@
                         class="w-full bg-transparent text-[#00284B] placeholder-[#808080] text-base sm:text-lg focus:outline-none py-4 sm:py-4.5 pr-2 font-normal"
                         :placeholder="tt('Tìm kiếm xích tải, phụ tùng thang cuốn, quạt BLDC...')"
                         @keydown.esc="close"
-                        @keydown.enter="handleEnterKey"
+                        @keydown.enter.prevent="handleEnterKey"
                     />
 
                     <!-- Actions in Input: Clear button -->
@@ -162,12 +168,12 @@
 
                     <!-- 3. Trạng thái Có kết quả tìm kiếm -->
                     <div v-else-if="results.length > 0" class="space-y-3">
-                        <div class="flex items-center justify-between px-1">
+                        <div class="flex items-center justify-between px-1 gap-2">
                             <span class="text-xs font-semibold text-[#005EA4] uppercase tracking-wider">
-                                {{ tt('Kết quả sản phẩm') }} ({{ results.length }})
+                                {{ tt('Kết quả sản phẩm') }} ({{ displayTotal }})
                             </span>
-                            <span class="text-xs text-[#697586]">
-                                {{ tt('Tìm thấy cho') }} "<span class="text-[#00284B] font-semibold">{{ keyword }}</span>"
+                            <span class="text-xs text-[#697586] truncate">
+                                {{ tt('Tìm thấy cho') }} "<span class="text-[#00284B] font-semibold">{{ keyword.trim() }}</span>"
                             </span>
                         </div>
 
@@ -222,6 +228,20 @@
                                 </div>
                             </Link>
                         </div>
+
+                        <!-- Footer CTA: View All Results -->
+                        <div class="pt-3 border-t border-[#E3E8EF]">
+                            <button
+                                type="button"
+                                @click="viewAllResults"
+                                class="w-full min-h-[44px] px-4 py-2.5 rounded-[8px] bg-[#EEF2F6] hover:bg-[#C9E0FF]/40 border border-[#E3E8EF] hover:border-[#005EA4] text-[#005EA4] hover:text-[#004D86] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]"
+                            >
+                                <span class="truncate">
+                                    {{ tt('Xem tất cả') }} {{ displayTotal }} {{ tt('kết quả cho') }} "{{ keyword.trim() }}"
+                                </span>
+                                <span aria-hidden="true" class="shrink-0">&rarr;</span>
+                            </button>
+                        </div>
                     </div>
 
                     <!-- 4. Trạng thái Không tìm thấy kết quả -->
@@ -275,11 +295,16 @@ export default {
             keyword: '',
             isLoading: false,
             results: [],
+            totalResults: 0,
+            fetchRequestId: 0,
             debounceTimer: null,
             lastLoadedLocale: '',
         }
     },
     computed: {
+        displayTotal() {
+            return this.totalResults > 0 ? this.totalResults : this.results.length
+        },
         currentLocale() {
             return this.$page?.props?.locale?.current || 'vi'
         },
@@ -365,9 +390,13 @@ export default {
         },
         selectTag(tagKeyword) {
             this.keyword = tagKeyword
+            this.$nextTick(() => {
+                this.$refs.searchInput?.focus()
+            })
             this.fetchResults(tagKeyword)
         },
         async fetchResults(searchTerm) {
+            const requestId = ++this.fetchRequestId
             this.isLoading = true
             const activeLocale = this.currentLocale || 'vi'
             this.lastLoadedLocale = activeLocale
@@ -388,18 +417,33 @@ export default {
                     },
                 })
 
+                if (requestId !== this.fetchRequestId) return
+
                 if (response.data && response.data.success) {
                     this.results = response.data.products || []
+                    this.totalResults =
+                        typeof response.data.total === 'number'
+                            ? response.data.total
+                            : this.results.length
                 } else if (Array.isArray(response.data?.products)) {
                     this.results = response.data.products
+                    this.totalResults =
+                        typeof response.data.total === 'number'
+                            ? response.data.total
+                            : this.results.length
                 } else {
                     this.results = []
+                    this.totalResults = 0
                 }
             } catch (err) {
+                if (requestId !== this.fetchRequestId) return
                 console.error('SearchModal fetch error:', err)
                 this.results = []
+                this.totalResults = 0
             } finally {
-                this.isLoading = false
+                if (requestId === this.fetchRequestId) {
+                    this.isLoading = false
+                }
             }
         },
         formatPrice(val) {
@@ -475,13 +519,19 @@ export default {
                 window.location.href = targetUrl
             }
         },
-        handleEnterKey() {
-            if (this.results.length > 0 && this.keyword.trim()) {
-                // Nhấn Enter khi có kết quả: mở trang chi tiết sản phẩm đầu tiên
-                this.goToProduct(this.results[0])
-            } else {
-                this.viewAllResults()
+        submitSearch() {
+            const kw = this.keyword.trim()
+            if (!kw) {
+                this.$nextTick(() => {
+                    this.$refs.searchInput?.focus()
+                })
+                return
             }
+            this.viewAllResults()
+        },
+        handleEnterKey(event) {
+            if (event && event.isComposing) return
+            this.submitSearch()
         },
     },
 }

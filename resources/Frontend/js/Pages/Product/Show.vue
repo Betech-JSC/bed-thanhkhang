@@ -172,6 +172,13 @@
                                             {{ tt('Tồn kho:') }} <strong class="font-bold text-ink-heading">{{ resolvedStockQuantityText }}</strong>
                                         </p>
                                     </div>
+                                    <p
+                                        v-if="resolvedApplicationIndustry"
+                                        data-testid="pdp-application-industry-row"
+                                        class="sm:col-span-2 break-words"
+                                    >
+                                        {{ tt('Ngành ứng dụng:') }} <strong class="font-bold">{{ resolvedApplicationIndustry }}</strong>
+                                    </p>
                                 </div>
                             </div>
 
@@ -611,6 +618,14 @@ const resolvedStockStatus = computed(
             pdpMetadata.value?.stock_status,
             props.pdpDefaults?.stock_status
         ) || '—'
+)
+
+const resolvedApplicationIndustry = computed(() =>
+    pickNonEmpty(
+        props.product?.application_industry,
+        isEn.value ? pdpMetadata.value?.application_industry_en : undefined,
+        pdpMetadata.value?.application_industry
+    )
 )
 
 function parseBooleanFlag(value) {

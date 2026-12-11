@@ -75,10 +75,11 @@ class Policy extends BaseModel
             if (Route::has($default_locale . ".policies.show")) {
                 foreach ($this->translations as $translation) {
                     $routeName = "$translation->locale.policies.show";
-                    if (Route::has($routeName)) {
+                    $slug = trim((string) ($translation->seo_slug ?: $translation->slug ?: ''));
+                    if ($slug !== '' && Route::has($routeName)) {
                         $urls[strtoupper($translation->locale)] = route($routeName, [
-                            'slug' => $translation->seo_slug ?? $translation->slug
-                        ], false);
+                            'slug' => $slug,
+                        ]);
                     }
                 }
             }

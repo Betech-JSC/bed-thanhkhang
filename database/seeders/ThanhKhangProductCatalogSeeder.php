@@ -4311,6 +4311,7 @@ class ThanhKhangProductCatalogSeeder extends Seeder
             $hasPdpMetaCol = Schema::hasColumn('products', 'pdp_metadata');
             $hasPriceCol = Schema::hasColumn('products', 'price');
             $hasComparePriceCol = Schema::hasColumn('products', 'compare_at_price');
+            $hasAppIndustryCol = Schema::hasColumn('product_translations', 'application_industry');
 
             $productIdsByCategory = [];
 
@@ -4410,30 +4411,39 @@ class ThanhKhangProductCatalogSeeder extends Seeder
                     $productId = DB::table('products')->insertGetId($payload);
                 }
 
+                $viTranslationPayload = [
+                    'title' => $item['title_vi'],
+                    'slug' => $item['slug_vi'],
+                    'seo_slug' => $item['slug_vi'],
+                    'description' => $item['desc_vi'],
+                    'content' => $contentVi,
+                    'seo_meta_title' => $item['title_vi'] . ' - Thành Khang',
+                    'seo_meta_description' => mb_substr($item['desc_vi'], 0, 160),
+                ];
+                $enTranslationPayload = [
+                    'title' => $item['title_en'],
+                    'slug' => $item['slug_en'],
+                    'seo_slug' => $item['slug_en'],
+                    'description' => $item['title_en'] . ' (' . $item['display_code'] . ') - Genuine imported industrial component distributed by Thanh Khang.',
+                    'content' => $contentEn,
+                    'seo_meta_title' => $item['title_en'] . ' - Thanh Khang',
+                    'seo_meta_description' => $item['title_en'] . ' (' . $item['display_code'] . ') distributed by Thanh Khang.',
+                ];
+
+                if ($hasAppIndustryCol) {
+                    $industry = $this->resolveApplicationIndustry($item['sku'], $item['categories']);
+                    $viTranslationPayload['application_industry'] = $industry['vi'];
+                    $enTranslationPayload['application_industry'] = $industry['en'];
+                }
+
                 DB::table('product_translations')->updateOrInsert(
                     ['product_id' => $productId, 'locale' => 'vi'],
-                    [
-                        'title' => $item['title_vi'],
-                        'slug' => $item['slug_vi'],
-                        'seo_slug' => $item['slug_vi'],
-                        'description' => $item['desc_vi'],
-                        'content' => $contentVi,
-                        'seo_meta_title' => $item['title_vi'] . ' - Thành Khang',
-                        'seo_meta_description' => mb_substr($item['desc_vi'], 0, 160),
-                    ]
+                    $viTranslationPayload
                 );
 
                 DB::table('product_translations')->updateOrInsert(
                     ['product_id' => $productId, 'locale' => 'en'],
-                    [
-                        'title' => $item['title_en'],
-                        'slug' => $item['slug_en'],
-                        'seo_slug' => $item['slug_en'],
-                        'description' => $item['title_en'] . ' (' . $item['display_code'] . ') - Genuine imported industrial component distributed by Thanh Khang.',
-                        'content' => $contentEn,
-                        'seo_meta_title' => $item['title_en'] . ' - Thanh Khang',
-                        'seo_meta_description' => $item['title_en'] . ' (' . $item['display_code'] . ') distributed by Thanh Khang.',
-                    ]
+                    $enTranslationPayload
                 );
 
                 foreach ($item['categories'] as $catKey) {
@@ -4528,5 +4538,58 @@ class ThanhKhangProductCatalogSeeder extends Seeder
         );
 
         return $catId;
+    }
+
+    protected function resolveApplicationIndustry(string $sku, array $categories): array
+    {
+        if (in_array($sku, ['40-TR', '50-TR', '60-TR', '80-TR'], true)) {
+            return [
+                'vi' => 'Xích dây chuyền đóng gói, Xích băng tải hành lý',
+                'en' => 'Packaging Line Chains, Baggage Conveyor Chains',
+            ];
+        }
+
+        if (
+            in_array('xich-con-lan-canh', $categories, true)
+            || in_array('xich-con-lan-tren-hanh-ly', $categories, true)
+        ) {
+            return [
+                'vi' => 'Xích băng tải hành lý',
+                'en' => 'Baggage Conveyor Chains',
+            ];
+        }
+
+        if (
+            in_array('xich-bai-do-xe-lap-the', $categories, true)
+            || in_array('xich-bai-do-xe-tuan-hoan-dung', $categories, true)
+        ) {
+            return [
+                'vi' => 'Xích thang nâng ô tô',
+                'en' => 'Car Parking Lift Chains',
+            ];
+        }
+
+        foreach (['xich-bac-thang-thuong-mai', 'xich-bang-tai-hanh-khach', 'xich-khong-can-bao-tri', 'xich-bac-thang-cong-cong', 'xich-dan-dong-chinh', 'xich-tay-vin'] as $cat) {
+            if (in_array($cat, $categories, true)) {
+                return [
+                    'vi' => 'Xích thang cuốn',
+                    'en' => 'Escalator Chains',
+                ];
+            }
+        }
+
+        foreach (['xich-chot-rong-dong-goi', 'xich-con-lan-tren-dong-goi', 'xich-cong-chong-cong', 'xich-chot-rong-bang-tai-nhe', 'xich-con-lan-tren-bang-tai-nhe', 'xich-m-series', 'xich-fv-series'] as $cat) {
+            if (in_array($cat, $categories, true)) {
+                return [
+                    'vi' => 'Xích dây chuyền đóng gói',
+                    'en' => 'Packaging Line Chains',
+                ];
+            }
+        }
+
+        return [
+            'vi' => null,
+            'en' => null,
+        ];
     }
 }

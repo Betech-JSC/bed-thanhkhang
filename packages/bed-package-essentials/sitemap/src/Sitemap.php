@@ -39,7 +39,6 @@ class Sitemap
             'search-v2',
             'ho-so-ca-nhan',
             'about',
-            'about-us',
             've-chung-toi',
             'dang-nhap',
             'dang-ky',
@@ -47,7 +46,12 @@ class Sitemap
             'dat-lai-mat-khau',
             'dashboard',
             'demo',
+            'routes',
             'test',
+        ];
+
+        $exactOnlyExcluded = [
+            'about-us',
         ];
 
         foreach (Route::getRoutes() as $route) {
@@ -67,11 +71,13 @@ class Sitemap
                         !str_contains($uri, '}') &&
                         $uri !== ''
                     ) {
-                        $isExcluded = false;
-                        foreach ($excludedPatterns as $pattern) {
-                            if ($uri === $pattern || str_starts_with($uri, $pattern . '/') || str_ends_with($uri, '/' . $pattern)) {
-                                $isExcluded = true;
-                                break;
+                        $isExcluded = in_array($uri, $exactOnlyExcluded, true);
+                        if (!$isExcluded) {
+                            foreach ($excludedPatterns as $pattern) {
+                                if ($uri === $pattern || str_starts_with($uri, $pattern . '/') || str_ends_with($uri, '/' . $pattern)) {
+                                    $isExcluded = true;
+                                    break;
+                                }
                             }
                         }
 
@@ -104,6 +110,10 @@ class Sitemap
             $tag = $this->transformUrl($tag);
         }
 
+        if (empty($tag)) {
+            return $this;
+        }
+
         if (!in_array($tag, $this->tags)) {
             if (is_array($tag) && count($tag) && is_array(head($tag))) {
                 $this->tags = array_merge($this->tags, $tag);
@@ -118,9 +128,21 @@ class Sitemap
     public function render()
     {
         $items = collect($this->tags)
-            ->whereNotNull('url')
-            ->unique('url')
+            ->map(function ($item) {
+                if (!is_array($item) || !isset($item['url'])) {
+                    return null;
+                }
+
+                $normalizedUrl = $this->normalizeUrl($item['url']);
+                if ($normalizedUrl === null) {
+                    return null;
+                }
+
+                $item['url'] = $normalizedUrl;
+                return $item;
+            })
             ->filter()
+            ->unique('url')
             ->sortByDesc('priority')
             ->values();
 
@@ -136,13 +158,23 @@ class Sitemap
             foreach ($item->url as $url) {
                 $newItem = (object) $item->toArray();
                 $newItem->url = $url;
-                $urls[] = $this->transformUrl($newItem);
+                $transformed = $this->transformUrl($newItem);
+                if (!empty($transformed)) {
+                    $urls[] = $transformed;
+                }
             }
             return $urls;
         } else {
+            $normalizedUrl = $this->normalizeUrl($item->url ?? null);
+            if ($normalizedUrl === null) {
+                return [];
+            }
+
+            $lastModified = $item->updated_at ?? $item->created_at ?? null;
+
             return [
-                'url' => $item->url,
-                'lastModificationDate' => Carbon::create($item->created_at)->toAtomString(),
+                'url' => $normalizedUrl,
+                'lastModificationDate' => Carbon::create($lastModified)->toAtomString(),
                 'changeFrequency' => self::CHANGE_FREQUENCY_DAILY,
                 'priority' => $item->priority ?? self::PRIORITY,
             ];
@@ -151,12 +183,43 @@ class Sitemap
 
     private function createUrl(string $url, $name = null)
     {
+        $normalizedUrl = $this->normalizeUrl($url);
+        if ($normalizedUrl === null) {
+            return [];
+        }
+
         return [
-            'url' => $url,
+            'url' => $normalizedUrl,
             'name' => $name,
             'lastModificationDate' => now()->toAtomString(),
             'changeFrequency' => self::CHANGE_FREQUENCY_DAILY,
             'priority' => self::PRIORITY
         ];
+    }
+
+    private function normalizeUrl($url): ?string
+    {
+        if (!is_string($url)) {
+            return null;
+        }
+
+        $url = trim($url);
+        if ($url === '') {
+            return null;
+        }
+
+        if (str_starts_with($url, '/') && !str_starts_with($url, '//')) {
+            $url = url($url);
+        }
+
+        if (!preg_match('#^https?://#i', $url)) {
+            return null;
+        }
+
+        if (filter_var($url, FILTER_VALIDATE_URL) === false) {
+            return null;
+        }
+
+        return $url;
     }
 }

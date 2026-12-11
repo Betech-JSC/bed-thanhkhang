@@ -47,6 +47,7 @@ class ProductTranslation extends BaseModel
         'locale',
         'title',
         'description',
+        'application_industry',
 
         'specification',
         "info_other",

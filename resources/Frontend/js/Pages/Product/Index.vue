@@ -357,6 +357,14 @@ const props = defineProps({
         type: Object,
         default: null,
     },
+    searchMatchedIds: {
+        type: Array,
+        default: null,
+    },
+    initialSearch: {
+        type: String,
+        default: '',
+    },
 })
 
 const instance = getCurrentInstance()
@@ -1142,33 +1150,132 @@ function categoryMatchesAllowed(catObj, allowedIdSet, allowedSlugSet, ancestorAl
     return false
 }
 
+function normalizeSearchText(raw) {
+    if (typeof raw !== 'string' || !raw.trim()) return ''
+    let str = raw
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\u00A0/g, ' ')
+        .toLowerCase()
+        .replace(/đ/g, 'd')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/[øφ⌀]\s*(?=\d)/g, ' ')
+        .replace(/[øφ⌀]/g, ' ')
+        .replace(/(?<=\d),(?=\d)/g, '.')
+        .replace(/(?<=\d)(mm|cm|kn|kg|kw|hz|rpm)(?=$|[^a-z0-9])/g, ' $1')
+        .replace(/(?<!\d)\.(?!\d)|(?<!\d)\.(?=\d)|(?<=\d)\.(?!\d)|[^a-z0-9.]+/g, ' ')
+        .replace(/\b(\d+\.\d+)\b/g, (_, num) => num.replace(/\.?0+$/, '') || '0')
+        .replace(/\s+/g, ' ')
+        .trim()
+    return str
+}
+
+function collectCategorySearchText(categories) {
+    if (!Array.isArray(categories) || categories.length === 0) return ''
+    const parts = []
+    const visited = new Set()
+    const visit = (cat) => {
+        if (!cat || typeof cat !== 'object') return
+        const key = cat.id !== undefined ? String(cat.id) : `${cat.slug || ''}:${cat.title || ''}`
+        if (visited.has(key)) return
+        visited.add(key)
+        if (cat.title) parts.push(cat.title)
+        if (cat.name) parts.push(cat.name)
+        if (cat.slug) parts.push(String(cat.slug).replace(/-/g, ' '))
+        if (cat.description) parts.push(cat.description)
+        if (cat.default_parent && typeof cat.default_parent === 'object') {
+            visit(cat.default_parent)
+        }
+    }
+    categories.forEach(visit)
+    return parts.join(' ')
+}
+
+function matchesNormalizedFallback(item, rawQuery) {
+    const normQuery = normalizeSearchText(rawQuery)
+    if (!normQuery) return true
+
+    const skuRaw = String(item.sku || '')
+    const skuNorm = normalizeSearchText(skuRaw)
+    const skuCompact = skuNorm.replace(/[^a-z0-9]+/g, '')
+    const skuSplit = skuNorm.replace(/(?<=[a-z])(?=\d)|(?<=\d)(?=[a-z])/g, ' ')
+    const queryCompact = normQuery.replace(/[^a-z0-9]+/g, '')
+
+    if (queryCompact && skuCompact && skuCompact === queryCompact) {
+        return true
+    }
+
+    const catText = collectCategorySearchText(
+        Array.isArray(item.categories) && item.categories.length > 0
+            ? item.categories
+            : item.category
+            ? [item.category]
+            : []
+    )
+
+    const haystackNorm = normalizeSearchText(
+        [
+            item.title,
+            item.name,
+            skuRaw,
+            skuCompact,
+            skuSplit,
+            String(item.slug || '').replace(/-/g, ' '),
+            item.material,
+            item.print_technology,
+            item.sample_size,
+            item.description,
+            item.application_industry,
+            catText,
+        ]
+            .filter(Boolean)
+            .join(' ')
+    )
+
+    const docTokens = haystackNorm ? haystackNorm.split(' ') : []
+    const docTokenSet = new Set(docTokens)
+    const queryTokens = Array.from(new Set(normQuery.split(' ').filter(Boolean)))
+
+    return queryTokens.every((tok) => {
+        if (/^\d+(?:\.\d+)?$/.test(tok)) {
+            return docTokenSet.has(tok)
+        }
+        if (docTokenSet.has(tok)) return true
+        if (tok.length >= 2 && docTokens.some((dt) => dt.startsWith(tok))) return true
+        if (tok.length >= 2 && skuCompact && skuCompact.startsWith(tok.replace(/\./g, ''))) return true
+        return false
+    })
+}
+
 const filteredProducts = computed(() => {
     const source = allProducts.value
-    let result = source.map((item, idx) => ({ item, idx }))
+    let result = source.map((item, idx) => ({ item, idx, searchRank: null }))
+    let useServerSearchRank = false
 
-    // 1. Search filter (title, name, sku, slug, material, description, category titles)
+    // 1. Search filter (prefers unified server-side ProductSearchService matched IDs for 100% parity)
     if (trimmedSearch.value) {
-        const q = trimmedSearch.value.toLowerCase()
-        result = result.filter(({ item }) => {
-            const catText = Array.isArray(item.categories)
-                ? item.categories
-                      .map((c) => `${c?.title || ''} ${c?.name || ''} ${c?.slug || ''}`)
-                      .join(' ')
-                : ''
-            const haystack = [
-                item.title,
-                item.name,
-                item.sku,
-                item.slug,
-                item.material,
-                item.description,
-                catText,
-            ]
-                .filter(Boolean)
-                .join(' ')
-                .toLowerCase()
-            return haystack.includes(q)
-        })
+        const serverSearchNormalized = String(props.initialSearch || '').trim()
+        if (
+            Array.isArray(props.searchMatchedIds) &&
+            trimmedSearch.value === serverSearchNormalized
+        ) {
+            const rankById = new Map()
+            props.searchMatchedIds.forEach((id, rank) => {
+                rankById.set(String(id), rank)
+            })
+            useServerSearchRank = true
+            result = result
+                .filter(({ item }) => rankById.has(String(item.id)))
+                .map((entry) => ({
+                    ...entry,
+                    searchRank: rankById.get(String(entry.item.id)),
+                }))
+        } else {
+            result = result.filter(({ item }) =>
+                matchesNormalizedFallback(item, trimmedSearch.value)
+            )
+        }
     }
 
     // 2. 3-Tier Category Filter (L0 -> L1 -> L2 traversal)
@@ -1256,6 +1363,9 @@ const filteredProducts = computed(() => {
                 currentLocale.value
             )
         )
+    } else if (useServerSearchRank) {
+        // When searching under default sort, preserve ProductSearchService relevance ranking
+        result.sort((a, b) => (a.searchRank ?? 0) - (b.searchRank ?? 0) || a.idx - b.idx)
     } else {
         // popular: featured first while preserving CMS position order
         result.sort(

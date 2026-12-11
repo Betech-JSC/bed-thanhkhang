@@ -132,6 +132,7 @@ class ProductCategory extends BaseModel
     public static function clearCategoryCaches(): void
     {
         Product::clearProductCaches();
+        \App\Services\ProductSearchService::clearCache();
         $locales = config('app.locales', ['vi', 'en']);
         foreach ($locales as $locale) {
             \Illuminate\Support\Facades\Cache::forget('inertia_layout_shared_data_' . $locale);

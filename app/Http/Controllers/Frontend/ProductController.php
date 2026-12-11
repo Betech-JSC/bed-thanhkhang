@@ -145,8 +145,22 @@ class ProductController extends Controller
                 ];
             });
 
+            $searchKeyword = trim((string) (
+                $request->query('search')
+                ?? $request->query('keyword')
+                ?? $request->query('q')
+                ?? ''
+            ));
+            $searchMatchedIds = $searchKeyword !== ''
+                ? app(\App\Services\ProductSearchService::class)->matchingIds($searchKeyword, $locale)
+                : null;
+
             $seoData = $this->resolveCatalogSeo($locale, fn(?string $url): ?string => $this->normalizeLocalAssetUrl($url));
-            $payload = array_merge($data, ['seo' => $seoData]);
+            $payload = array_merge($data, [
+                'seo' => $seoData,
+                'searchMatchedIds' => $searchMatchedIds,
+                'initialSearch' => $searchKeyword,
+            ]);
 
             if (request()->wantsJson()) {
                 return response()->json($payload);

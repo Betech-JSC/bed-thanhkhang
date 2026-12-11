@@ -143,9 +143,13 @@ class Service extends BaseModel
 
         if ($this->is_active) {
             foreach ($this->translations as $translation) {
-                $urls[strtoupper($translation->locale)] = route("$translation->locale.services.show", [
-                    'slug' => $translation->seo_slug ?? $translation->slug,
-                ]);
+                $routeName = "$translation->locale.services.show";
+                $slug = trim((string) ($translation->seo_slug ?: $translation->slug ?: ''));
+                if ($slug !== '' && \Illuminate\Support\Facades\Route::has($routeName)) {
+                    $urls[strtoupper($translation->locale)] = route($routeName, [
+                        'slug' => $slug,
+                    ]);
+                }
             }
         }
         return $urls;

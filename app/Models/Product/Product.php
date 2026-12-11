@@ -73,6 +73,7 @@ class Product extends BaseModel
         'title',
         'content',
         'description',
+        'application_industry',
 
         'seo_meta_title',
         'seo_slug',
@@ -88,6 +89,7 @@ class Product extends BaseModel
         'columns' => [
             'product_translations.title' => 10,
             'product_translations.slug' => 10,
+            'product_translations.application_industry' => 6,
             'product_translations.id' => 1,
             'products.sku' => 1
         ],
@@ -113,6 +115,7 @@ class Product extends BaseModel
                 'slug' => 'nullable|string|max:255',
                 'seo_slug' => 'nullable|string|max:255',
                 'sku' => 'nullable|string|max:255',
+                'application_industry' => 'nullable|string|max:2000',
                 'price' => 'nullable|numeric|min:0',
                 'compare_at_price' => 'nullable|numeric|min:0',
                 'stock_quantity' => 'nullable|integer|min:0',
@@ -217,6 +220,8 @@ class Product extends BaseModel
             static fn($val) => trim((string) $val),
             $identifiers
         ))));
+
+        \App\Services\ProductSearchService::clearCache();
 
         foreach ($locales as $locale) {
             \Illuminate\Support\Facades\Cache::forget('products_index_' . $locale);
@@ -712,6 +717,7 @@ class Product extends BaseModel
             'image_color_label' => $this->image_color_label,
             'customization_label' => $this->customization_label,
             'description' => $this->description,
+            'application_industry' => $this->application_industry,
             'is_new' => $this->is_new,
             ...$this->resolveStockState(),
             'is_featured' => (bool) $this->is_featured,
@@ -838,6 +844,7 @@ class Product extends BaseModel
             'id' => $this->id,
             'title' => $this->title,
             'description' => $this->description,
+            'application_industry' => $this->application_industry,
             'content' => transform_richtext($this->content),
             'slug' => $this->resolveProductSlug($locale),
             'position' => $this->position,

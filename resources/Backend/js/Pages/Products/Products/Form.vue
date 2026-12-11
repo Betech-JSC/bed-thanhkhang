@@ -299,6 +299,16 @@
                         }"
                     />
 
+                    <Field
+                        v-model="form.application_industry"
+                        :field="{
+                            type: 'text',
+                            name: 'application_industry',
+                            label: 'Ngành ứng dụng (Hiển thị trên PDP & hỗ trợ tìm kiếm)',
+                            placeholder: 'VD: Xích thang cuốn, Xích dây chuyền đóng gói, Xích băng tải hành lý...',
+                        }"
+                    />
+
                     <!-- [UI-04] Badges đầu trang PDP (pdp_metadata.badges) -->
                     <div class="pt-4 mt-2 border-t border-slate-100 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1027,6 +1037,7 @@ export default {
             return {
                 ...safeItem,
                 slug: safeItem.slug ?? '',
+                application_industry: safeItem.application_industry ?? '',
                 categories: safeItem.categories ?? [],
                 price: safeItem.price ?? null,
                 compare_at_price: safeItem.compare_at_price ?? null,
