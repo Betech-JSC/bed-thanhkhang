@@ -21,7 +21,11 @@ if (Ziggy.routes) {
 }
 
 const appName = import.meta.env.VITE_APP_NAME
-const appPort = import.meta.env.VITE_APP_PORT || 13714
+const appPort = Number(
+    (typeof process !== 'undefined' && (process.env.INERTIA_SSR_PORT || process.env.VITE_APP_PORT)) ||
+        import.meta.env.VITE_APP_PORT ||
+        13724
+)
 
 createServer(
     (page) =>

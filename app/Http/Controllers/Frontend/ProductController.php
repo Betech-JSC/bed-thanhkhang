@@ -110,6 +110,44 @@ class ProductController extends Controller
         ];
     }
 
+    protected function slimCategoryRef($cat): ?array
+    {
+        if ($cat instanceof \Illuminate\Database\Eloquent\Model) {
+            $cat = $cat->toArray();
+        }
+        if (!is_array($cat) || empty($cat)) {
+            return null;
+        }
+
+        return [
+            'id' => $cat['id'] ?? null,
+            'parent_id' => $cat['parent_id'] ?? null,
+            'slug' => $cat['slug'] ?? ($cat['seo_slug'] ?? null),
+            'title' => $cat['title'] ?? ($cat['name'] ?? null),
+            'default_parent' => $this->slimCategoryRef($cat['default_parent'] ?? null),
+        ];
+    }
+
+    protected function slimCatalogProduct(array $product): array
+    {
+        if (array_key_exists('category', $product)) {
+            $product['category'] = $this->slimCategoryRef($product['category']);
+        }
+
+        if (isset($product['categories']) && is_iterable($product['categories'])) {
+            $slimmed = [];
+            foreach ($product['categories'] as $cat) {
+                $ref = $this->slimCategoryRef($cat);
+                if ($ref !== null) {
+                    $slimmed[] = $ref;
+                }
+            }
+            $product['categories'] = $slimmed;
+        }
+
+        return $product;
+    }
+
     public function index(Request $request)
     {
         try {
@@ -121,7 +159,7 @@ class ProductController extends Controller
                     ->with('categories')
                     ->ordered()
                     ->get()
-                    ->map(fn($item) => $item->transform());
+                    ->map(fn($item) => $this->slimCatalogProduct($item->transform()));
 
                 $categories = ProductCategory::query()
                     ->active()

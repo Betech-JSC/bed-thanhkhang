@@ -141,8 +141,18 @@ jobs:
               else
                 printf '\nINERTIA_SSR_ENABLED=true\n' >> .env
               fi
-              if ! grep -q '^INERTIA_SSR_URL=' .env; then
-                printf 'INERTIA_SSR_URL=http://127.0.0.1:13714\n' >> .env
+              if grep -q '^INERTIA_SSR_PORT=' .env; then
+                sed -i 's/^INERTIA_SSR_PORT=.*/INERTIA_SSR_PORT=13724/' .env
+              else
+                printf 'INERTIA_SSR_PORT=13724\n' >> .env
+              fi
+              if grep -q '^VITE_APP_PORT=13714' .env; then
+                sed -i 's/^VITE_APP_PORT=.*/VITE_APP_PORT=13724/' .env
+              fi
+              if grep -q '^INERTIA_SSR_URL=' .env; then
+                sed -i 's|^INERTIA_SSR_URL=http://127\.0\.0\.1:13714.*|INERTIA_SSR_URL=http://127.0.0.1:13724|' .env
+              else
+                printf 'INERTIA_SSR_URL=http://127.0.0.1:13724\n' >> .env
               fi
             fi
             PHP_BIN=$(command -v php8.3 || command -v php)
@@ -182,26 +192,23 @@ jobs:
               echo "Restarting systemd service bed-thanhkhang-ssr..."
               systemctl restart bed-thanhkhang-ssr || true
             elif command -v pm2 >/dev/null 2>&1; then
-              echo "Managing Inertia SSR daemon via pm2..."
-              if pm2 describe bed-thanhkhang-ssr >/dev/null 2>&1; then
-                pm2 restart bed-thanhkhang-ssr --update-env || true
-              else
-                pm2 start "$SSR_BUNDLE" --name bed-thanhkhang-ssr --interpreter "$NODE_BIN" || true
-              fi
+              echo "Managing Inertia SSR daemon via pm2 on port 13724..."
+              pm2 delete bed-thanhkhang-ssr >/dev/null 2>&1 || true
+              INERTIA_SSR_PORT=13724 VITE_APP_PORT=13724 pm2 start "$SSR_BUNDLE" --name bed-thanhkhang-ssr --interpreter "$NODE_BIN" --update-env || true
               pm2 save || true
             else
-              echo "Managing Inertia SSR daemon via nohup..."
+              echo "Managing Inertia SSR daemon via nohup on port 13724..."
               pkill -f "$SSR_BUNDLE" || pkill -f "node bootstrap/ssr/ssr.mjs" || true
               sleep 1
               mkdir -p storage/logs
-              nohup "$NODE_BIN" "$SSR_BUNDLE" </dev/null >>storage/logs/ssr.log 2>&1 &
+              INERTIA_SSR_PORT=13724 VITE_APP_PORT=13724 nohup "$NODE_BIN" "$SSR_BUNDLE" </dev/null >>storage/logs/ssr.log 2>&1 &
               disown 2>/dev/null || true
             fi
             sleep 2
-            if "$NODE_BIN" -e "const s = require('net').connect(13714, '127.0.0.1'); s.setTimeout(2000); s.on('connect', () => { s.destroy(); process.exit(0); }); s.on('error', () => process.exit(1)); s.on('timeout', () => process.exit(1));"; then
-              echo "Inertia SSR daemon verified listening on 127.0.0.1:13714"
+            if "$NODE_BIN" -e "const s = require('net').connect(13724, '127.0.0.1'); s.setTimeout(2000); s.on('connect', () => { s.destroy(); process.exit(0); }); s.on('error', () => process.exit(1)); s.on('timeout', () => process.exit(1));"; then
+              echo "Inertia SSR daemon verified listening on 127.0.0.1:13724"
             else
-              echo "::warning::Inertia SSR daemon did not respond on 127.0.0.1:13714 (check /var/www/bed-thanhkhang/storage/logs/ssr.log)"
+              echo "::warning::Inertia SSR daemon did not respond on 127.0.0.1:13724 (check /var/www/bed-thanhkhang/storage/logs/ssr.log)"
             fi
             exit 0
           EOF
