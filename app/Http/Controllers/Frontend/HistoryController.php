@@ -7,6 +7,7 @@ use Illuminate\Routing\Controller;
 use App\Models\Config;
 use App\Models\Post\Post;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use App\Models\History;
 use JamstackVietnam\MetaPage\Models\MetaPage;
@@ -343,14 +344,54 @@ class HistoryController extends Controller
         ];
     }
 
+    protected function resolveHistoryAlternateUrls(History $history): array
+    {
+        $translations = $history->relationLoaded('translations')
+            ? $history->translations
+            : $history->translations()->get();
+
+        $defaultLocale = config('app.locale_default_frontend') ?: config('app.fallback_locale') ?: 'vi';
+        $fallbackTrans = $translations->firstWhere('locale', $defaultLocale);
+        $fallbackSlug = trim((string) ($fallbackTrans?->seo_slug ?: $fallbackTrans?->slug ?: $history->seo_slug ?: $history->slug ?: ''));
+
+        $slugFor = static function (string $loc) use ($translations, $fallbackSlug): string {
+            $trans = $translations->firstWhere('locale', $loc);
+            $s = trim((string) ($trans?->seo_slug ?: $trans?->slug ?: ''));
+            return $s !== '' ? $s : $fallbackSlug;
+        };
+
+        $viSlug = $slugFor('vi');
+        $enSlug = $slugFor('en');
+
+        return [
+            'slugs' => [
+                'vi' => $viSlug,
+                'en' => $enSlug,
+            ],
+            'urls' => [
+                'vi' => $viSlug !== ''
+                    ? (Route::has('vi.histories.show') ? route('vi.histories.show', ['slug' => $viSlug]) : url('/cot-moc-phat-trien/' . $viSlug))
+                    : url('/gioi-thieu'),
+                'en' => $enSlug !== ''
+                    ? (Route::has('en.histories.show') ? route('en.histories.show', ['slug' => $enSlug]) : url('/en/histories/' . $enSlug))
+                    : url('/en/about-us'),
+            ],
+        ];
+    }
+
     public function show($slug)
     {
         try {
-            $data = Cache::remember('history_show_' . $slug . '_' . current_locale(), 3600, function () use ($slug) {
+            $locale = current_locale();
+            $cleanSlug = trim(urldecode((string) $slug));
+
+            $data = Cache::remember('history_show_' . $cleanSlug . '_' . $locale, 3600, function () use ($cleanSlug, $locale) {
                 $history = History::query()
                     ->active()
-                    ->whereSlug($slug)
+                    ->whereSlug($cleanSlug)
                     ->firstOrFail();
+
+                $alternateMeta = $this->resolveHistoryAlternateUrls($history);
 
                 $histories = History::query()
                     ->active()
@@ -358,19 +399,51 @@ class HistoryController extends Controller
                     ->get()
                     ->map(fn($item) => $item->transform());
 
+                $seo = $history->transformSeo();
+                if (is_array($seo)) {
+                    $seo['alternate_urls'] = $alternateMeta['urls'];
+                }
+
                 return [
                     'history' => $history->transformDetails(),
                     'histories' => $histories,
-                    'seo' => $history->transformSeo(),
+                    'seo' => $seo,
+                    'canonical_slug' => $alternateMeta['slugs'][$locale] ?? '',
+                    'alternate_urls' => $alternateMeta['urls'],
                 ];
             });
+
+            if (empty($data['alternate_urls']) || !isset($data['canonical_slug'])) {
+                $historyModel = History::query()->active()->whereSlug($cleanSlug)->first();
+                if ($historyModel) {
+                    $alternateMeta = $this->resolveHistoryAlternateUrls($historyModel);
+                    $data['canonical_slug'] = $alternateMeta['slugs'][$locale] ?? '';
+                    $data['alternate_urls'] = $alternateMeta['urls'];
+                    if (is_array($data['seo'] ?? null)) {
+                        $data['seo']['alternate_urls'] = $alternateMeta['urls'];
+                    }
+                }
+            }
+
+            $canonicalSlug = trim((string) ($data['canonical_slug'] ?? ''));
+            if ($canonicalSlug !== '' && $canonicalSlug !== $cleanSlug && !request()->wantsJson()) {
+                $canonicalUrl = $data['alternate_urls'][$locale]
+                    ?? (Route::has($locale . '.histories.show')
+                        ? route($locale . '.histories.show', ['slug' => $canonicalSlug])
+                        : url(($locale === 'en' ? '/en/histories/' : '/cot-moc-phat-trien/') . $canonicalSlug));
+
+                return redirect()->to($canonicalUrl, 301);
+            }
 
             if (request()->wantsJson()) {
                 return response()->json($data);
             }
 
             return Inertia::render('History', $data)
-                ->withViewData(['seo' => $data['seo']]);
+                ->withViewData([
+                    'seo' => $data['seo'],
+                    'alternate_urls' => $data['alternate_urls'] ?? null,
+                ]);
         } catch (\Throwable $th) {
             report($th);
             return abort(404);

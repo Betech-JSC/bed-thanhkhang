@@ -8,6 +8,7 @@ use Inertia\Inertia;
 use Illuminate\Routing\Controller;
 use App\Models\Post\PostCategory;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use JamstackVietnam\MetaPage\Models\MetaPage;
 use JamstackVietnam\Slider\Models\Slider;
@@ -223,19 +224,65 @@ class PostController extends Controller
         ];
     }
 
+    protected function resolvePostAlternateUrls(Post $post): array
+    {
+        $translations = $post->relationLoaded('translations')
+            ? $post->translations
+            : $post->translations()->get();
+
+        $defaultLocale = config('app.locale_default_frontend') ?: config('app.fallback_locale') ?: 'vi';
+        $fallbackTrans = $translations->firstWhere('locale', $defaultLocale);
+        $fallbackSlug = trim((string) ($fallbackTrans?->seo_slug ?: $fallbackTrans?->slug ?: $post->seo_slug ?: $post->slug ?: ''));
+
+        $slugFor = static function (string $loc) use ($translations, $fallbackSlug): string {
+            $trans = $translations->firstWhere('locale', $loc);
+            $s = trim((string) ($trans?->seo_slug ?: $trans?->slug ?: ''));
+            return $s !== '' ? $s : $fallbackSlug;
+        };
+
+        $viSlug = $slugFor('vi');
+        $enSlug = $slugFor('en');
+
+        return [
+            'slugs' => [
+                'vi' => $viSlug,
+                'en' => $enSlug,
+            ],
+            'urls' => [
+                'vi' => $viSlug !== ''
+                    ? (Route::has('vi.posts.show') ? route('vi.posts.show', ['slug' => $viSlug]) : url('/tin-tuc/' . $viSlug))
+                    : url('/tin-tuc'),
+                'en' => $enSlug !== ''
+                    ? (Route::has('en.posts.show') ? route('en.posts.show', ['slug' => $enSlug]) : url('/en/posts/' . $enSlug))
+                    : url('/en/posts'),
+            ],
+        ];
+    }
+
     public function show($slug)
     {
         try {
+            $cleanSlug = trim(urldecode((string) $slug));
             $post = $this->model::query()
                 ->active()
-                ->whereSlug($slug)
+                ->whereSlug($cleanSlug)
                 ->firstOrFail();
+
+            $locale = current_locale();
+            $alternateMeta = $this->resolvePostAlternateUrls($post);
+            $canonicalSlug = $alternateMeta['slugs'][$locale] ?? '';
+            $alternateUrls = $alternateMeta['urls'];
+
+            if ($canonicalSlug !== '' && $canonicalSlug !== $cleanSlug && !request()->wantsJson()) {
+                $canonicalUrl = $alternateUrls[$locale]
+                    ?? url(($locale === 'en' ? '/en/posts/' : '/tin-tuc/') . $canonicalSlug);
+
+                return redirect()->to($canonicalUrl, 301);
+            }
 
             $post->increment('view_count');
 
-            $locale = current_locale();
-
-            $data = Cache::remember('post_show_' . $slug . '_' . $locale, 3600, function () use ($post) {
+            $data = Cache::remember('post_show_' . $cleanSlug . '_' . $locale, 3600, function () use ($post) {
                 $relatedPosts = collect($post->related(['limit' => 3]))->values();
 
                 if ($relatedPosts->count() < 3) {
@@ -278,6 +325,11 @@ class PostController extends Controller
                 ];
             });
 
+            if (is_array($data['seo'] ?? null)) {
+                $data['seo']['alternate_urls'] = $alternateUrls;
+            }
+            $data['alternate_urls'] = $alternateUrls;
+
             if (request()->wantsJson()) {
                 return response()->json($data);
             }
@@ -285,6 +337,7 @@ class PostController extends Controller
             return Inertia::render('Posts/Show', $data)
                 ->withViewData([
                     'seo' => $data['seo'],
+                    'alternate_urls' => $alternateUrls,
                 ]);
         } catch (\Throwable $th) {
             report($th);

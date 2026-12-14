@@ -125,27 +125,22 @@ const props = defineProps({
 })
 
 const page = usePage()
-const key = { tt: (s) => s }
 
 const detailUrl = computed(() => {
     if (props.href) {
         return props.href
     }
-    const slugMap = {
-        [key.tt('Linh kiện Thang cuốn')]: 'phu-tung-thang-cuon',
-        [key.tt('Xích tải & Băng tải')]: 'xich-tai-cong-nghiep',
-        [key.tt('Quạt công nghiệp BLDC')]: 'quat-cong-nghiep-bldc',
-        [key.tt('Dịch vụ kỹ thuật công nghiệp')]: 'industrial-engineering',
-        'Escalator Spare Parts': 'phu-tung-thang-cuon',
-        'Industrial Chains & Conveyors': 'xich-tai-cong-nghiep',
-        'BLDC Industrial Fans': 'quat-cong-nghiep-bldc',
-    }
-    const slug = props.service.slug || slugMap[props.service.title] || (
-        props.service.serviceKey === 'chains' ? 'xich-tai-cong-nghiep' :
-        props.service.serviceKey === 'fans' ? 'quat-cong-nghiep-bldc' :
-        'industrial-engineering'
-    )
     const isEn = page.props.value?.locale?.current === 'en'
+    if (props.service?.isFallback || !props.service?.slug) {
+        try {
+            if (typeof route === 'function') {
+                const routeName = isEn ? 'en.products.index' : 'vi.products.index'
+                return route(routeName)
+            }
+        } catch {}
+        return isEn ? '/en/products' : '/san-pham'
+    }
+    const slug = props.service.slug
     try {
         if (typeof route === 'function') {
             const routeName = isEn ? 'en.services.show' : 'vi.services.show'

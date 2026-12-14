@@ -55,7 +55,10 @@ export default {
             const seo_meta_keywords =
                 seo.seo_meta_keywords || seo.keywords || global.seo_meta_keywords || ''
             const seo_image = seo.seo_image || seo.image || global.seo_image || ''
-            const seo_canonical = seo.seo_canonical || seo.canonical || window.location.href
+            const fallbackCanonical =
+                (window.location.origin + window.location.pathname).replace(/\/+$/, '') ||
+                window.location.origin
+            const seo_canonical = seo?.seo_canonical || seo?.canonical || fallbackCanonical
 
             if (seo_meta_title) {
                 const titleEl = document.querySelector('title')
@@ -89,7 +92,7 @@ export default {
                 document.querySelector('meta[name="twitter:image"]')?.setAttribute('content', absoluteSeoImage)
             }
 
-            document.querySelector('meta[property="og:url"]')?.setAttribute('content', window.location.href)
+            document.querySelector('meta[property="og:url"]')?.setAttribute('content', seo_canonical)
             document.querySelector('link[rel="canonical"]')?.setAttribute('href', seo_canonical)
         },
     },

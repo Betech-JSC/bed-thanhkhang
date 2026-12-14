@@ -6,6 +6,7 @@ use Inertia\Inertia;
 use Illuminate\Routing\Controller;
 use App\Models\Service;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Route;
 
 class ServiceController extends Controller
 {
@@ -43,14 +44,54 @@ class ServiceController extends Controller
             ->withViewData(['seo' => $seo]);
     }
 
+    protected function resolveServiceAlternateUrls(Service $service): array
+    {
+        $translations = $service->relationLoaded('translations')
+            ? $service->translations
+            : $service->translations()->get();
+
+        $defaultLocale = config('app.locale_default_frontend') ?: config('app.fallback_locale') ?: 'vi';
+        $fallbackTrans = $translations->firstWhere('locale', $defaultLocale);
+        $fallbackSlug = trim((string) ($fallbackTrans?->seo_slug ?: $fallbackTrans?->slug ?: $service->seo_slug ?: $service->slug ?: ''));
+
+        $slugFor = static function (string $loc) use ($translations, $fallbackSlug): string {
+            $trans = $translations->firstWhere('locale', $loc);
+            $s = trim((string) ($trans?->seo_slug ?: $trans?->slug ?: ''));
+            return $s !== '' ? $s : $fallbackSlug;
+        };
+
+        $viSlug = $slugFor('vi');
+        $enSlug = $slugFor('en');
+
+        return [
+            'slugs' => [
+                'vi' => $viSlug,
+                'en' => $enSlug,
+            ],
+            'urls' => [
+                'vi' => $viSlug !== ''
+                    ? (Route::has('vi.services.show') ? route('vi.services.show', ['slug' => $viSlug]) : url('/dich-vu/' . $viSlug))
+                    : url('/dich-vu'),
+                'en' => $enSlug !== ''
+                    ? (Route::has('en.services.show') ? route('en.services.show', ['slug' => $enSlug]) : url('/en/services/' . $enSlug))
+                    : url('/en/services'),
+            ],
+        ];
+    }
+
     public function show($slug)
     {
         try {
-            $data = Cache::remember('service_show_' . $slug . '_' . current_locale(), 3600, function () use ($slug) {
+            $locale = current_locale();
+            $cleanSlug = trim(urldecode((string) $slug));
+
+            $data = Cache::remember('service_show_' . $cleanSlug . '_' . $locale, 3600, function () use ($cleanSlug, $locale) {
                 $service = Service::query()
                     ->active()
-                    ->whereSlug($slug)
+                    ->whereSlug($cleanSlug)
                     ->firstOrFail();
+
+                $alternateMeta = $this->resolveServiceAlternateUrls($service);
 
                 $services = Service::query()
                     ->active()
@@ -59,6 +100,10 @@ class ServiceController extends Controller
                     ->map(fn($item) => $item->transform());
 
                 $serviceDetails = $service->transformDetails();
+                $seo = $service->transformSeo();
+                if (is_array($seo)) {
+                    $seo['alternate_urls'] = $alternateMeta['urls'];
+                }
 
                 return [
                     'service' => $serviceDetails,
@@ -70,9 +115,33 @@ class ServiceController extends Controller
                     'steps' => $serviceDetails['steps'] ?? $service->resolveSteps(),
                     'checklist_items' => $serviceDetails['checklist_items'] ?? $service->resolveChecklistItems(),
                     'checklistItems' => $serviceDetails['checklistItems'] ?? $service->resolveChecklistItems(),
-                    'seo' => $service->transformSeo(),
+                    'seo' => $seo,
+                    'canonical_slug' => $alternateMeta['slugs'][$locale] ?? '',
+                    'alternate_urls' => $alternateMeta['urls'],
                 ];
             });
+
+            if (empty($data['alternate_urls']) || !isset($data['canonical_slug'])) {
+                $serviceModel = Service::query()->active()->whereSlug($cleanSlug)->first();
+                if ($serviceModel) {
+                    $alternateMeta = $this->resolveServiceAlternateUrls($serviceModel);
+                    $data['canonical_slug'] = $alternateMeta['slugs'][$locale] ?? '';
+                    $data['alternate_urls'] = $alternateMeta['urls'];
+                    if (is_array($data['seo'] ?? null)) {
+                        $data['seo']['alternate_urls'] = $alternateMeta['urls'];
+                    }
+                }
+            }
+
+            $canonicalSlug = trim((string) ($data['canonical_slug'] ?? ''));
+            if ($canonicalSlug !== '' && $canonicalSlug !== $cleanSlug && !request()->wantsJson()) {
+                $canonicalUrl = $data['alternate_urls'][$locale]
+                    ?? (Route::has($locale . '.services.show')
+                        ? route($locale . '.services.show', ['slug' => $canonicalSlug])
+                        : url(($locale === 'en' ? '/en/services/' : '/dich-vu/') . $canonicalSlug));
+
+                return redirect()->to($canonicalUrl, 301);
+            }
 
             if (is_array($data['service'] ?? null)) {
                 if (empty($data['service']['hero'])) {
@@ -125,7 +194,10 @@ class ServiceController extends Controller
             }
 
             return Inertia::render('Services/Show', $data)
-                ->withViewData(['seo' => $data['seo']]);
+                ->withViewData([
+                    'seo' => $data['seo'],
+                    'alternate_urls' => $data['alternate_urls'] ?? null,
+                ]);
         } catch (\Throwable $th) {
             report($th);
             return abort(404);

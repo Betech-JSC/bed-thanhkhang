@@ -33,6 +33,7 @@
             'lien-he' => ['vi' => 'lien-he', 'en' => 'en/contact'],
             'chinh-sach' => ['vi' => 'chinh-sach', 'en' => 'en/policies'],
             'dich-vu' => ['vi' => 'dich-vu', 'en' => 'en/services'],
+            'cot-moc-phat-trien' => ['vi' => 'cot-moc-phat-trien', 'en' => 'en/histories'],
             'quy-trinh' => ['vi' => 'quy-trinh', 'en' => 'en/process'],
             'tai-lieu' => ['vi' => 'tai-lieu', 'en' => 'en/documents'],
             'tai-lieu/thu-vien' => ['vi' => 'tai-lieu/thu-vien', 'en' => 'en/documents/library'],
@@ -76,6 +77,22 @@
                 $slug = Str::after($currentPath, 'en/policies/');
                 $viPath = 'chinh-sach/' . $slug;
                 $enPath = 'en/policies/' . $slug;
+            } elseif (Str::startsWith($currentPath, 'dich-vu/')) {
+                $slug = Str::after($currentPath, 'dich-vu/');
+                $viPath = 'dich-vu/' . $slug;
+                $enPath = 'en/services/' . $slug;
+            } elseif (Str::startsWith($currentPath, 'en/services/')) {
+                $slug = Str::after($currentPath, 'en/services/');
+                $viPath = 'dich-vu/' . $slug;
+                $enPath = 'en/services/' . $slug;
+            } elseif (Str::startsWith($currentPath, 'cot-moc-phat-trien/')) {
+                $slug = Str::after($currentPath, 'cot-moc-phat-trien/');
+                $viPath = 'cot-moc-phat-trien/' . $slug;
+                $enPath = 'en/histories/' . $slug;
+            } elseif (Str::startsWith($currentPath, 'en/histories/')) {
+                $slug = Str::after($currentPath, 'en/histories/');
+                $viPath = 'cot-moc-phat-trien/' . $slug;
+                $enPath = 'en/histories/' . $slug;
             } elseif (Str::startsWith($currentPath, 'en/')) {
                 $enPath = $currentPath;
                 $viPath = Str::after($currentPath, 'en/');
@@ -85,8 +102,38 @@
             }
         }
 
-        $hreflangVi = $viPath === '' ? $appUrl . '/' : $appUrl . '/' . ltrim($viPath, '/');
+        $hreflangVi = $viPath === '' ? $appUrl : $appUrl . '/' . ltrim($viPath, '/');
         $hreflangEn = $appUrl . '/' . ltrim($enPath, '/');
+
+        $explicitAlternates = $seo['alternate_urls']
+            ?? ($page['props']['alternate_urls'] ?? ($alternate_urls ?? null));
+
+        if (is_array($explicitAlternates)) {
+            $normalizeAlternateUrl = static function ($candidate) use ($appUrl): ?string {
+                if (!is_string($candidate)) {
+                    return null;
+                }
+                $trimmed = trim($candidate);
+                if ($trimmed === '') {
+                    return null;
+                }
+                if (!Str::startsWith($trimmed, ['http://', 'https://'])) {
+                    $trimmed = $appUrl . '/' . ltrim($trimmed, '/');
+                }
+                return rtrim($trimmed, '/');
+            };
+
+            $explicitVi = $normalizeAlternateUrl($explicitAlternates['vi'] ?? null);
+            $explicitEn = $normalizeAlternateUrl($explicitAlternates['en'] ?? null);
+
+            if ($explicitVi !== null) {
+                $hreflangVi = $explicitVi;
+            }
+            if ($explicitEn !== null) {
+                $hreflangEn = $explicitEn;
+            }
+        }
+
         $hreflangDefault = $hreflangVi;
     @endphp
     <link rel="alternate" hreflang="vi" href="{{ $hreflangVi }}" />

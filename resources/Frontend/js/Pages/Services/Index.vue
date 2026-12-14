@@ -41,7 +41,7 @@
                         :key="service.id || index"
                         :service="service"
                         :reverse="service.reverse"
-                        :href="route('services.show', { slug: service.slug })"
+                        :href="getServiceHref(service)"
                     />
                 </template>
                 <div v-else class="py-16 text-center text-[#B9C0D4]">
@@ -84,6 +84,7 @@ const fallbackServicesVi = [
         id: 'service-01',
         serviceKey: 'escalator',
         slug: 'phu-tung-thang-cuon',
+        isFallback: true,
         category: '01 / GIẢI PHÁP',
         title: 'Linh kiện Thang cuốn - Thang máy',
         subtitle: 'Vận hành an toàn chuẩn EN 115.',
@@ -102,6 +103,7 @@ const fallbackServicesVi = [
         id: 'service-02',
         serviceKey: 'chains',
         slug: 'xich-tai-cong-nghiep',
+        isFallback: true,
         category: '02 / GIẢI PHÁP',
         title: 'Hệ thống Băng tải & Xích tải Công nghiệp',
         subtitle: 'Độ bền truyền động chuẩn công nghiệp nhập khẩu chính hãng.',
@@ -120,6 +122,7 @@ const fallbackServicesVi = [
         id: 'service-03',
         serviceKey: 'fans',
         slug: 'quat-cong-nghiep-bldc',
+        isFallback: true,
         category: '03 / GIẢI PHÁP',
         title: 'Giải pháp Tiết kiệm Điện & Quạt BLDC HVLS',
         subtitle: 'Lưu lượng gió lớn, tiết kiệm điện vượt trội.',
@@ -141,6 +144,7 @@ const fallbackServicesEn = [
         id: 'service-01',
         serviceKey: 'escalator',
         slug: 'phu-tung-thang-cuon',
+        isFallback: true,
         category: '01 / SOLUTION',
         title: 'Escalator & Elevator Spare Parts',
         subtitle: 'Safe operation compliant with EN 115.',
@@ -159,6 +163,7 @@ const fallbackServicesEn = [
         id: 'service-02',
         serviceKey: 'chains',
         slug: 'xich-tai-cong-nghiep',
+        isFallback: true,
         category: '02 / SOLUTION',
         title: 'Conveyor Systems & Industrial Chains',
         subtitle: 'Genuine imported industrial transmission durability.',
@@ -177,6 +182,7 @@ const fallbackServicesEn = [
         id: 'service-03',
         serviceKey: 'fans',
         slug: 'quat-cong-nghiep-bldc',
+        isFallback: true,
         category: '03 / SOLUTION',
         title: 'Energy Saving & BLDC HVLS Fans',
         subtitle: 'High airflow volume with superior energy savings.',
@@ -232,10 +238,13 @@ const serviceList = computed(() => {
                 ? fb.title
                 : rawTitle || fb.title
 
+        const dbSlug = String(item.slug || '').trim()
+
         return {
             id: item.id || fb.id || `service-${idx + 1}`,
             serviceKey: item.serviceKey || fb.serviceKey || 'design',
-            slug: item.slug || fb.slug || '',
+            slug: dbSlug,
+            isFallback: dbSlug === '',
             category: item.category || fb.category,
             title: normalizedTitle,
             subtitle: item.subtitle || fb.subtitle || '',
@@ -261,4 +270,24 @@ const serviceList = computed(() => {
         reverse: idx % 2 === 1,
     }))
 })
+
+const getServiceHref = (service) => {
+    const isEn = currentLocale.value === 'en'
+    if (!service?.isFallback && service?.slug) {
+        try {
+            if (typeof route === 'function') {
+                const routeName = isEn ? 'en.services.show' : 'vi.services.show'
+                return route(routeName, { slug: service.slug })
+            }
+        } catch {}
+        return isEn ? `/en/services/${service.slug}` : `/dich-vu/${service.slug}`
+    }
+    try {
+        if (typeof route === 'function') {
+            const routeName = isEn ? 'en.products.index' : 'vi.products.index'
+            return route(routeName)
+        }
+    } catch {}
+    return isEn ? '/en/products' : '/san-pham'
+}
 </script>

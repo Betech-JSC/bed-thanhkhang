@@ -52,6 +52,8 @@ class Sitemap
 
         $exactOnlyExcluded = [
             'about-us',
+            'chinh-sach',
+            'en/policies',
         ];
 
         foreach (Route::getRoutes() as $route) {
@@ -151,13 +153,40 @@ class Sitemap
             ->header('Content-Type', 'text/xml');
     }
 
+    private function isNoindex($robots): bool
+    {
+        return is_string($robots) && stripos($robots, 'noindex') !== false;
+    }
+
     private function transformUrl($item)
     {
         if (is_array($item->url)) {
+            $translationsByLocale = [];
+            if ($item instanceof Model && ($item->relationLoaded('translations') || method_exists($item, 'translations'))) {
+                $translations = $item->relationLoaded('translations') ? $item->translations : $item->translations()->get();
+                foreach ($translations as $translation) {
+                    if (!empty($translation->locale)) {
+                        $translationsByLocale[strtolower((string) $translation->locale)] = $translation;
+                    }
+                }
+            }
+
             $urls = [];
-            foreach ($item->url as $url) {
+            foreach ($item->url as $localeKey => $url) {
+                $localeLower = strtolower((string) $localeKey);
+                if (isset($translationsByLocale[$localeLower])) {
+                    if ($this->isNoindex($translationsByLocale[$localeLower]->seo_meta_robots ?? null)) {
+                        continue;
+                    }
+                } elseif ($this->isNoindex($item->seo_meta_robots ?? null)) {
+                    continue;
+                }
+
                 $newItem = (object) $item->toArray();
                 $newItem->url = $url;
+                $newItem->seo_meta_robots = isset($translationsByLocale[$localeLower])
+                    ? ($translationsByLocale[$localeLower]->seo_meta_robots ?? null)
+                    : ($item->seo_meta_robots ?? null);
                 $transformed = $this->transformUrl($newItem);
                 if (!empty($transformed)) {
                     $urls[] = $transformed;
@@ -165,6 +194,10 @@ class Sitemap
             }
             return $urls;
         } else {
+            if ($this->isNoindex($item->seo_meta_robots ?? null)) {
+                return [];
+            }
+
             $normalizedUrl = $this->normalizeUrl($item->url ?? null);
             if ($normalizedUrl === null) {
                 return [];

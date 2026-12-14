@@ -40,6 +40,7 @@ jobs:
           sed -i '/^DB_DATABASE=/d' .env
           sed -i 's/^OPCACHE_SECRET=.*/OPCACHE_SECRET=ci-test-secret/' .env || true
           sed -i 's|^APP_URL=.*|APP_URL=https://dvktthanhkhang.vn|' .env
+          sed -i 's|^INERTIA_SSR_ENABLED=.*|INERTIA_SSR_ENABLED=false|' .env
           grep -q '^FRONTEND_URL=' .env && sed -i 's|^FRONTEND_URL=.*|FRONTEND_URL=https://dvktthanhkhang.vn|' .env || echo "FRONTEND_URL=https://dvktthanhkhang.vn" >> .env
           composer install --no-interaction --prefer-dist
           composer dump-autoload --optimize
@@ -129,11 +130,21 @@ jobs:
           rsync -avz --delete -e "ssh -p ${{ secrets.VPS_PORT || 22 }}" \
             bootstrap/ssr/ ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/var/www/bed-thanhkhang/bootstrap/ssr/
 
-      - name: 5. Run Migrations, Clear Cache & Reload PHP-FPM
+      - name: 5. Run Migrations, Ensure SSR Env, Clear Cache & Reload PHP-FPM
         run: |
           ssh -p ${{ secrets.VPS_PORT || 22 }} ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} << 'EOF'
             set -e
             cd /var/www/bed-thanhkhang
+            if [ -f .env ]; then
+              if grep -q '^INERTIA_SSR_ENABLED=' .env; then
+                sed -i 's/^INERTIA_SSR_ENABLED=.*/INERTIA_SSR_ENABLED=true/' .env
+              else
+                printf '\nINERTIA_SSR_ENABLED=true\n' >> .env
+              fi
+              if ! grep -q '^INERTIA_SSR_URL=' .env; then
+                printf 'INERTIA_SSR_URL=http://127.0.0.1:13714\n' >> .env
+              fi
+            fi
             PHP_BIN=$(command -v php8.3 || command -v php)
             "$PHP_BIN" artisan migrate --force
             "$PHP_BIN" artisan storage:link || true
@@ -142,4 +153,55 @@ jobs:
             chmod -R ug+rwx storage bootstrap/cache
             systemctl reload php8.2-fpm || true
             systemctl reload php8.3-fpm || true
+          EOF
+
+      - name: 6. Start or Restart Inertia SSR Daemon
+        run: |
+          ssh -p ${{ secrets.VPS_PORT || 22 }} ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} << 'EOF'
+            set +e
+            cd /var/www/bed-thanhkhang
+            SSR_BUNDLE="/var/www/bed-thanhkhang/bootstrap/ssr/ssr.mjs"
+            if [ ! -f "$SSR_BUNDLE" ]; then
+              echo "::warning::Inertia SSR bundle not found at $SSR_BUNDLE; skipping SSR daemon start."
+              exit 0
+            fi
+            NODE_BIN=$(command -v node || true)
+            if [ -z "$NODE_BIN" ]; then
+              for candidate in /usr/local/bin/node /usr/bin/node "$HOME"/.nvm/versions/node/*/bin/node; do
+                if [ -x "$candidate" ]; then
+                  NODE_BIN="$candidate"
+                  break
+                fi
+              done
+            fi
+            if [ -z "$NODE_BIN" ]; then
+              echo "::warning::Node.js binary not found on VPS; skipping Inertia SSR daemon start."
+              exit 0
+            fi
+            if systemctl list-unit-files 2>/dev/null | grep -q '^bed-thanhkhang-ssr\.service'; then
+              echo "Restarting systemd service bed-thanhkhang-ssr..."
+              systemctl restart bed-thanhkhang-ssr || true
+            elif command -v pm2 >/dev/null 2>&1; then
+              echo "Managing Inertia SSR daemon via pm2..."
+              if pm2 describe bed-thanhkhang-ssr >/dev/null 2>&1; then
+                pm2 restart bed-thanhkhang-ssr --update-env || true
+              else
+                pm2 start "$SSR_BUNDLE" --name bed-thanhkhang-ssr --interpreter "$NODE_BIN" || true
+              fi
+              pm2 save || true
+            else
+              echo "Managing Inertia SSR daemon via nohup..."
+              pkill -f "$SSR_BUNDLE" || pkill -f "node bootstrap/ssr/ssr.mjs" || true
+              sleep 1
+              mkdir -p storage/logs
+              nohup "$NODE_BIN" "$SSR_BUNDLE" </dev/null >>storage/logs/ssr.log 2>&1 &
+              disown 2>/dev/null || true
+            fi
+            sleep 2
+            if "$NODE_BIN" -e "const s = require('net').connect(13714, '127.0.0.1'); s.setTimeout(2000); s.on('connect', () => { s.destroy(); process.exit(0); }); s.on('error', () => process.exit(1)); s.on('timeout', () => process.exit(1));"; then
+              echo "Inertia SSR daemon verified listening on 127.0.0.1:13714"
+            else
+              echo "::warning::Inertia SSR daemon did not respond on 127.0.0.1:13714 (check /var/www/bed-thanhkhang/storage/logs/ssr.log)"
+            fi
+            exit 0
           EOF

@@ -1,4 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /error
+Disallow: /tim-kiem
+Disallow: /en/search
+Disallow: /search-v2
 
 Sitemap: https://dvktthanhkhang.vn/sitemap.xml

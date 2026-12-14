@@ -1029,6 +1029,28 @@ export default {
                 queryIndex >= 0 ? currentUrl.slice(queryIndex).split('#')[0] : ''
             const cleanPath = rawPath.split('#')[0].replace(/\/+$/, '') || '/'
 
+            const alternateUrls =
+                this.$page?.props?.alternate_urls || this.$page?.props?.seo?.alternate_urls || null
+            const alternateUrl =
+                alternateUrls && typeof alternateUrls === 'object'
+                    ? alternateUrls[normalizedTarget]
+                    : null
+            if (
+                typeof alternateUrl === 'string' &&
+                alternateUrl.trim() &&
+                alternateUrl.trim() !== '#'
+            ) {
+                let relativeAlternate =
+                    alternateUrl.trim().replace(/^https?:\/\/[^/]+/, '').split('#')[0] || '/'
+                if (!relativeAlternate.startsWith('/')) {
+                    relativeAlternate = `/${relativeAlternate}`
+                }
+                if (querySuffix && !relativeAlternate.includes('?')) {
+                    return `${relativeAlternate}${querySuffix}`
+                }
+                return relativeAlternate
+            }
+
             const rawRouteName = String(this.$page?.props?.route?.name || '').trim()
             const baseRouteName = rawRouteName.replace(/^(vi|en)\./, '')
             const rawParams = this.$page?.props?.route?.params
