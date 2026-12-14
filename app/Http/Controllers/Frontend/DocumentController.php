@@ -7,6 +7,7 @@ use App\Models\Post\Post;
 use App\Models\Post\PostCategory;
 use App\Models\Product\Product;
 use App\Models\Product\ProductCategory;
+use App\Services\AnalyticsTracker;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Cache;
@@ -54,9 +55,13 @@ class DocumentController extends Controller
                                     isset($transformed['description']) ? (string) $transformed['description'] : null
                                 );
 
+                                $trackedDownloadUrl = ($fileUrl !== null && \Illuminate\Support\Facades\Route::has('documents.download'))
+                                    ? route('documents.download', ['id' => $post->id], false)
+                                    : $fileUrl;
+
                                 return array_merge($transformed, [
                                     'file_url' => $fileUrl,
-                                    'download_url' => $fileUrl,
+                                    'download_url' => $trackedDownloadUrl,
                                 ]);
                             })
                             ->values()
@@ -285,13 +290,17 @@ class DocumentController extends Controller
 
                                 $categorySlugs = array_values(array_filter(array_column($docCategories, 'slug')));
 
+                                $trackedDownloadUrl = ($fileUrl !== null && \Illuminate\Support\Facades\Route::has('documents.download'))
+                                    ? route('documents.download', ['id' => $post->id], false)
+                                    : $fileUrl;
+
                                 return [
                                     'id' => $post->id,
                                     'title' => (string) ($post->title ?? ''),
                                     'slug' => trim((string) ($post->seo_slug ?: $post->slug ?: '')),
                                     'description' => $this->decodePlainText($post->description),
                                     'file_url' => $fileUrl,
-                                    'download_url' => $fileUrl,
+                                    'download_url' => $trackedDownloadUrl,
                                     'has_file' => $fileUrl !== null,
                                     'position' => (int) ($post->position ?? 0),
                                     'categories' => $docCategories,
@@ -431,6 +440,36 @@ class DocumentController extends Controller
             report($th);
             return abort(500);
         }
+    }
+
+    public function download(Request $request, int $id)
+    {
+        if (!Schema::hasTable('posts')) {
+            abort(404);
+        }
+
+        $post = Post::query()
+            ->active()
+            ->whereKey($id)
+            ->whereIn('type', [Post::TYPE_DOCUMENT, 'RESOURCE', 'CATALOGUE'])
+            ->first();
+
+        if (!$post) {
+            abort(404);
+        }
+
+        $fileUrl = $this->resolveFileUrl($post->download ?? $post->link ?? null);
+        if ($fileUrl === null) {
+            abort(404);
+        }
+
+        app(AnalyticsTracker::class)->trackDocumentDownload($request, $post);
+
+        if (str_starts_with($fileUrl, 'http://') || str_starts_with($fileUrl, 'https://')) {
+            return redirect()->away($fileUrl);
+        }
+
+        return redirect($fileUrl);
     }
 
     protected function decodePlainText(?string $raw): ?string

@@ -220,6 +220,323 @@
             </div>
         </div>
 
+        <!-- Analytics Section: Thống kê Truy cập & Tải tài liệu -->
+        <div class="mb-8">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+                <div>
+                    <h3 class="text-xs font-black text-slate-400 uppercase tracking-[2px] flex items-center gap-2">
+                        <span class="w-8 h-[2px] bg-slate-200"></span>
+                        Thống kê Truy cập &amp; Tải tài liệu
+                    </h3>
+                    <p class="text-slate-500 text-xs mt-1 ml-10">
+                        Dữ liệu ghi nhận trực tiếp trên website
+                    </p>
+                </div>
+                <div class="filter-group">
+                    <span class="text-xs text-slate-400 font-semibold">Khoảng thời gian:</span>
+                    <select
+                        v-model="selectedAnalyticsRange"
+                        @change="onAnalyticsRangeChange"
+                        class="premium-select"
+                        aria-label="Chọn khoảng thời gian thống kê truy cập"
+                    >
+                        <option value="7d">7 ngày qua</option>
+                        <option value="30d">30 ngày qua</option>
+                        <option value="year">Theo năm ({{ filterYear }})</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 3 Analytics KPI Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <!-- KPI 1: Lượt nhấp / xem trang -->
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-title">Lượt nhấp / xem trang</span>
+                        <div class="w-8 h-8 rounded-lg bg-[#EDF6FF] text-[#005EA4] flex items-center justify-center">
+                            <i class="pi pi-globe text-sm"></i>
+                        </div>
+                    </div>
+                    <div class="metric-value text-[#005EA4]">
+                        {{ formatCount(analyticsSummary.page_views.total) }}
+                        <span class="text-xs font-normal text-slate-400">/ lượt</span>
+                    </div>
+                    <div class="metric-footer flex items-center justify-between gap-2">
+                        <span class="text-slate-500">
+                            Hôm nay:
+                            <strong class="text-slate-700">+{{ formatCount(analyticsSummary.page_views.today) }}</strong>
+                        </span>
+                        <span
+                            class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold"
+                            :class="getGrowthBadgeClass(analyticsSummary.page_views.growth)"
+                        >
+                            {{ formatGrowth(analyticsSummary.page_views.growth) }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- KPI 2: Lượt xem sản phẩm -->
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-title">Lượt xem sản phẩm</span>
+                        <div class="w-8 h-8 rounded-lg bg-cyan-50 text-cyan-600 flex items-center justify-center">
+                            <i class="pi pi-box text-sm"></i>
+                        </div>
+                    </div>
+                    <div class="metric-value text-cyan-700">
+                        {{ formatCount(analyticsSummary.product_views.total) }}
+                        <span class="text-xs font-normal text-slate-400">/ lượt</span>
+                    </div>
+                    <div class="metric-footer flex items-center justify-between gap-2">
+                        <span class="text-slate-500">
+                            Hôm nay:
+                            <strong class="text-slate-700">+{{ formatCount(analyticsSummary.product_views.today) }}</strong>
+                        </span>
+                        <span
+                            class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold"
+                            :class="getGrowthBadgeClass(analyticsSummary.product_views.growth)"
+                        >
+                            {{ formatGrowth(analyticsSummary.product_views.growth) }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- KPI 3: Lượt tải tài liệu -->
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-title">Lượt tải tài liệu</span>
+                        <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <i class="pi pi-download text-sm"></i>
+                        </div>
+                    </div>
+                    <div class="metric-value text-emerald-600">
+                        {{ formatCount(analyticsSummary.document_downloads.total) }}
+                        <span class="text-xs font-normal text-slate-400">/ lượt</span>
+                    </div>
+                    <div class="metric-footer flex items-center justify-between gap-2">
+                        <span class="text-slate-500">
+                            Hôm nay:
+                            <strong class="text-slate-700">+{{ formatCount(analyticsSummary.document_downloads.today) }}</strong>
+                        </span>
+                        <span
+                            class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold"
+                            :class="getGrowthBadgeClass(analyticsSummary.document_downloads.growth)"
+                        >
+                            {{ formatGrowth(analyticsSummary.document_downloads.growth) }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analytics Trend Chart -->
+            <div class="dashboard-card mb-6">
+                <div class="card-header">
+                    <div class="flex items-center gap-2">
+                        <span class="header-icon bg-[#EDF6FF] text-[#005EA4]">
+                            <i class="pi pi-chart-line"></i>
+                        </span>
+                        <span class="font-bold uppercase tracking-tight">
+                            XU HƯỚNG TRUY CẬP, XEM SẢN PHẨM &amp; TẢI TÀI LIỆU
+                        </span>
+                    </div>
+                    <span class="text-xs font-semibold text-slate-400">
+                        {{ analyticsRangeLabel }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="h-[320px]">
+                        <Chart
+                            v-if="hasAnalyticsTrendData"
+                            type="line"
+                            :data="analyticsTrendChartData"
+                            :options="analyticsTrendChartOptions"
+                            class="h-full w-full"
+                            aria-label="Biểu đồ xu hướng truy cập, xem sản phẩm và tải tài liệu"
+                        />
+                        <div v-else class="empty-chart">
+                            <i class="pi pi-chart-line mb-2 text-2xl text-slate-300"></i>
+                            <p>Chưa có dữ liệu trong khoảng thời gian này</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top 3 Compact Tables -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Table 1: Top Sản phẩm xem nhiều -->
+                <div class="dashboard-card flex flex-col">
+                    <div class="card-header">
+                        <div class="flex items-center gap-2">
+                            <span class="header-icon bg-cyan-50 text-cyan-700">
+                                <i class="pi pi-box"></i>
+                            </span>
+                            <span class="font-bold uppercase tracking-tight">Top Sản phẩm xem nhiều</span>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto flex-1">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-100 text-[11px] font-bold uppercase text-slate-400 tracking-wider">
+                                    <th class="py-2.5 px-4 w-12">#</th>
+                                    <th class="py-2.5 px-3">Sản phẩm</th>
+                                    <th class="py-2.5 px-4 text-right whitespace-nowrap">Lượt xem</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-xs">
+                                <tr
+                                    v-for="(item, index) in topProducts"
+                                    :key="item.id || item.slug || index"
+                                    class="hover:bg-slate-50/80 transition-colors"
+                                >
+                                    <td class="py-3 px-4 font-bold text-slate-400">
+                                        <span
+                                            class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px]"
+                                            :class="getRankBadgeClass(index)"
+                                        >
+                                            {{ index + 1 }}
+                                        </span>
+                                    </td>
+                                    <td class="py-3 px-3">
+                                        <div class="font-semibold text-slate-700 line-clamp-2" :title="item.title">
+                                            {{ item.title || item.slug || '-' }}
+                                        </div>
+                                    </td>
+                                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-50 text-cyan-700">
+                                            {{ formatCount(item.count) }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr v-if="!topProducts.length">
+                                    <td colspan="3" class="py-8 px-4 text-center text-slate-400 text-xs italic">
+                                        Chưa có dữ liệu trong khoảng thời gian này
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Table 2: Top Tài liệu tải nhiều -->
+                <div class="dashboard-card flex flex-col">
+                    <div class="card-header">
+                        <div class="flex items-center gap-2">
+                            <span class="header-icon bg-emerald-50 text-emerald-700">
+                                <i class="pi pi-file-pdf"></i>
+                            </span>
+                            <span class="font-bold uppercase tracking-tight">Top Tài liệu tải nhiều</span>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto flex-1">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-100 text-[11px] font-bold uppercase text-slate-400 tracking-wider">
+                                    <th class="py-2.5 px-4 w-12">#</th>
+                                    <th class="py-2.5 px-3">Tài liệu</th>
+                                    <th class="py-2.5 px-4 text-right whitespace-nowrap">Lượt tải</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-xs">
+                                <tr
+                                    v-for="(item, index) in topDocuments"
+                                    :key="item.id || index"
+                                    class="hover:bg-slate-50/80 transition-colors"
+                                >
+                                    <td class="py-3 px-4 font-bold text-slate-400">
+                                        <span
+                                            class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px]"
+                                            :class="getRankBadgeClass(index)"
+                                        >
+                                            {{ index + 1 }}
+                                        </span>
+                                    </td>
+                                    <td class="py-3 px-3">
+                                        <div class="font-semibold text-slate-700 line-clamp-2" :title="item.title">
+                                            {{ item.title || '-' }}
+                                        </div>
+                                    </td>
+                                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">
+                                            {{ formatCount(item.count) }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr v-if="!topDocuments.length">
+                                    <td colspan="3" class="py-8 px-4 text-center text-slate-400 text-xs italic">
+                                        Chưa có dữ liệu trong khoảng thời gian này
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Table 3: Top Trang truy cập nhiều -->
+                <div class="dashboard-card flex flex-col">
+                    <div class="card-header">
+                        <div class="flex items-center gap-2">
+                            <span class="header-icon bg-[#EDF6FF] text-[#005EA4]">
+                                <i class="pi pi-compass"></i>
+                            </span>
+                            <span class="font-bold uppercase tracking-tight">Top Trang truy cập nhiều</span>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto flex-1">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-100 text-[11px] font-bold uppercase text-slate-400 tracking-wider">
+                                    <th class="py-2.5 px-4 w-12">#</th>
+                                    <th class="py-2.5 px-3">Trang</th>
+                                    <th class="py-2.5 px-4 text-right whitespace-nowrap">Lượt nhấp</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-xs">
+                                <tr
+                                    v-for="(item, index) in topPages"
+                                    :key="item.path || index"
+                                    class="hover:bg-slate-50/80 transition-colors"
+                                >
+                                    <td class="py-3 px-4 font-bold text-slate-400">
+                                        <span
+                                            class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px]"
+                                            :class="getRankBadgeClass(index)"
+                                        >
+                                            {{ index + 1 }}
+                                        </span>
+                                    </td>
+                                    <td class="py-3 px-3 min-w-0">
+                                        <div
+                                            class="font-semibold text-slate-700 truncate max-w-[200px]"
+                                            :title="item.title || item.path"
+                                        >
+                                            {{ item.title || item.path || '/' }}
+                                        </div>
+                                        <div
+                                            v-if="item.path && item.title && item.title !== item.path"
+                                            class="text-[11px] text-slate-400 font-mono truncate max-w-[200px]"
+                                            :title="item.path"
+                                        >
+                                            {{ item.path }}
+                                        </div>
+                                    </td>
+                                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#EDF6FF] text-[#005EA4]">
+                                            {{ formatCount(item.count) }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr v-if="!topPages.length">
+                                    <td colspan="3" class="py-8 px-4 text-center text-slate-400 text-xs italic">
+                                        Chưa có dữ liệu trong khoảng thời gian này
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Bottom Section: Recent Quotes (Báo giá kỹ thuật gần đây) -->
         <div class="dashboard-card">
             <div class="card-header">
@@ -339,11 +656,24 @@ export default {
             type: Object,
             default: () => ({}),
         },
+        analytics: {
+            type: Object,
+            default: () => ({}),
+        },
     },
     data() {
         const currentYear = new Date().getFullYear()
+        const urlParams =
+            typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
+        const initialYear = Number(urlParams?.get('year')) || currentYear
+        const initialRange =
+            this.analytics?.range ||
+            urlParams?.get('analytics_range') ||
+            '30d'
+
         return {
-            filterYear: currentYear,
+            filterYear: initialYear,
+            selectedAnalyticsRange: ['7d', '30d', 'year'].includes(initialRange) ? initialRange : '30d',
             yearOptions: Array.from({ length: 5 }, (_, i) => currentYear - i),
             serviceColors: {
                 'Linh kiện thang cuốn': '#005EA4',
@@ -354,6 +684,13 @@ export default {
                 'Khác': '#64748B',
             },
         }
+    },
+    watch: {
+        'analyticsData.range'(newRange) {
+            if (newRange && ['7d', '30d', 'year'].includes(newRange)) {
+                this.selectedAnalyticsRange = newRange
+            }
+        },
     },
     computed: {
         dashboardData() {
@@ -399,6 +736,153 @@ export default {
         },
         recentQuotes() {
             return this.dashboardData.recent_quotes ?? []
+        },
+        analyticsData() {
+            if (this.analytics && Object.keys(this.analytics).length) {
+                return this.analytics
+            }
+            return this.$page?.props?.analytics ?? this.dashboardData.analytics ?? {}
+        },
+        analyticsSummary() {
+            const summary = this.analyticsData.summary ?? {}
+            const normalizeMetric = (m) => ({
+                total: Number(m?.total ?? 0),
+                today: Number(m?.today ?? 0),
+                growth: Number(m?.growth ?? 0),
+            })
+
+            return {
+                page_views: normalizeMetric(summary.page_views),
+                product_views: normalizeMetric(summary.product_views),
+                document_downloads: normalizeMetric(summary.document_downloads),
+            }
+        },
+        analyticsTrend() {
+            const trend = this.analyticsData.trend ?? {}
+            return {
+                labels: Array.isArray(trend.labels) ? trend.labels : [],
+                page_views: Array.isArray(trend.page_views) ? trend.page_views : [],
+                product_views: Array.isArray(trend.product_views) ? trend.product_views : [],
+                document_downloads: Array.isArray(trend.document_downloads) ? trend.document_downloads : [],
+            }
+        },
+        hasAnalyticsTrendData() {
+            return this.analyticsTrend.labels.length > 0
+        },
+        analyticsRangeLabel() {
+            if (this.selectedAnalyticsRange === '7d') return '7 ngày qua'
+            if (this.selectedAnalyticsRange === 'year') return `Năm ${this.filterYear}`
+            return '30 ngày qua'
+        },
+        topProducts() {
+            return Array.isArray(this.analyticsData.top_products) ? this.analyticsData.top_products : []
+        },
+        topDocuments() {
+            return Array.isArray(this.analyticsData.top_documents) ? this.analyticsData.top_documents : []
+        },
+        topPages() {
+            return Array.isArray(this.analyticsData.top_pages) ? this.analyticsData.top_pages : []
+        },
+        analyticsTrendChartData() {
+            return {
+                labels: this.analyticsTrend.labels,
+                datasets: [
+                    {
+                        label: 'Lượt xem trang',
+                        data: this.analyticsTrend.page_views,
+                        borderColor: '#005EA4',
+                        backgroundColor: 'rgba(0, 94, 164, 0.08)',
+                        pointBackgroundColor: '#005EA4',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 1.5,
+                        pointRadius: 3,
+                        pointHoverRadius: 5,
+                        borderWidth: 2,
+                        tension: 0.35,
+                        fill: true,
+                    },
+                    {
+                        label: 'Lượt xem sản phẩm',
+                        data: this.analyticsTrend.product_views,
+                        borderColor: '#06B6D4',
+                        backgroundColor: 'rgba(6, 182, 212, 0.08)',
+                        pointBackgroundColor: '#06B6D4',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 1.5,
+                        pointRadius: 3,
+                        pointHoverRadius: 5,
+                        borderWidth: 2,
+                        tension: 0.35,
+                        fill: true,
+                    },
+                    {
+                        label: 'Lượt tải tài liệu',
+                        data: this.analyticsTrend.document_downloads,
+                        borderColor: '#10B981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.08)',
+                        pointBackgroundColor: '#10B981',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 1.5,
+                        pointRadius: 3,
+                        pointHoverRadius: 5,
+                        borderWidth: 2,
+                        tension: 0.35,
+                        fill: true,
+                    },
+                ],
+            }
+        },
+        analyticsTrendChartOptions() {
+            return {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        align: 'end',
+                        labels: {
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            boxWidth: 8,
+                            boxHeight: 8,
+                            padding: 16,
+                            color: '#475569',
+                            font: {
+                                size: 12,
+                                weight: '600',
+                            },
+                        },
+                    },
+                    tooltip: {
+                        padding: 12,
+                        cornerRadius: 8,
+                    },
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0,
+                        },
+                        grid: {
+                            color: 'rgba(226, 232, 240, 0.6)',
+                        },
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            maxRotation: 0,
+                            autoSkip: true,
+                            maxTicksLimit: 12,
+                        },
+                    },
+                },
+            }
         },
         quoteChartData() {
             const labels = this.quoteStats.labels ?? []
@@ -480,9 +964,43 @@ export default {
         onYearChange() {
             this.$inertia.get(
                 this.route('admin.dashboard.index'),
-                { year: this.filterYear },
-                { preserveState: true, replace: true }
+                {
+                    year: this.filterYear,
+                    analytics_range: this.selectedAnalyticsRange,
+                },
+                { preserveState: true, preserveScroll: true, replace: true }
             )
+        },
+        onAnalyticsRangeChange() {
+            this.$inertia.get(
+                this.route('admin.dashboard.index'),
+                {
+                    year: this.filterYear,
+                    analytics_range: this.selectedAnalyticsRange,
+                },
+                { preserveState: true, preserveScroll: true, replace: true }
+            )
+        },
+        formatCount(value) {
+            const num = Number(value ?? 0)
+            return Number.isFinite(num) ? num.toLocaleString('vi-VN') : '0'
+        },
+        formatGrowth(value) {
+            const num = Number(value ?? 0)
+            if (!Number.isFinite(num) || num === 0) return '0%'
+            return `${num > 0 ? '+' : ''}${num}%`
+        },
+        getGrowthBadgeClass(value) {
+            const num = Number(value ?? 0)
+            if (num > 0) return 'bg-emerald-50 text-emerald-600'
+            if (num < 0) return 'bg-rose-50 text-rose-600'
+            return 'bg-slate-100 text-slate-500'
+        },
+        getRankBadgeClass(index) {
+            if (index === 0) return 'bg-[#005EA4] text-white'
+            if (index === 1) return 'bg-[#EDF6FF] text-[#005EA4]'
+            if (index === 2) return 'bg-slate-200 text-slate-700'
+            return 'bg-slate-100 text-slate-500'
         },
         getStatusBadgeClass(status) {
             switch (status) {

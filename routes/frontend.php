@@ -40,7 +40,11 @@ Route::get(Lang::uri('search-v2'), [HomeController::class, 'searchV2'])->name('a
 // Route::middleware('guest:user')->group(...)
 // Route::middleware('auth:user')->group(...)
 
-Route::middleware(['meta_seo', 'opening'])->group(function () {
+Route::get('/documents/{id}/download', [DocumentController::class, 'download'])
+    ->whereNumber('id')
+    ->name('documents.download');
+
+Route::middleware(['meta_seo', 'opening', 'track_page_view'])->group(function () {
     Route::localized(function () {
         Route::get(Lang::uri('/'), [HomeController::class, 'index'])->name('home');
         Route::get(Lang::uri('search'), [HomeController::class, 'search'])->name('search');

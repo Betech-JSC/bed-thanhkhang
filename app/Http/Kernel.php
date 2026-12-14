@@ -58,6 +58,7 @@ class Kernel extends HttpKernel
         'auth' => \App\Http\Middleware\Authenticate::class,
         'opening' => \App\Http\Middleware\Opening::class,
         'meta_seo' => \App\Http\Middleware\MetaSeo::class,
+        'track_page_view' => \App\Http\Middleware\TrackPageView::class,
         'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
         'auth.session' => \Illuminate\Session\Middleware\AuthenticateSession::class,
         'cache.headers' => \Illuminate\Http\Middleware\SetCacheHeaders::class,

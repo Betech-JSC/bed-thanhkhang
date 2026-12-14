@@ -818,8 +818,11 @@ class Product extends BaseModel
                     ->get()
                     ->map(function (Post $post) {
                         $postSlug = trim((string) ($post->seo_slug ?: $post->slug ?: ''));
-                        $downloadUrl = $this->resolveDocumentDownloadUrl($post->download ?? null);
-                        $postUrl = $downloadUrl ?: $post->current_url ?: ($post->link ?: null);
+                        $fileUrl = $this->resolveDocumentDownloadUrl($post->download ?? null);
+                        $trackedDownloadUrl = ($fileUrl !== null && \Illuminate\Support\Facades\Route::has('documents.download'))
+                            ? route('documents.download', ['id' => $post->id], false)
+                            : $fileUrl;
+                        $postUrl = $trackedDownloadUrl ?: $post->current_url ?: ($post->link ?: null);
 
                         return [
                             'id' => $post->id,
@@ -828,8 +831,9 @@ class Product extends BaseModel
                             'slug' => $postSlug !== '' ? $postSlug : null,
                             'description' => $post->description,
                             'url' => $postUrl,
-                            'download_url' => $downloadUrl,
-                            'has_file' => $downloadUrl !== null,
+                            'file_url' => $fileUrl,
+                            'download_url' => $trackedDownloadUrl,
+                            'has_file' => $fileUrl !== null,
                             'image' => $post->getImageDetail($post->image),
                         ];
                     })

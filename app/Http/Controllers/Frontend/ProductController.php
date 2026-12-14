@@ -6,12 +6,14 @@ use App\Models\Config;
 use App\Models\Post\Post;
 use App\Models\Product\Product;
 use App\Models\Product\ProductCategory;
+use App\Services\AnalyticsTracker;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Routing\Controller;
 use JamstackVietnam\MetaPage\Models\MetaPage;
 use JamstackVietnam\Slider\Models\Slider;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -278,15 +280,69 @@ class ProductController extends Controller
         ];
     }
 
-    public function show($slug)
+    protected function resolveProductAlternateUrls(Product $product): array
+    {
+        $translations = $product->relationLoaded('translations')
+            ? $product->translations
+            : $product->translations()->get();
+
+        $defaultLocale = config('app.locale_default_frontend') ?: config('app.fallback_locale') ?: 'vi';
+        $fallbackTrans = $translations->firstWhere('locale', $defaultLocale);
+        $fallbackSlug = trim((string) ($fallbackTrans?->seo_slug ?: $fallbackTrans?->slug ?: $product->seo_slug ?: $product->slug ?: ''));
+
+        $slugFor = static function (string $loc) use ($translations, $fallbackSlug): string {
+            $trans = $translations->firstWhere('locale', $loc);
+            $s = trim((string) ($trans?->seo_slug ?: $trans?->slug ?: ''));
+            return $s !== '' ? $s : $fallbackSlug;
+        };
+
+        $viSlug = $slugFor('vi');
+        $enSlug = $slugFor('en');
+
+        return [
+            'slugs' => [
+                'vi' => $viSlug,
+                'en' => $enSlug,
+            ],
+            'urls' => [
+                'vi' => $viSlug !== ''
+                    ? (Route::has('vi.products.show') ? route('vi.products.show', ['slug' => $viSlug]) : url('/san-pham/' . $viSlug))
+                    : url('/san-pham'),
+                'en' => $enSlug !== ''
+                    ? (Route::has('en.products.show') ? route('en.products.show', ['slug' => $enSlug]) : url('/en/products/' . $enSlug))
+                    : url('/en/products'),
+            ],
+        ];
+    }
+
+    public function show(Request $request, $slug)
     {
         try {
             $locale = current_locale();
             $cleanSlug = trim(urldecode((string) $slug));
+
+            if (is_numeric($cleanSlug) && !request()->wantsJson()) {
+                $productById = Product::query()
+                    ->where('status', Product::STATUS_ACTIVE)
+                    ->where('id', (int) $cleanSlug)
+                    ->first();
+
+                if ($productById) {
+                    $alternateMeta = $this->resolveProductAlternateUrls($productById);
+                    $canonicalSlug = $alternateMeta['slugs'][$locale] ?? '';
+                    if ($canonicalSlug !== '' && $canonicalSlug !== $cleanSlug) {
+                        $canonicalUrl = $alternateMeta['urls'][$locale]
+                            ?? url(($locale === 'en' ? '/en/products/' : '/san-pham/') . $canonicalSlug);
+
+                        return redirect()->to($canonicalUrl, 301);
+                    }
+                }
+            }
+
             $cacheKey = 'product_show_' . $cleanSlug . '_' . $locale;
 
             $productModel = null;
-            $cached = Cache::remember($cacheKey, 3600, function () use ($cleanSlug, &$productModel) {
+            $cached = Cache::remember($cacheKey, 3600, function () use ($cleanSlug, $locale, &$productModel) {
                 $product = Product::query()
                     ->active()
                     ->whereSlug($cleanSlug)
@@ -311,6 +367,7 @@ class ProductController extends Controller
                 }
 
                 $productModel = $product;
+                $alternateMeta = $this->resolveProductAlternateUrls($product);
 
                 $details = $product->transformDetails();
                 $details['material'] = $product->material ?? null;
@@ -321,6 +378,8 @@ class ProductController extends Controller
                     'product' => $details,
                     'related_products' => $product->related(['limit' => 8]),
                     'seo' => $product->transformSeo(),
+                    'canonical_slug' => $alternateMeta['slugs'][$locale] ?? '',
+                    'alternate_urls' => $alternateMeta['urls'],
                 ];
             });
 
@@ -331,6 +390,32 @@ class ProductController extends Controller
 
             $details = $cached['product'] ?? [];
             $seo = is_array($cached['seo'] ?? null) ? $cached['seo'] : [];
+            $canonicalSlug = trim((string) ($cached['canonical_slug'] ?? ''));
+            $alternateUrls = is_array($cached['alternate_urls'] ?? null) ? $cached['alternate_urls'] : null;
+
+            if (($alternateUrls === null || $canonicalSlug === '') && !empty($details['id'])) {
+                if ($productModel === null) {
+                    $productModel = Product::query()->with(['categories', 'translations'])->find((int) $details['id']);
+                }
+                if ($productModel instanceof Product) {
+                    $alternateMeta = $this->resolveProductAlternateUrls($productModel);
+                    $canonicalSlug = $alternateMeta['slugs'][$locale] ?? '';
+                    $alternateUrls = $alternateMeta['urls'];
+                }
+            }
+
+            if ($canonicalSlug !== '' && $canonicalSlug !== $cleanSlug && !request()->wantsJson()) {
+                $canonicalUrl = $alternateUrls[$locale]
+                    ?? (Route::has($locale . '.products.show')
+                        ? route($locale . '.products.show', ['slug' => $canonicalSlug])
+                        : url(($locale === 'en' ? '/en/products/' : '/san-pham/') . $canonicalSlug));
+
+                return redirect()->to($canonicalUrl, 301);
+            }
+
+            if ($alternateUrls !== null) {
+                $seo['alternate_urls'] = $alternateUrls;
+            }
 
             $productUrl = url()->current();
             $productImages = [];
@@ -454,6 +539,9 @@ class ProductController extends Controller
             if ($productModel === null && !empty($details['id'])) {
                 $productModel = Product::query()->with('categories')->find((int) $details['id']);
             }
+            if ($productModel instanceof Product) {
+                app(AnalyticsTracker::class)->trackProductView($request, $productModel);
+            }
             $faqs = $productModel instanceof Product
                 ? $this->resolveProductFaqs($productModel, $locale)
                 : [];
@@ -487,6 +575,7 @@ class ProductController extends Controller
                 'ctaBanner' => $ctaBanner,
                 'pdpDefaults' => $pdpDefaults,
                 'seo' => $seo,
+                'alternate_urls' => $alternateUrls,
             ];
 
             if (request()->wantsJson()) {
@@ -494,7 +583,10 @@ class ProductController extends Controller
             }
 
             return Inertia::render('Product/Show', $data)
-                ->withViewData(['seo' => $data['seo'] ?? null]);
+                ->withViewData([
+                    'seo' => $data['seo'] ?? null,
+                    'alternate_urls' => $alternateUrls,
+                ]);
         } catch (HttpException $e) {
             throw $e;
         } catch (\Throwable $th) {
