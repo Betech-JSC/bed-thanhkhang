@@ -10,7 +10,11 @@
         </Head>
 
         <!-- 1. Hero Banner (Figma Node 979:30380 — CMS BANNER_PRODUCT_HERO) -->
-        <ProductHeroBanner :hero-banner="heroBanner" />
+        <ProductHeroBanner
+            :hero-banner="heroBanner"
+            :active-category="activeCategory"
+            :active-parent-category="activeParentCategory"
+        />
 
         <!-- 2. Product Catalog Section (Figma Node 979:30392) -->
         <section class="w-full bg-[#FAFAFA] py-8 md:py-16 lg:pt-[48px] lg:pb-[80px]">

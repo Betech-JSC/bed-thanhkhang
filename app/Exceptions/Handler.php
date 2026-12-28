@@ -59,6 +59,7 @@ class Handler extends ExceptionHandler
             in_array($response->status(), [500, 503, 404, 403])
         ) {
             return Inertia::render('Error', ['status' => $response->status()])
+                ->withViewData(['status' => $response->status()])
                 ->toResponse($request)
                 ->setStatusCode($response->status());
         } else if ($response->status() === 419) {

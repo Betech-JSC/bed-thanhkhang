@@ -207,6 +207,15 @@ class SeoResolver
         }
 
         $rawTitle = self::pickNonEmpty($trans?->seo_meta_title, $defaultTitle);
+        $baseTitle = self::normalizeTitle($rawTitle, $locale, false);
+        if (
+            $parentTitle !== null
+            && $parentTitle !== ''
+            && mb_strtolower($parentTitle) !== mb_strtolower($catTitle)
+            && mb_strtolower($baseTitle) === mb_strtolower($catTitle)
+        ) {
+            $rawTitle = $catTitle . ' – ' . $parentTitle;
+        }
         $title = self::normalizeTitle($rawTitle, $locale, true);
 
         $transDescPlain = self::cleanText($trans?->description);

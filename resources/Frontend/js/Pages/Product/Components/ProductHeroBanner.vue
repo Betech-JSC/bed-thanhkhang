@@ -53,7 +53,7 @@
                 <!-- Breadcrumb (Figma 979:30384) -->
                 <nav
                     :aria-label="tt('Breadcrumb')"
-                    class="w-full flex items-center gap-2 text-[14px] leading-[22px] font-sans"
+                    class="w-full flex flex-wrap items-center gap-2 text-[14px] leading-[22px] font-sans"
                     :style="[subtitleStyle, flexJustifyStyle]"
                 >
                     <Link
@@ -63,7 +63,28 @@
                         {{ tt('Trang chủ') }}
                     </Link>
                     <span class="text-[#CDD5DF] select-none" aria-hidden="true">/</span>
-                    <span class="font-medium text-[#FAFAFA]" aria-current="page">
+                    <template v-if="activeCategoryTitle">
+                        <Link
+                            :href="productsIndexHref"
+                            class="text-[#CDD5DF] hover:text-[#FAFAFA] transition-colors focus:outline-none focus-visible:underline"
+                        >
+                            {{ breadcrumbLabel }}
+                        </Link>
+                        <template v-if="activeParentTitle">
+                            <span class="text-[#CDD5DF] select-none" aria-hidden="true">/</span>
+                            <Link
+                                :href="activeParentHref"
+                                class="text-[#CDD5DF] hover:text-[#FAFAFA] transition-colors focus:outline-none focus-visible:underline"
+                            >
+                                {{ activeParentTitle }}
+                            </Link>
+                        </template>
+                        <span class="text-[#CDD5DF] select-none" aria-hidden="true">/</span>
+                        <span class="font-medium text-[#FAFAFA]" aria-current="page">
+                            {{ activeCategoryTitle }}
+                        </span>
+                    </template>
+                    <span v-else class="font-medium text-[#FAFAFA]" aria-current="page">
                         {{ breadcrumbLabel }}
                     </span>
                 </nav>
@@ -106,6 +127,14 @@ const props = defineProps({
         type: Object,
         default: null,
     },
+    activeCategory: {
+        type: Object,
+        default: null,
+    },
+    activeParentCategory: {
+        type: Object,
+        default: null,
+    },
 })
 
 const {
@@ -143,6 +172,41 @@ function safeRoute(name, params, fallback) {
 }
 
 const homeHref = computed(() => safeRoute('home', undefined, isEn.value ? '/en' : '/'))
+
+const productsIndexHref = computed(() =>
+    safeRoute('products.index', undefined, isEn.value ? '/en/products' : '/san-pham')
+)
+
+const activeCategoryTitle = computed(() => {
+    const val = props.activeCategory?.title
+    return typeof val === 'string' ? val.trim() : ''
+})
+
+const activeParentTitle = computed(() => {
+    if (!activeCategoryTitle.value) return ''
+    const parent = props.activeParentCategory
+    if (!parent || typeof parent !== 'object') return ''
+    if (parent.id && props.activeCategory?.id && String(parent.id) === String(props.activeCategory.id)) {
+        return ''
+    }
+    const val = parent.title
+    return typeof val === 'string' && val.trim() && val.trim().toLowerCase() !== activeCategoryTitle.value.toLowerCase()
+        ? val.trim()
+        : ''
+})
+
+const activeParentHref = computed(() => {
+    const url = props.activeParentCategory?.url
+    if (typeof url === 'string' && url.trim()) {
+        return url.trim()
+    }
+    const slug = props.activeParentCategory?.slug
+    if (typeof slug === 'string' && slug.trim()) {
+        const base = productsIndexHref.value.split('?')[0].replace(/\/+$/, '')
+        return `${base}/${encodeURIComponent(slug.trim())}`
+    }
+    return productsIndexHref.value
+})
 
 function normalizeImageUrl(url) {
     if (!url || typeof url !== 'string') return ''
@@ -224,11 +288,19 @@ const breadcrumbLabel = computed(() => {
 })
 
 const heroTitle = computed(() => {
+    if (activeCategoryTitle.value) {
+        return activeCategoryTitle.value
+    }
     const val = props.heroBanner?.title
     return typeof val === 'string' ? val.trim() : ''
 })
 
 const heroDescription = computed(() => {
+    const catDesc = props.activeCategory?.description
+    if (typeof catDesc === 'string' && catDesc.trim()) {
+        const plain = catDesc.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+        if (plain) return plain
+    }
     const val = props.heroBanner?.description
     return typeof val === 'string' ? val.trim() : ''
 })
@@ -242,6 +314,7 @@ const imageAlt = computed(() => {
 })
 
 const hasContent = computed(() => {
+    if (activeCategoryTitle.value) return true
     if (!props.heroBanner || typeof props.heroBanner !== 'object') return false
     return Boolean(
         heroTitle.value ||
