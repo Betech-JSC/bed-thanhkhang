@@ -589,7 +589,7 @@ class CmsSyncIntegrationTest extends TestCase
         $this->assertNotNull($productSchema);
         $this->assertSame('Xích tải thử nghiệm Zero Fallback', $productSchema['name']);
         $this->assertNotEmpty($productSchema['description']);
-        $this->assertNotEmpty($productSchema['brand']['name'] ?? null);
+        $this->assertArrayNotHasKey('brand', $productSchema);
 
         // Bilingual searchV2 reverse lookup using English term from en/ui.php
         $searchRes = $this->getJson(route('api.search', ['locale' => 'en', 'keyword' => 'High-Tensile']));
