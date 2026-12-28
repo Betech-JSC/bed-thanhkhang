@@ -114,7 +114,7 @@ class ThanhKhangFigmaHeroAndAuditFixesTest extends TestCase
         $this->assertSame('/assets/images/homepage/hero-banner-2-bldc-figma.webp', json_decode((string) $s2Vi->image_mobile, true)['path']);
         $this->assertSame('/assets/images/homepage/hero-banner-2-bldc-figma.webp', json_decode((string) $s2En->image, true)['path']);
         $this->assertSame("GIẢI PHÁP THÔNG GIÓ\nTIẾT KIỆM ĐIỆN CHO\nNHÀ XƯỞNG, TRANG TRẠI", $s2Vi->title);
-        $this->assertSame('/san-pham?category=quat-bldc', $s2Vi->primary_cta_link);
+        $this->assertSame('/san-pham/quat-bldc', $s2Vi->primary_cta_link);
         $this->assertSame('#contact-section', $s2Vi->secondary_cta_link);
         $this->assertSame($customFields2, $s2Vi->custom_fields);
         $this->assertSame($customFields2, $s2En->custom_fields);

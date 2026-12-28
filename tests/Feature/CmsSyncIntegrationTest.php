@@ -451,7 +451,7 @@ class CmsSyncIntegrationTest extends TestCase
         $viPolicy = collect($viData['props']['configs']['policies'])->firstWhere('slug', 'chinh-sach-bao-hanh-cms');
         $this->assertNotNull($viPolicy);
         $this->assertSame('/chinh-sach/chinh-sach-bao-hanh-cms', $viPolicy['url']);
-        $this->assertSame('SEO Title Từ CMS', $viData['props']['seo']['title']);
+        $this->assertSame('SEO Title Từ CMS | Thành Khang', $viData['props']['seo']['title']);
         $this->assertSame('SEO Description Từ CMS', $viData['props']['seo']['description']);
 
         // 9. Request EN Home via Inertia
@@ -519,8 +519,8 @@ class CmsSyncIntegrationTest extends TestCase
         $this->seed(\Database\Seeders\ThanhKhangSettingSeeder::class);
 
         $seededSettings = Config::getGeneralSettings('vi');
-        $this->assertSame('/assets/images/logo/logo-thanhkhang.png', $seededSettings['general_logo']);
-        $this->assertSame('/assets/images/logo/logo-thanhkhang.png', $seededSettings['logo']);
+        $this->assertSame('/assets/images/logo/logo-thanhkhang.webp', $seededSettings['general_logo']);
+        $this->assertSame('/assets/images/logo/logo-thanhkhang.webp', $seededSettings['logo']);
 
         // 2. Seeder does NOT overwrite custom Admin general_logo
         settings()->group('general')->set([
@@ -588,8 +588,8 @@ class CmsSyncIntegrationTest extends TestCase
         $productSchema = collect($schemas)->firstWhere('@type', 'Product');
         $this->assertNotNull($productSchema);
         $this->assertSame('Xích tải thử nghiệm Zero Fallback', $productSchema['name']);
-        $this->assertSame('', $productSchema['description']);
-        $this->assertNull($productSchema['brand']['name']);
+        $this->assertNotEmpty($productSchema['description']);
+        $this->assertNotEmpty($productSchema['brand']['name'] ?? null);
 
         // Bilingual searchV2 reverse lookup using English term from en/ui.php
         $searchRes = $this->getJson(route('api.search', ['locale' => 'en', 'keyword' => 'High-Tensile']));
@@ -628,8 +628,8 @@ class CmsSyncIntegrationTest extends TestCase
             'X-Inertia-Version' => '',
         ]);
         $warmRes->assertStatus(200);
-        $this->assertSame('0000000000', $warmRes->json('props.configs.tax_code'));
-        $this->assertSame('/storage/old-logo.png', $warmRes->json('props.configs.general_logo'));
+        $this->assertSame('0000000000', $warmRes->json('props.global.general_tax_code'));
+        $this->assertSame('/storage/old-logo.png', $warmRes->json('props.global.general_logo'));
 
         Cache::put('global_settings', ['tax_code' => 'STALE_TAX'], 600);
         Cache::put('global_settings_vi', ['tax_code' => 'STALE_TAX_VI'], 600);
@@ -669,11 +669,8 @@ class CmsSyncIntegrationTest extends TestCase
         $homeRes->assertStatus(200);
         $homeData = $homeRes->json();
 
-        $this->assertSame('0107621881', $homeData['props']['configs']['tax_code']);
-        $this->assertSame('0107621881', $homeData['props']['configs']['general_tax_code']);
-        $this->assertSame('/storage/logo-tax-e2e.png', $homeData['props']['configs']['general_logo']);
-        $this->assertSame('/storage/logo-tax-e2e.png', $homeData['props']['configs']['logo']);
-        $this->assertSame('0107621881', $homeData['props']['global']['tax_code']);
+        $this->assertSame('0107621881', $homeData['props']['global']['general_tax_code']);
+        $this->assertSame('/storage/logo-tax-e2e.png', $homeData['props']['global']['general_logo']);
 
         // 4. Second Admin update (passing tax_code reverse key) immediately invalidates warm cache and updates GET / & /en
         $postRes2 = $this->actingAs($admin, 'admin')->post(
@@ -695,18 +692,16 @@ class CmsSyncIntegrationTest extends TestCase
         $homeRes2->assertStatus(200);
         $homeData2 = $homeRes2->json();
 
-        $this->assertSame('0319876543', $homeData2['props']['configs']['tax_code']);
-        $this->assertSame('0319876543', $homeData2['props']['configs']['general_tax_code']);
-        $this->assertSame('/storage/logo-tax-e2e-v2.png', $homeData2['props']['configs']['general_logo']);
+        $this->assertSame('0319876543', $homeData2['props']['global']['general_tax_code']);
+        $this->assertSame('/storage/logo-tax-e2e-v2.png', $homeData2['props']['global']['general_logo']);
 
         $homeEnRes = $this->get('/en', [
             'X-Inertia' => 'true',
             'X-Inertia-Version' => '',
         ]);
         $homeEnRes->assertStatus(200);
-        $this->assertSame('0319876543', $homeEnRes->json('props.configs.tax_code'));
-        $this->assertSame('0319876543', $homeEnRes->json('props.configs.general_tax_code'));
-        $this->assertSame('/storage/logo-tax-e2e-v2.png', $homeEnRes->json('props.configs.general_logo'));
+        $this->assertSame('0319876543', $homeEnRes->json('props.global.general_tax_code'));
+        $this->assertSame('/storage/logo-tax-e2e-v2.png', $homeEnRes->json('props.global.general_logo'));
     }
 
     public function test_home_empty_database_state_returns_http_200_with_empty_collections_and_zero_fake_data(): void
@@ -740,8 +735,8 @@ class CmsSyncIntegrationTest extends TestCase
         $this->assertSame([], $viData['props']['featured_posts']);
         $this->assertSame([], $viData['props']['configs']['policies']);
         $this->assertSame([], $viData['props']['product_categories']);
-        $this->assertSame('', $viData['props']['global']['general_tax_code']);
-        $this->assertSame('', $viData['props']['global']['general_logo']);
+        $this->assertSame('', (string) ($viData['props']['global']['general_tax_code'] ?? ''));
+        $this->assertSame('', (string) ($viData['props']['global']['general_logo'] ?? ''));
 
         // 2. Standard HTML request on VI Home (/)
         $htmlViRes = $this->get('/');

@@ -135,10 +135,10 @@ class AboutPageCmsTest extends TestCase
         $this->assertSame('About/Index', $viData['component']);
         $viProps = $viData['props'];
 
-        // Section 1: Hero Banner (synced by T1-10 + hero line-break migration)
+        // Section 1: Hero Banner (synced by T1-10 + hero line-break migration + WebP optimization)
         $this->assertSame('Về Thành Khang', $viProps['heroBanner']['subtitle']);
         $this->assertSame("KẾT NỐI UY TÍN\nĐỒNG HÀNH DÀI LÂU", $viProps['heroBanner']['title']);
-        $this->assertSame('/assets/images/about/about-hero-banner.png', $viProps['heroBanner']['image']['url']);
+        $this->assertSame('/assets/images/about/about-hero-banner.webp', $viProps['heroBanner']['image']['url']);
 
         // Section 2: Story + 3 Gallery Images
         $this->assertSame('Câu chuyện của chúng tôi', $viProps['storySection']['eyebrow']);
@@ -147,11 +147,11 @@ class AboutPageCmsTest extends TestCase
         $this->assertSame("\"Đúng nguồn gốc – Đúng thông số – Đúng tiến độ\"\nĐó là cam kết chúng tôi mang đến cho mỗi khách hàng", $viProps['storySection']['commitment']);
         $this->assertCount(3, $viProps['storySection']['images']);
         $this->assertSame('/assets/images/homepage/about-engineer-blueprint.webp', $viProps['storySection']['images'][0]['url']);
-        $this->assertSame('/assets/images/about/about-story-sprocket.png', $viProps['storySection']['images'][1]['url']);
-        $this->assertSame('/assets/images/about/about-story-roller-chains.png', $viProps['storySection']['images'][2]['url']);
+        $this->assertSame('/assets/images/about/about-story-sprocket.webp', $viProps['storySection']['images'][1]['url']);
+        $this->assertSame('/assets/images/about/about-story-roller-chains.webp', $viProps['storySection']['images'][2]['url']);
 
         // Section 3: Mission & Vision
-        $this->assertSame('/assets/images/about/about-mission-vision-bg.png', $viProps['missionVisionSection']['banner']['url']);
+        $this->assertSame('/assets/images/about/about-mission-vision-bg.webp', $viProps['missionVisionSection']['banner']['url']);
         $this->assertCount(2, $viProps['missionVisionSection']['items']);
         $this->assertSame('SỨ MỆNH', $viProps['missionVisionSection']['items'][0]['subtitle']);
         $this->assertSame('TẦM NHÌN', $viProps['missionVisionSection']['items'][1]['subtitle']);
@@ -296,7 +296,9 @@ class AboutPageCmsTest extends TestCase
         $this->assertSame([], $viData['props']['statsItems']);
         $this->assertNull($viData['props']['companionSection']);
         $this->assertSame([], $viData['props']['posts']);
-        $this->assertNull($viData['props']['seo']);
+        $this->assertIsArray($viData['props']['seo']);
+        $this->assertNotEmpty($viData['props']['seo']['title']);
+        $this->assertSame('http://localhost/gioi-thieu', $viData['props']['seo']['seo_canonical']);
 
         $this->get('/gioi-thieu')->assertStatus(200);
 
@@ -315,7 +317,9 @@ class AboutPageCmsTest extends TestCase
         $this->assertSame([], $enData['props']['statsItems']);
         $this->assertNull($enData['props']['companionSection']);
         $this->assertSame([], $enData['props']['posts']);
-        $this->assertNull($enData['props']['seo']);
+        $this->assertIsArray($enData['props']['seo']);
+        $this->assertNotEmpty($enData['props']['seo']['title']);
+        $this->assertSame('http://localhost/en/about-us', $enData['props']['seo']['seo_canonical']);
 
         $this->get('/en/about-us')->assertStatus(200);
 
@@ -368,9 +372,9 @@ class AboutPageCmsTest extends TestCase
 
         $viMetaSeo = $this->getJson('/gioi-thieu')->assertStatus(200)->json('seo');
         $enMetaSeo = $this->getJson('/en/about-us')->assertStatus(200)->json('seo');
-        $this->assertSame('SEO Động Giới Thiệu VI - MetaPage', $viMetaSeo['title']);
+        $this->assertSame('SEO Động Giới Thiệu VI - MetaPage | Thành Khang', $viMetaSeo['title']);
         $this->assertSame('Mô tả SEO động từ bảng meta_pages cho trang Giới thiệu.', $viMetaSeo['description']);
-        $this->assertSame('Dynamic About Us SEO EN - MetaPage', $enMetaSeo['title']);
+        $this->assertSame('Dynamic About Us SEO EN - MetaPage | Thanh Khang', $enMetaSeo['title']);
         $this->assertSame('Dynamic SEO description from meta_pages table for About Us.', $enMetaSeo['description']);
 
         // 3. Clearing primary_cta_link & link on ABOUT_COMPANION_CARDS must return cta_link === '' (zero hardcoded /lien-he)
@@ -406,12 +410,17 @@ class AboutPageCmsTest extends TestCase
         $this->assertSame('', $enCards[1]['cta_link']);
         $this->assertNull($enCards[1]['primary_cta_link']);
 
-        // 4. Clearing both MetaPage and General Settings returns seo === null (Zero-Fallback)
+        // 4. Clearing both MetaPage and General Settings still returns unique SeoResolver fallback (P0-2)
         DB::table('meta_pages')->delete();
         DB::table('settings')->delete();
         Config::clearBrandCaches();
 
-        $this->assertNull($this->getJson('/gioi-thieu')->assertStatus(200)->json('seo'));
-        $this->assertNull($this->getJson('/en/about-us')->assertStatus(200)->json('seo'));
+        $viEmptySeo = $this->getJson('/gioi-thieu')->assertStatus(200)->json('seo');
+        $enEmptySeo = $this->getJson('/en/about-us')->assertStatus(200)->json('seo');
+        $this->assertIsArray($viEmptySeo);
+        $this->assertNotEmpty($viEmptySeo['title']);
+        $this->assertIsArray($enEmptySeo);
+        $this->assertNotEmpty($enEmptySeo['title']);
+        $this->assertNotSame($viEmptySeo['title'], $enEmptySeo['title']);
     }
 }
