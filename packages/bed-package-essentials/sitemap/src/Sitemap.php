@@ -249,6 +249,10 @@ class Sitemap
             return null;
         }
 
+        if (str_contains($url, '?')) {
+            return null;
+        }
+
         if (filter_var($url, FILTER_VALIDATE_URL) === false) {
             return null;
         }

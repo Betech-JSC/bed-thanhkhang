@@ -419,56 +419,74 @@ const productsHref = computed(() => safeRoute('products.index', undefined, isEn.
 
 const pageTitle = computed(
     () =>
+        props.seo?.seo_meta_title ||
         props.seo?.title ||
         (isEn.value
-            ? 'Contact & Technical Consultation - Thành Khang'
-            : trans('Liên hệ tư vấn kỹ thuật - Thành Khang | Thiết bị công nghiệp & Phụ tùng thang cuốn'))
+            ? 'Contact & Technical RFQ Quotation | Thanh Khang'
+            : trans('Liên hệ & Yêu cầu Báo giá Kỹ thuật (RFQ) | Thành Khang'))
 )
 const pageDescription = computed(
     () =>
+        props.seo?.seo_meta_description ||
         props.seo?.description ||
         (isEn.value
-            ? 'Get in touch with Thành Khang for escalator spare parts, industrial conveyors and technical consultation.'
-            : trans('Liên hệ ngay với Thành Khang để tư vấn linh kiện thang cuốn, thang nâng ô tô, xích công nghiệp và nhận báo giá nhanh.'))
+            ? 'Contact Thanh Khang engineers for escalator spare parts, industrial chains, and fast technical RFQ quotations.'
+            : trans('Liên hệ đội ngũ kỹ sư Thành Khang để tư vấn linh kiện thang cuốn, thang nâng ô tô, xích công nghiệp và nhận báo giá kỹ thuật nhanh chóng.'))
 )
 
-// Safe fallbacks (Figma values) — used only when the CMS key is empty. Reported to Hub as missing keys.
-const displayPhone = computed(() => site.value.hotline || '0967 732 665')
+// Single source of truth: CMS general settings (settings.general)
+const displayPhone = computed(
+    () => site.value.general_phone || site.value.phone || site.value.hotline || ''
+)
 const cleanPhone = computed(() => String(displayPhone.value).replace(/[^\d+]/g, ''))
-const displayEmail = computed(() => site.value.general_email || 'info@dvktthanhkhang.vn')
-const displayHours = computed(() => site.value.general_working_hours || '08:00 – 17:30 (T2 – T6)')
-const displayTaxCode = computed(() => site.value.general_tax_code || site.value.tax_code || '0107621881')
+const displayEmail = computed(() => site.value.general_email || site.value.email || '')
+const displayHours = computed(
+    () => site.value.general_working_hours || site.value.working_hours || ''
+)
+const displayTaxCode = computed(
+    () => site.value.general_tax_code || site.value.tax_code || ''
+)
 
-const contactCards = computed(() => [
-    {
-        key: 'phone',
-        icon: '/assets/svg/icons/footer-phone.svg',
-        label: trans('Hotline tư vấn & kỹ thuật'),
-        value: displayPhone.value,
-        href: 'tel:' + cleanPhone.value,
-    },
-    {
-        key: 'email',
-        icon: '/assets/svg/icons/footer-mail.svg',
-        label: trans('Email tiếp nhận báo giá'),
-        value: displayEmail.value,
-        href: 'mailto:' + displayEmail.value,
-    },
-    {
-        key: 'hours',
-        icon: '/assets/svg/clock.svg',
-        label: trans('Thời gian làm việc'),
-        value: displayHours.value,
-        href: '',
-    },
-    {
-        key: 'tax',
-        icon: '/assets/svg/icons/footer-building.svg',
-        label: trans('Thông tin pháp nhân'),
-        value: 'MST: ' + displayTaxCode.value,
-        href: '',
-    },
-])
+const contactCards = computed(() =>
+    [
+        displayPhone.value
+            ? {
+                  key: 'phone',
+                  icon: '/assets/svg/icons/footer-phone.svg',
+                  label: trans('Hotline tư vấn & kỹ thuật'),
+                  value: displayPhone.value,
+                  href: 'tel:' + cleanPhone.value,
+              }
+            : null,
+        displayEmail.value
+            ? {
+                  key: 'email',
+                  icon: '/assets/svg/icons/footer-mail.svg',
+                  label: trans('Email tiếp nhận báo giá'),
+                  value: displayEmail.value,
+                  href: 'mailto:' + displayEmail.value,
+              }
+            : null,
+        displayHours.value
+            ? {
+                  key: 'hours',
+                  icon: '/assets/svg/clock.svg',
+                  label: trans('Thời gian làm việc'),
+                  value: displayHours.value,
+                  href: '',
+              }
+            : null,
+        displayTaxCode.value
+            ? {
+                  key: 'tax',
+                  icon: '/assets/svg/icons/footer-building.svg',
+                  label: trans('Thông tin pháp nhân'),
+                  value: 'MST: ' + displayTaxCode.value,
+                  href: '',
+              }
+            : null,
+    ].filter(Boolean)
+)
 
 const contactFormTitle = computed(
     () => getLocalizedConfig('contact_form_title') || trans('Báo giá & tư vấn chọn vật tư')
@@ -557,32 +575,62 @@ const assurances = computed(() => {
     }))
 })
 
-// ---------- Offices (AgencyController `agencies` grouped by region) ----------
+// ---------- Offices (Single Source of Truth: CMS settings.general first, supplemented by Agency branches) ----------
 const offices = computed(() => {
-    const groups = Array.isArray(props.agencies) ? props.agencies : []
-    const list = groups.flatMap((group) => (Array.isArray(group?.agencies) ? group.agencies : []))
-    const mapped = list
-        .filter((a) => a && a.title)
-        .map((a) => ({
-            title: a.title,
-            location: a.location || '',
-            phone: a.phone ? String(a.phone).replace(/^\D*(0\d{3})\D*(\d{3})\D*(\d{3})\D*$/, '$1 $2 $3') : displayPhone.value,
-            hours: displayHours.value,
-            map: a.link_google_map || '',
-        }))
-    if (mapped.length) return mapped
+    const primary = []
+    const address = String(site.value.general_address || site.value.address || '').trim()
+    const showroom = String(site.value.showroom_address || '').trim()
+    const addressLabel = getLocalizedConfig('footer_address_label') || trans('Trụ sở chính')
+    const showroomLabel = getLocalizedConfig('footer_showroom_label') || trans('VPGD & Showroom')
 
-    // Fallback when the Agency table is empty: CMS general settings (general_address + showroom_address)
-    const fallback = []
-    const address = site.value.general_address || ''
-    const showroom = site.value.showroom_address || ''
     if (address) {
-        fallback.push({ title: trans('Trụ sở chính – TNR Nguyễn Chí Thanh'), location: address, phone: displayPhone.value, hours: displayHours.value, map: '' })
+        primary.push({
+            title: addressLabel,
+            location: address,
+            phone: displayPhone.value,
+            hours: displayHours.value,
+            map: '',
+        })
     }
     if (showroom && showroom !== address) {
-        fallback.push({ title: trans('VPGD & Showroom – Thống Nhất Complex'), location: showroom, phone: displayPhone.value, hours: displayHours.value, map: '' })
+        primary.push({
+            title: showroomLabel,
+            location: showroom,
+            phone: displayPhone.value,
+            hours: displayHours.value,
+            map: '',
+        })
     }
-    return fallback
+
+    const groups = Array.isArray(props.agencies) ? props.agencies : []
+    const agencyList = groups
+        .flatMap((group) => (Array.isArray(group?.agencies) ? group.agencies : []))
+        .filter((a) => a && a.title)
+
+    if (primary.length > 0) {
+        const seenLocations = new Set(primary.map((o) => o.location.toLowerCase()))
+        const extras = agencyList
+            .filter((a) => {
+                const loc = String(a.location || '').trim().toLowerCase()
+                return loc !== '' && !seenLocations.has(loc)
+            })
+            .map((a) => ({
+                title: a.title,
+                location: a.location || '',
+                phone: displayPhone.value || (a.phone ? String(a.phone).replace(/^\D*(0\d{3})\D*(\d{3})\D*(\d{3})\D*$/, '$1 $2 $3') : ''),
+                hours: displayHours.value,
+                map: a.link_google_map || '',
+            }))
+        return [...primary, ...extras]
+    }
+
+    return agencyList.map((a) => ({
+        title: a.title,
+        location: a.location || '',
+        phone: displayPhone.value || (a.phone ? String(a.phone).replace(/^\D*(0\d{3})\D*(\d{3})\D*(\d{3})\D*$/, '$1 $2 $3') : ''),
+        hours: displayHours.value,
+        map: a.link_google_map || '',
+    }))
 })
 
 const activeOfficeIndex = ref(0)

@@ -12,16 +12,21 @@ class SeoPhase1FixesTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 1. Kiểm tra robots.txt chứa sitemap của hhmaker.vn và không chứa funkystyle.vn.
+     * 1. Kiểm tra robots.txt chứa sitemap của dvktthanhkhang.vn và cho phép các search/AI crawlers chuẩn.
      */
-    public function test_robots_txt_contains_hhmaker_sitemap_and_no_funkystyle()
+    public function test_robots_txt_contains_thanhkhang_sitemap_and_required_crawlers()
     {
         $robotsPath = public_path('robots.txt');
         $this->assertFileExists($robotsPath);
 
         $content = file_get_contents($robotsPath);
-        $this->assertStringContainsString('https://hhmaker.vn/sitemap.xml', $content);
+        $this->assertStringContainsString('https://dvktthanhkhang.vn/sitemap.xml', $content);
+        $this->assertStringContainsString('User-agent: Googlebot', $content);
+        $this->assertStringContainsString('User-agent: Bingbot', $content);
+        $this->assertStringContainsString('User-agent: OAI-SearchBot', $content);
+        $this->assertStringContainsString('User-agent: PerplexityBot', $content);
         $this->assertStringNotContainsString('funkystyle.vn', $content);
+        $this->assertStringNotContainsString('hhmaker.vn', $content);
     }
 
     /**

@@ -213,6 +213,9 @@
             $robots = 'noindex, nofollow';
         } else {
             $title = $seo['seo_meta_title'] ?? $seo['title'] ?? ($global['seo_meta_title'] ?? ($site !== '' ? $site : null));
+            if (is_string($title) && trim($title) !== '' && class_exists(\App\Services\SeoResolver::class)) {
+                $title = \App\Services\SeoResolver::normalizeTitle($title, $currentLocale, true);
+            }
             $description = $seo['seo_meta_description'] ?? $seo['description'] ?? ($global['seo_meta_description'] ?? ($global['general_description'] ?? null));
             $robots = $seo['seo_meta_robots'] ?? $seo['robots'] ?? ($global['seo_meta_robots'] ?? 'index, follow');
         }
@@ -442,33 +445,78 @@
                 ],
             ];
 
+            $cleanPageTitle = class_exists(\App\Services\SeoResolver::class)
+                ? \App\Services\SeoResolver::normalizeTitle(is_string($title) ? $title : null, app()->getLocale(), false)
+                : (is_string($title) ? $title : '');
+
             if (Str::startsWith($currentPath, ['san-pham', 'en/products'])) {
+                $productsBase = $isEn ? 'en/products' : 'san-pham';
                 $items[] = [
                     '@type' => 'ListItem',
                     'position' => 2,
                     'name' => $isEn ? 'Products' : 'Sản phẩm',
-                    'item' => $appUrl . ($isEn ? '/en/products' : '/san-pham'),
+                    'item' => $appUrl . '/' . $productsBase,
                 ];
-                if (Str::contains($currentPath, '/')) {
-                    $items[] = [
-                        '@type' => 'ListItem',
-                        'position' => 3,
-                        'name' => $title ?: ($isEn ? 'Product Details' : 'Chi tiết sản phẩm'),
-                        'item' => $url,
-                    ];
+                $afterBase = trim(Str::after($currentPath, $productsBase), '/');
+                if ($afterBase !== '') {
+                    $segments = array_values(array_filter(explode('/', $afterBase)));
+                    $activeCat = $page['props']['activeCategory'] ?? null;
+                    $activeParent = $page['props']['activeParentCategory'] ?? null;
+
+                    if (is_array($activeCat) && !empty($activeCat['title'])) {
+                        $hasDistinctParent = is_array($activeParent)
+                            && !empty($activeParent['title'])
+                            && (int) ($activeParent['id'] ?? 0) !== (int) ($activeCat['id'] ?? 0);
+
+                        if ($hasDistinctParent) {
+                            $parentPath = !empty($activeParent['url']) && str_starts_with((string) $activeParent['url'], '/')
+                                ? (string) $activeParent['url']
+                                : '/' . $productsBase . '/' . ($activeParent['slug'] ?? $segments[0]);
+                            $items[] = [
+                                '@type' => 'ListItem',
+                                'position' => 3,
+                                'name' => (string) $activeParent['title'],
+                                'item' => $appUrl . $parentPath,
+                            ];
+                            $items[] = [
+                                '@type' => 'ListItem',
+                                'position' => 4,
+                                'name' => (string) $activeCat['title'],
+                                'item' => $url,
+                            ];
+                        } else {
+                            $catPath = !empty($activeCat['url']) && str_starts_with((string) $activeCat['url'], '/')
+                                ? (string) $activeCat['url']
+                                : '/' . $productsBase . '/' . ($activeCat['slug'] ?? $segments[0]);
+                            $items[] = [
+                                '@type' => 'ListItem',
+                                'position' => 3,
+                                'name' => (string) $activeCat['title'],
+                                'item' => $appUrl . $catPath,
+                            ];
+                        }
+                    } else {
+                        $items[] = [
+                            '@type' => 'ListItem',
+                            'position' => 3,
+                            'name' => $cleanPageTitle !== '' ? $cleanPageTitle : ($isEn ? 'Product Details' : 'Chi tiết sản phẩm'),
+                            'item' => $url,
+                        ];
+                    }
                 }
             } elseif (Str::startsWith($currentPath, ['tin-tuc', 'en/posts'])) {
+                $postsBase = $isEn ? 'en/posts' : 'tin-tuc';
                 $items[] = [
                     '@type' => 'ListItem',
                     'position' => 2,
                     'name' => $isEn ? 'News & Blog' : 'Tin tức',
-                    'item' => $appUrl . ($isEn ? '/en/posts' : '/tin-tuc'),
+                    'item' => $appUrl . '/' . $postsBase,
                 ];
-                if (Str::contains($currentPath, '/')) {
+                if (trim(Str::after($currentPath, $postsBase), '/') !== '') {
                     $items[] = [
                         '@type' => 'ListItem',
                         'position' => 3,
-                        'name' => $title ?: ($isEn ? 'Article' : 'Bài viết'),
+                        'name' => $cleanPageTitle !== '' ? $cleanPageTitle : ($isEn ? 'Article' : 'Bài viết'),
                         'item' => $url,
                     ];
                 }
@@ -480,17 +528,18 @@
                     'item' => $appUrl . ($isEn ? '/en/about-us' : '/gioi-thieu'),
                 ];
             } elseif (Str::startsWith($currentPath, ['chinh-sach', 'en/policies'])) {
+                $policiesBase = $isEn ? 'en/policies' : 'chinh-sach';
                 $items[] = [
                     '@type' => 'ListItem',
                     'position' => 2,
                     'name' => $isEn ? 'Policies' : 'Chính sách',
-                    'item' => $appUrl . ($isEn ? '/en/policies' : '/chinh-sach'),
+                    'item' => $appUrl . '/' . $policiesBase,
                 ];
-                if (Str::contains($currentPath, '/')) {
+                if (trim(Str::after($currentPath, $policiesBase), '/') !== '') {
                     $items[] = [
                         '@type' => 'ListItem',
                         'position' => 3,
-                        'name' => $title ?: ($isEn ? 'Policy Details' : 'Chi tiết chính sách'),
+                        'name' => $cleanPageTitle !== '' ? $cleanPageTitle : ($isEn ? 'Policy Details' : 'Chi tiết chính sách'),
                         'item' => $url,
                     ];
                 }
@@ -559,34 +608,81 @@
         </script>
     @endif
 
-    <script src="/build/frontend/registerSW.js"></script>
-
-    <!-- Fonts (Open Sans primary + Inter secondary, Vietnamese subset auto-served by Google Fonts) -->
+    <!-- Fonts (Non-blocking Google Fonts with trimmed weights, Vietnamese subset auto-served) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Open+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600;1,700&display=swap" rel="stylesheet">
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Open+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Open+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    </noscript>
 
-    <link rel="stylesheet" href="/assets/js/flickity/flickity.min.css" />
-    <script src="/assets/js/flickity/flickity.pkgd.min.js"></script>
+    @php
+        $lcpPreloadHref = null;
+        $lcpPreloadSrcset = null;
+        $lcpPreloadSizes = null;
+        $pageProps = is_array($page['props'] ?? null) ? $page['props'] : [];
 
-    <!-- CSS -->
-
-    <style>
-        /* flickity-fade */
-        .flickity-enabled.is-fade .flickity-slider > * {
-            pointer-events: none;
-            z-index: 0;
+        if (!empty($pageProps['sliders']) && is_array($pageProps['sliders'])) {
+            $firstSlide = array_is_list($pageProps['sliders']) ? ($pageProps['sliders'][0] ?? null) : $pageProps['sliders'];
+            if (is_array($firstSlide)) {
+                $slideImg = is_array($firstSlide['image'] ?? null) ? $firstSlide['image'] : [];
+                $lcpPreloadHref = is_string($slideImg['url'] ?? null) ? trim($slideImg['url']) : null;
+                $lcpPreloadSrcset = is_string($slideImg['srcset'] ?? null) ? trim($slideImg['srcset']) : null;
+                $lcpPreloadSizes = '100vw';
+            }
+        } elseif (!empty($pageProps['product']) && is_array($pageProps['product'])) {
+            $prod = $pageProps['product'];
+            $firstImg = (is_array($prod['images'] ?? null) && !empty($prod['images'][0]))
+                ? $prod['images'][0]
+                : ($prod['image'] ?? null);
+            if (is_array($firstImg)) {
+                $lcpPreloadHref = is_string($firstImg['url'] ?? null) ? trim($firstImg['url']) : null;
+                $lcpPreloadSrcset = is_string($firstImg['srcset'] ?? null) ? trim($firstImg['srcset']) : null;
+            } elseif (is_string($firstImg)) {
+                $lcpPreloadHref = trim($firstImg);
+            }
+            $lcpPreloadSizes = '(max-width: 1023px) 100vw, 560px';
+        } elseif (!empty($pageProps['post']) && is_array($pageProps['post'])) {
+            $postImg = $pageProps['post']['image'] ?? null;
+            if (is_array($postImg)) {
+                $lcpPreloadHref = is_string($postImg['url'] ?? null) ? trim($postImg['url']) : null;
+                $lcpPreloadSrcset = is_string($postImg['srcset'] ?? null) ? trim($postImg['srcset']) : null;
+            } elseif (is_string($postImg)) {
+                $lcpPreloadHref = trim($postImg);
+            }
+            $lcpPreloadSizes = '(max-width: 1023px) 100vw, 768px';
+        } elseif (!empty($pageProps['heroBanner']) && is_array($pageProps['heroBanner'])) {
+            $heroImg = is_array($pageProps['heroBanner']['image'] ?? null) ? $pageProps['heroBanner']['image'] : [];
+            $lcpPreloadHref = is_string($heroImg['url'] ?? null) ? trim($heroImg['url']) : null;
+            $lcpPreloadSrcset = is_string($heroImg['srcset'] ?? null) ? trim($heroImg['srcset']) : null;
+            $lcpPreloadSizes = '100vw';
         }
 
-        .flickity-enabled.is-fade .flickity-slider > .is-selected {
-            pointer-events: auto;
-            z-index: 1;
+        if (is_string($lcpPreloadHref) && $lcpPreloadHref !== '' && function_exists('prefer_local_webp')) {
+            $lcpPreloadHref = prefer_local_webp($lcpPreloadHref) ?? $lcpPreloadHref;
+            if (empty($lcpPreloadSrcset) && function_exists('resolve_local_image_srcset')) {
+                $lcpPreloadSrcset = resolve_local_image_srcset($lcpPreloadHref);
+            }
         }
-    </style>
-
+    @endphp
+    @if (!empty($lcpPreloadHref))
+    <link rel="preload" as="image" href="{{ $lcpPreloadHref }}" @if(!empty($lcpPreloadSrcset)) imagesrcset="{{ $lcpPreloadSrcset }}" @endif @if(!empty($lcpPreloadSizes)) imagesizes="{{ $lcpPreloadSizes }}" @endif fetchpriority="high">
+    @endif
 
     {{ Vite::useHotFile(public_path('vite.frontend.hot'))->useBuildDirectory('build/frontend')->withEntryPoints(['resources/Frontend/js/app.js']) }}
+    @php ob_start(); @endphp
     @inertiaHead
+    @php
+        $inertiaHeadHtml = ob_get_clean();
+        if (is_string($inertiaHeadHtml) && $inertiaHeadHtml !== '') {
+            // Blade SEO::metatags() + OG/Twitter tags above are authoritative on initial SSR HTML.
+            // Strip duplicate title/description/robots/keywords/OG/Twitter/canonical tags from @inertiaHead.
+            $inertiaHeadHtml = preg_replace('/<title\b[^>]*>.*?<\/title>\s*/is', '', $inertiaHeadHtml) ?? $inertiaHeadHtml;
+            $inertiaHeadHtml = preg_replace('/<meta\b[^>]*(?:name=["\'](?:description|robots|keywords|twitter:[^"\']+)["\']|property=["\']og:[^"\']+["\'])[^>]*\/?>\s*/is', '', $inertiaHeadHtml) ?? $inertiaHeadHtml;
+            $inertiaHeadHtml = preg_replace('/<link\b[^>]*rel=["\']canonical["\'][^>]*\/?>\s*/is', '', $inertiaHeadHtml) ?? $inertiaHeadHtml;
+            echo $inertiaHeadHtml;
+        }
+    @endphp
 
     <!-- @routes('frontend') -->
 </head>

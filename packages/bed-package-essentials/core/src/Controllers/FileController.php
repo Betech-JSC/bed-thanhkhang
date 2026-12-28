@@ -53,7 +53,9 @@ class FileController extends Controller
             }
 
             if ($isAllowed) {
-                return response()->file($realPath);
+                return response()->file($realPath, [
+                    'Cache-Control' => 'public, max-age=2592000',
+                ]);
             }
 
             abort(404);

@@ -11,7 +11,7 @@
         </JamBanner>
         <section
             class="py-5 bg-primary-400"
-            v-if="$page.props.data.featured_category && $page.props.data.featured_category.slug === currentPageUrl"
+            v-if="$page.props.data?.featured_category && $page.props.data.featured_category.slug === currentPageUrl"
         >
             <div class="container">
                 <div class="flex flex-col items-center justify-center md:flex-row md:space-x-4">

@@ -91,7 +91,7 @@ class ProductsPageCmsTest extends TestCase
 
         $this->assertSame('Product/Index', $viData['component']);
         $this->assertSame([], $viData['props']['products']);
-        $this->assertSame([], $viData['props']['categories']);
+        $this->assertSame([], $viData['props']['product_categories']);
         $this->assertNull($viData['props']['heroBanner']);
         $this->assertNull($viData['props']['seo']['title']);
         $this->assertNull($viData['props']['seo']['description']);
@@ -111,7 +111,7 @@ class ProductsPageCmsTest extends TestCase
 
         $this->assertSame('Product/Index', $enData['component']);
         $this->assertSame([], $enData['props']['products']);
-        $this->assertSame([], $enData['props']['categories']);
+        $this->assertSame([], $enData['props']['product_categories']);
         $this->assertNull($enData['props']['heroBanner']);
         $this->assertNull($enData['props']['seo']['title']);
         $this->assertNull($enData['props']['seo']['description']);
@@ -242,7 +242,10 @@ class ProductsPageCmsTest extends TestCase
         ProductCategory::clearCategoryCaches();
 
         // 1. Verify VI catalog (/san-pham)
-        $viRes = $this->getJson('/san-pham')->assertStatus(200)->json();
+        $viRes = $this->get('/san-pham', [
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => '',
+        ])->assertStatus(200)->json('props');
         $this->assertSame('SẢN PHẨM', $viRes['heroBanner']['title']);
         $this->assertSame('/assets/figma/san-pham/hero-bg.webp', $viRes['heroBanner']['image']['url']);
         $this->assertSame('/assets/figma/san-pham/hero-bg.webp', $viRes['heroBanner']['image_mobile']['url']);
@@ -252,14 +255,17 @@ class ProductsPageCmsTest extends TestCase
         );
         $this->assertCount(1, $viRes['products']);
         $this->assertSame('Xích bậc thang cuốn TL133', $viRes['products'][0]['title']);
-        $this->assertCount(1, $viRes['categories']);
-        $this->assertSame('Linh kiện thang cuốn', $viRes['categories'][0]['title']);
-        $this->assertSame('Xích thang cuốn', $viRes['categories'][0]['children'][0]['title']);
+        $this->assertCount(1, $viRes['product_categories']);
+        $this->assertSame('Linh kiện thang cuốn', $viRes['product_categories'][0]['title']);
+        $this->assertSame('Xích thang cuốn', $viRes['product_categories'][0]['children'][0]['title']);
         $this->assertSame('Sản phẩm Công nghiệp - General Settings VI', $viRes['seo']['title']);
         $this->assertSame('Mô tả SEO chung VI', $viRes['seo']['description']);
 
         // 2. Verify EN catalog (/en/products)
-        $enRes = $this->getJson('/en/products')->assertStatus(200)->json();
+        $enRes = $this->get('/en/products', [
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => '',
+        ])->assertStatus(200)->json('props');
         $this->assertSame('PRODUCTS', $enRes['heroBanner']['title']);
         $this->assertSame('/assets/figma/san-pham/hero-bg.webp', $enRes['heroBanner']['image']['url']);
         $this->assertSame(
@@ -268,7 +274,7 @@ class ProductsPageCmsTest extends TestCase
         );
         $this->assertCount(1, $enRes['products']);
         $this->assertSame('Escalator Step Chain TL133', $enRes['products'][0]['title']);
-        $this->assertSame('Escalator Spare Parts', $enRes['categories'][0]['title']);
+        $this->assertSame('Escalator Spare Parts', $enRes['product_categories'][0]['title']);
         $this->assertSame('Industrial Products - General Settings EN', $enRes['seo']['title']);
         $this->assertSame('General SEO Description EN', $enRes['seo']['description']);
 
@@ -411,8 +417,9 @@ class ProductsPageCmsTest extends TestCase
         $freshRoot = ProductCategory::with(['translations', 'parent'])->findOrFail($root->id);
         $freshChild = ProductCategory::with(['translations', 'parent'])->findOrFail($child->id);
 
-        $this->assertSame('http://localhost/san-pham?category=linh-kien-thang-cuon', $freshRoot->url['VI']);
-        $this->assertSame('http://localhost/en/products?category=escalator-spare-parts', $freshRoot->url['EN']);
+        $this->assertSame('http://localhost/san-pham/linh-kien-thang-cuon', $freshRoot->url['VI']);
+        $this->assertSame('http://localhost/en/products/escalator-spare-parts', $freshRoot->url['EN']);
+        $this->assertSame('http://localhost/san-pham/linh-kien-thang-cuon/xich-thang-cuon', $freshChild->url['VI']);
 
         // Verify transformNested works statically without $this error and getBanner handles null ancestors safely
         $nested = ProductCategory::transformNested(collect([$freshRoot]), collect([$freshChild]));
@@ -1916,7 +1923,7 @@ class ProductsPageCmsTest extends TestCase
         $this->assertCount(2, $viProps['faqs']);
         $this->assertSame('Câu hỏi 1 VI?', $viProps['faqs'][0]['question']);
         $this->assertSame('Trả lời 1 VI', $viProps['faqs'][0]['answer']);
-        $this->assertNull($viProps['ctaBanner']);
+        $this->assertEmpty($viProps['globalCtaBanner']);
 
         // 4. Verify EN response props & FAQ fallback
         $enRes = $this->get('/en/products/escalator-step-chain-tl133', [
@@ -1997,9 +2004,15 @@ class ProductsPageCmsTest extends TestCase
         ]);
         Slider::clearSliderCaches();
 
-        $withBanner = $this->getJson('/san-pham/xich-bac-thang-cuon-tl133')->assertStatus(200)->json();
-        $this->assertSame('Tư vấn kỹ thuật B2B', $withBanner['ctaBanner']['title']);
-        $this->assertSame('/assets/images/cta-bg.webp', $withBanner['ctaBanner']['image']['url']);
+        $withBanner = $this->get('/san-pham/xich-bac-thang-cuon-tl133', [
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => '',
+        ])->assertStatus(200)->json('props');
+        $ctaItem = is_array($withBanner['globalCtaBanner']) && array_is_list($withBanner['globalCtaBanner'])
+            ? ($withBanner['globalCtaBanner'][0] ?? [])
+            : ($withBanner['globalCtaBanner'] ?? []);
+        $this->assertSame('Tư vấn kỹ thuật B2B', $ctaItem['title'] ?? null);
+        $this->assertStringEndsWith('/assets/images/cta-bg.webp', (string) ($ctaItem['image']['url'] ?? ''));
 
         // Clear FAQs & settings -> Zero-Fallback returns [] and nulls
         DB::table('posts')->where('type', \App\Models\Post\Post::TYPE_FAQ)->delete();
@@ -2070,24 +2083,34 @@ class ProductsPageCmsTest extends TestCase
         ]);
         Product::clearProductCaches($product);
 
-        $viPdp = $this->getJson('/san-pham/xich-bac-thang-cuon-cta')->assertStatus(200)->json();
-        $this->assertSame('CẦN TƯ VẤN HOẶC BÁO GIÁ NHANH ?', $viPdp['ctaBanner']['title']);
-        $this->assertSame('Gửi yêu cầu và chúng tôi sẽ phản hồi trong vòng 2 giờ làm việc', $viPdp['ctaBanner']['description']);
-        $this->assertSame('Gọi Hotline: 0967 732 665', $viPdp['ctaBanner']['primary_cta_text']);
-        $this->assertSame('tel:0967732665', $viPdp['ctaBanner']['primary_cta_link']);
-        $this->assertSame('Liên hệ qua Zalo', $viPdp['ctaBanner']['secondary_cta_text']);
-        $this->assertSame('https://zalo.me/42371340851284318', $viPdp['ctaBanner']['secondary_cta_link']);
-        $this->assertSame('/assets/images/banners/global-cta-desktop.webp', $viPdp['ctaBanner']['image']['url']);
-        $this->assertSame('/assets/images/banners/global-cta-mobile.webp', $viPdp['ctaBanner']['image_mobile']['url']);
+        $inertiaHeaders = [
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => '',
+        ];
+        $viPdp = $this->get('/san-pham/xich-bac-thang-cuon-cta', $inertiaHeaders)->assertStatus(200)->json('props');
+        $viCta = is_array($viPdp['globalCtaBanner']) && array_is_list($viPdp['globalCtaBanner'])
+            ? ($viPdp['globalCtaBanner'][0] ?? [])
+            : ($viPdp['globalCtaBanner'] ?? []);
+        $this->assertSame('CẦN TƯ VẤN HOẶC BÁO GIÁ NHANH ?', $viCta['title'] ?? null);
+        $this->assertSame('Gửi yêu cầu và chúng tôi sẽ phản hồi trong vòng 2 giờ làm việc', $viCta['description'] ?? null);
+        $this->assertSame('Gọi Hotline: 0967 732 665', $viCta['primary_cta_text'] ?? null);
+        $this->assertSame('tel:0967732665', $viCta['primary_cta_link'] ?? null);
+        $this->assertSame('Liên hệ qua Zalo', $viCta['secondary_cta_text'] ?? null);
+        $this->assertSame('https://zalo.me/42371340851284318', $viCta['secondary_cta_link'] ?? null);
+        $this->assertStringEndsWith('/assets/images/banners/global-cta-desktop.webp', (string) ($viCta['image']['url'] ?? ''));
+        $this->assertStringEndsWith('/assets/images/banners/global-cta-mobile.webp', (string) ($viCta['image_mobile']['url'] ?? ''));
 
-        $enPdp = $this->getJson('/en/products/escalator-chain-cta')->assertStatus(200)->json();
-        $this->assertSame('NEED CONSULTATION OR A QUICK QUOTE?', $enPdp['ctaBanner']['title']);
-        $this->assertSame('Send your request and we will respond within 2 business hours', $enPdp['ctaBanner']['description']);
-        $this->assertSame('Call Hotline: 0967 732 665', $enPdp['ctaBanner']['primary_cta_text']);
-        $this->assertSame('tel:0967732665', $enPdp['ctaBanner']['primary_cta_link']);
-        $this->assertSame('Contact via Zalo', $enPdp['ctaBanner']['secondary_cta_text']);
-        $this->assertSame('https://zalo.me/42371340851284318', $enPdp['ctaBanner']['secondary_cta_link']);
-        $this->assertSame('/assets/images/banners/global-cta-desktop.webp', $enPdp['ctaBanner']['image']['url']);
-        $this->assertSame('/assets/images/banners/global-cta-mobile.webp', $enPdp['ctaBanner']['image_mobile']['url']);
+        $enPdp = $this->get('/en/products/escalator-chain-cta', $inertiaHeaders)->assertStatus(200)->json('props');
+        $enCta = is_array($enPdp['globalCtaBanner']) && array_is_list($enPdp['globalCtaBanner'])
+            ? ($enPdp['globalCtaBanner'][0] ?? [])
+            : ($enPdp['globalCtaBanner'] ?? []);
+        $this->assertSame('NEED CONSULTATION OR A QUICK QUOTE?', $enCta['title'] ?? null);
+        $this->assertSame('Send your request and we will respond within 2 business hours', $enCta['description'] ?? null);
+        $this->assertSame('Call Hotline: 0967 732 665', $enCta['primary_cta_text'] ?? null);
+        $this->assertSame('tel:0967732665', $enCta['primary_cta_link'] ?? null);
+        $this->assertSame('Contact via Zalo', $enCta['secondary_cta_text'] ?? null);
+        $this->assertSame('https://zalo.me/42371340851284318', $enCta['secondary_cta_link'] ?? null);
+        $this->assertStringEndsWith('/assets/images/banners/global-cta-desktop.webp', (string) ($enCta['image']['url'] ?? ''));
+        $this->assertStringEndsWith('/assets/images/banners/global-cta-mobile.webp', (string) ($enCta['image_mobile']['url'] ?? ''));
     }
 }

@@ -12,7 +12,7 @@ class PostController extends Controller
     public $model = Post::class;
 
     public $with = [
-        'form' => ['relatedPosts']
+        'form' => ['relatedPosts', 'products']
     ];
 
     private function beforeIndex($query)

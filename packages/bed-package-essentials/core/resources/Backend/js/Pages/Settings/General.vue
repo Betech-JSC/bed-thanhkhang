@@ -1323,6 +1323,28 @@
                         hiddenFields: ['seo_slug'],
                     }"
                 />
+                <div class="card">
+                    <div class="card-header">SEO Mặc định (Tiếng Anh - EN)</div>
+                    <div class="card-body space-y-4">
+                        <Field
+                            v-model="form.seo_meta_title_en"
+                            :field="{
+                                name: 'seo_meta_title_en',
+                                label: 'Meta Title (EN)',
+                                placeholder: 'Thanh Khang | Industrial Equipment & Genuine Escalator Spare Parts',
+                            }"
+                        />
+                        <Field
+                            v-model="form.seo_meta_description_en"
+                            :field="{
+                                name: 'seo_meta_description_en',
+                                label: 'Meta Description (EN)',
+                                type: 'textarea',
+                                placeholder: 'Default English meta description for the homepage...',
+                            }"
+                        />
+                    </div>
+                </div>
                 <Field class="hidden" disabled v-model="form.id" :field="{ default: 'general' }" />
             </template>
         </Form>

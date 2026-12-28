@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Policy\Policy;
 use App\Models\Post\Post;
 use App\Models\Product\Product;
+use App\Models\Product\ProductCategory;
 use App\Models\Service;
 use Database\Seeders\ThanhKhangPolicySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -33,6 +34,38 @@ class SitemapValidationTest extends TestCase
                 'title' => 'Sitemap test article',
                 'slug' => 'sitemap-test-article',
                 'content' => '<p>EN content</p>',
+            ],
+        ]);
+
+        $rootCategory = ProductCategory::create([
+            'parent_id' => 0,
+            'status' => ProductCategory::STATUS_ACTIVE,
+            'position' => 1,
+            'vi' => [
+                'title' => 'Linh kiện thang cuốn kiểm tra',
+                'slug' => 'linh-kien-thang-cuon-sitemap',
+                'seo_slug' => 'linh-kien-thang-cuon-sitemap',
+            ],
+            'en' => [
+                'title' => 'Escalator parts sitemap test',
+                'slug' => 'escalator-parts-sitemap',
+                'seo_slug' => 'escalator-parts-sitemap',
+            ],
+        ]);
+
+        ProductCategory::create([
+            'parent_id' => $rootCategory->id,
+            'status' => ProductCategory::STATUS_ACTIVE,
+            'position' => 1,
+            'vi' => [
+                'title' => 'Tay vịn thang cuốn kiểm tra',
+                'slug' => 'tay-vin-thang-cuon-sitemap',
+                'seo_slug' => 'tay-vin-thang-cuon-sitemap',
+            ],
+            'en' => [
+                'title' => 'Escalator handrails sitemap test',
+                'slug' => 'escalator-handrails-sitemap',
+                'seo_slug' => 'escalator-handrails-sitemap',
             ],
         ]);
 
@@ -93,6 +126,8 @@ class SitemapValidationTest extends TestCase
             $this->assertMatchesRegularExpression('#^https?://#i', $loc, "Sitemap URL must include http(s) scheme: {$loc}");
             $this->assertNotFalse(filter_var($loc, FILTER_VALIDATE_URL), "Sitemap URL must pass FILTER_VALIDATE_URL: {$loc}");
             $this->assertDoesNotMatchRegularExpression('#(?<!:)/{2,}#', $loc, "Sitemap URL must not contain double slashes: {$loc}");
+            $this->assertStringNotContainsString('?', $loc, "Sitemap URL must never contain query params: {$loc}");
+            $this->assertNotEmpty((string) $urlNode->lastmod, "Sitemap URL must include lastmod: {$loc}");
         }
 
         $this->assertNotEmpty($locs);
@@ -125,6 +160,12 @@ class SitemapValidationTest extends TestCase
         foreach (['/about', '/about-us', '/ve-chung-toi', '/routes', '/robots.txt', '/dang-nhap', '/tim-kiem', '/en/search'] as $excludedPath) {
             $this->assertNotContains(url($excludedPath), $locs, "Excluded route must not appear in sitemap: {$excludedPath}");
         }
+
+        // Verify static ProductCategory (root + subcategory) URLs (VI + EN)
+        $this->assertContains(url('/san-pham/linh-kien-thang-cuon-sitemap'), $locs);
+        $this->assertContains(url('/en/products/escalator-parts-sitemap'), $locs);
+        $this->assertContains(url('/san-pham/linh-kien-thang-cuon-sitemap/tay-vin-thang-cuon-sitemap'), $locs);
+        $this->assertContains(url('/en/products/escalator-parts-sitemap/escalator-handrails-sitemap'), $locs);
 
         // Verify Post, Product, and active Service URLs (VI + EN)
         $this->assertContains(url('/tin-tuc/bai-viet-kiem-tra-sitemap'), $locs);

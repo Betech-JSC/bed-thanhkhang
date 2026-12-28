@@ -8,18 +8,6 @@
             <meta v-if="currentDescription" property="og:description" :content="currentDescription" />
             <meta v-if="ogImageUrl" property="og:image" :content="ogImageUrl" />
             <meta property="og:type" content="product" />
-            <component
-                v-if="productJsonLd"
-                :is="'script'"
-                type="application/ld+json"
-                v-html="JSON.stringify(productJsonLd)"
-            />
-            <component
-                v-if="breadcrumbJsonLd"
-                :is="'script'"
-                type="application/ld+json"
-                v-html="JSON.stringify(breadcrumbJsonLd)"
-            />
         </Head>
 
         <!-- EMPTY STATE KHI KHÔNG CÓ DỮ LIỆU SẢN PHẨM -->
@@ -44,19 +32,19 @@
                 <div class="app-container-narrow flex flex-col gap-6">
                     <!-- Breadcrumb -->
                     <nav
-                        class="text-[14px] leading-[1.6] flex flex-wrap items-center gap-2 text-[#697586]"
+                        class="text-[14px] leading-[1.6] flex flex-wrap items-center gap-2 text-ink-subtle"
                         :aria-label="tt('Breadcrumb')"
                     >
                         <Link
                             :href="homeUrl"
-                            class="text-[#697586] hover:text-[#005EA4] transition-colors"
+                            class="text-ink-subtle hover:text-[#005EA4] transition-colors"
                         >
                             {{ tt('Trang chủ') }}
                         </Link>
                         <span class="select-none" aria-hidden="true">/</span>
                         <Link
                             :href="productsIndexUrl"
-                            class="text-[#697586] hover:text-[#005EA4] transition-colors"
+                            class="text-ink-subtle hover:text-[#005EA4] transition-colors"
                         >
                             {{ tt('Sản phẩm') }}
                         </Link>
@@ -64,7 +52,7 @@
                             <span class="select-none" aria-hidden="true">/</span>
                             <Link
                                 :href="crumb.href"
-                                class="text-[#697586] hover:text-[#005EA4] transition-colors"
+                                class="text-ink-subtle hover:text-[#005EA4] transition-colors"
                             >
                                 {{ crumb.title }}
                             </Link>
@@ -384,7 +372,8 @@ const headTitle = computed(() => {
     const seoTitle = pickNonEmpty(props.seo?.seo_meta_title, props.seo?.title)
     if (seoTitle) return seoTitle
     if (currentTitle.value) {
-        return brandName.value ? `${currentTitle.value} - ${brandName.value}` : currentTitle.value
+        const suffix = isEn.value ? 'Thanh Khang' : 'Thành Khang'
+        return `${currentTitle.value} | ${suffix}`
     }
     return ''
 })
@@ -416,19 +405,22 @@ const currentCategorySlug = computed(() =>
 )
 
 const categoryUrl = computed(() => {
-    if (currentCategorySlug.value) {
-        return `${productsIndexUrl.value}?category=${encodeURIComponent(currentCategorySlug.value)}`
+    const base = productsIndexUrl.value.split('?')[0].replace(/\/+$/, '')
+    const directHref = toRelativeHref(pickNonEmpty(currentCategoryObj.value?.url))
+    if (directHref && !directHref.includes('?category=')) {
+        return directHref
     }
-    if (currentCategoryObj.value?.id) {
-        return `${productsIndexUrl.value}?categories=${encodeURIComponent(currentCategoryObj.value.id)}`
+    if (currentCategorySlug.value) {
+        return `${base}/${encodeURIComponent(currentCategorySlug.value)}`
     }
     return productsIndexUrl.value
 })
 
 const breadcrumbCategories = computed(() => {
     const rawCrumbs = Array.isArray(props.product?.breadcrumbs) ? props.product.breadcrumbs : []
+    const base = productsIndexUrl.value.split('?')[0].replace(/\/+$/, '')
     if (rawCrumbs.length > 0) {
-        const rootSlug = pickNonEmpty(rawCrumbs[0]?.slug)
+        const rootSlug = pickNonEmpty(rawCrumbs[0]?.seo_slug, rawCrumbs[0]?.slug)
         return rawCrumbs
             .map((crumb, idx) => {
                 if (!crumb || typeof crumb !== 'object') return null
@@ -437,13 +429,11 @@ const breadcrumbCategories = computed(() => {
 
                 const slug = pickNonEmpty(crumb.seo_slug, crumb.slug)
                 let href = toRelativeHref(pickNonEmpty(crumb.url))
-                if (!href) {
-                    if (idx > 0 && rootSlug && slug) {
-                        href = `${productsIndexUrl.value}?category=${encodeURIComponent(rootSlug)}&subcategory=${encodeURIComponent(slug)}`
+                if (!href || href.includes('?category=')) {
+                    if (idx > 0 && rootSlug && slug && slug.toLowerCase() !== rootSlug.toLowerCase()) {
+                        href = `${base}/${encodeURIComponent(rootSlug)}/${encodeURIComponent(slug)}`
                     } else if (slug) {
-                        href = `${productsIndexUrl.value}?category=${encodeURIComponent(slug)}`
-                    } else if (crumb.id) {
-                        href = `${productsIndexUrl.value}?categories=${encodeURIComponent(crumb.id)}`
+                        href = `${base}/${encodeURIComponent(slug)}`
                     } else {
                         href = productsIndexUrl.value
                     }
@@ -716,137 +706,10 @@ const relatedProducts = computed(() => {
     return Array.isArray(pageRelated) ? pageRelated : []
 })
 
-const productJsonLd = computed(() => {
-    if (!currentTitle.value) return null
-
-    const images = galleryImages.value
-        .map((img) => (typeof img === 'string' ? img : img?.url || img?.path || ''))
-        .filter(Boolean)
-
-    const schema = {
-        '@context': 'https://schema.org',
-        '@type': 'Product',
-        name: currentTitle.value,
-        description: currentDescription.value,
-    }
-
-    if (images.length > 0) {
-        schema.image = images
-    }
-
-    const sku = pickNonEmpty(props.product?.sku)
-    if (sku) {
-        schema.sku = sku
-    }
-
-    const resolvedJsonBrand = resolvedBrand.value !== '—' ? resolvedBrand.value : brandName.value
-    if (resolvedJsonBrand) {
-        schema.brand = {
-            '@type': 'Brand',
-            name: resolvedJsonBrand,
-        }
-    }
-
-    const rawPrice = props.product?.price
-    const hasPrice =
-        rawPrice !== null &&
-        rawPrice !== undefined &&
-        rawPrice !== '' &&
-        !Number.isNaN(Number(rawPrice)) &&
-        Number(rawPrice) > 0
-
-    if (isPriceStockEnabled.value && hasPrice) {
-        const currentUrl =
-            typeof window !== 'undefined'
-                ? window.location.href
-                : pageProps.value?.route?.url || ''
-        const offer = {
-            '@type': 'Offer',
-            priceCurrency: 'VND',
-            price: String(Number(rawPrice)),
-            itemCondition: 'https://schema.org/NewCondition',
-            availability: isPreOrder.value
-                ? 'https://schema.org/PreOrder'
-                : 'https://schema.org/InStock',
-        }
-        if (currentUrl) {
-            offer.url = currentUrl
-        }
-        if (brandName.value) {
-            offer.seller = {
-                '@type': 'Organization',
-                name: brandName.value,
-            }
-        }
-        schema.offers = offer
-    }
-
-    return schema
-})
-
-const breadcrumbJsonLd = computed(() => {
-    if (!currentTitle.value) return null
-
-    const toAbsolute = (path) => {
-        if (!path) return ''
-        if (/^https?:\/\//i.test(path)) return path
-        return siteOrigin.value
-            ? `${siteOrigin.value}${path.startsWith('/') ? path : `/${path}`}`
-            : path
-    }
-
-    const currentUrl =
-        typeof window !== 'undefined'
-            ? window.location.href
-            : pageProps.value?.route?.url ||
-              toAbsolute(
-                  props.product?.slug
-                      ? `${productsIndexUrl.value}/${props.product.slug}`
-                      : productsIndexUrl.value
-              )
-
-    const elements = [
-        {
-            '@type': 'ListItem',
-            position: 1,
-            name: isEn.value ? 'Home' : 'Trang chủ',
-            item: toAbsolute(homeUrl.value),
-        },
-        {
-            '@type': 'ListItem',
-            position: 2,
-            name: isEn.value ? 'Products' : 'Sản phẩm',
-            item: toAbsolute(productsIndexUrl.value),
-        },
-    ]
-
-    breadcrumbCategories.value.forEach((crumb) => {
-        elements.push({
-            '@type': 'ListItem',
-            position: elements.length + 1,
-            name: crumb.title,
-            item: toAbsolute(crumb.href),
-        })
-    })
-
-    elements.push({
-        '@type': 'ListItem',
-        position: elements.length + 1,
-        name: currentTitle.value,
-        item: currentUrl,
-    })
-
-    return {
-        '@context': 'https://schema.org',
-        '@type': 'BreadcrumbList',
-        itemListElement: elements,
-    }
-})
-
 const resolvedRootCategory = computed(() => {
     const rawGlobalCategories =
-        pageProps.value?.configs?.product_categories ||
         pageProps.value?.product_categories ||
+        pageProps.value?.configs?.product_categories ||
         pageProps.value?.data?.product_categories ||
         []
 
@@ -888,11 +751,7 @@ const resolvedRootCategory = computed(() => {
         if (slug && candidateSlugs.has(slug)) return true
         const title = normalizeStr(node.title || node.name)
         if (title && candidateTitles.has(title)) return true
-        const children = [
-            ...(Array.isArray(node.children) ? node.children : []),
-            ...(Array.isArray(node.nodes) ? node.nodes : []),
-            ...(Array.isArray(node.subcategories) ? node.subcategories : []),
-        ]
+        const children = Array.isArray(node.children) ? node.children : []
         return children.some(nodeMatchesCandidate)
     }
 

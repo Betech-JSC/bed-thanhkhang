@@ -6,6 +6,7 @@ use Inertia\Inertia;
 use Illuminate\Routing\Controller;
 use App\Models\Config;
 use App\Models\Post\Post;
+use App\Services\SeoResolver;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -23,6 +24,9 @@ class HistoryController extends Controller
             $normalizeLocalAssetUrl = static function (?string $url): ?string {
                 if (empty($url)) {
                     return null;
+                }
+                if (function_exists('prefer_local_webp')) {
+                    return prefer_local_webp($url);
                 }
                 if (str_starts_with($url, '/')) {
                     return $url;
@@ -270,78 +274,7 @@ class HistoryController extends Controller
 
     protected function resolveAboutSeo(string $locale): ?array
     {
-        $metaPage = null;
-        try {
-            if (Schema::hasTable('meta_pages')) {
-                $candidateUrls = $locale === 'en'
-                    ? ['/en/about-us', 'en/about-us']
-                    : ['/gioi-thieu', 'gioi-thieu'];
-                $metaPage = MetaPage::whereIn('url', $candidateUrls)->first();
-            }
-        } catch (\Throwable $e) {
-            $metaPage = null;
-        }
-
-        $global = [];
-        try {
-            if (Schema::hasTable('settings')) {
-                $global = Config::getGeneralSettings($locale);
-            }
-        } catch (\Throwable $e) {
-            $global = [];
-        }
-
-        $pick = static function (...$values): ?string {
-            foreach ($values as $value) {
-                if (is_string($value) && trim($value) !== '') {
-                    return trim($value);
-                }
-            }
-            return null;
-        };
-
-        $title = $pick(
-            $metaPage?->seo_meta_title,
-            $locale === 'en' ? ($global['seo_meta_title_en'] ?? null) : null,
-            $global['seo_meta_title'] ?? null,
-            $global['general_site_name'] ?? null
-        );
-        $description = $pick(
-            $metaPage?->seo_meta_description,
-            $locale === 'en' ? ($global['seo_meta_description_en'] ?? null) : null,
-            $global['seo_meta_description'] ?? null,
-            $global['general_description'] ?? null
-        );
-        $keywords = $pick(
-            $metaPage?->seo_meta_keywords,
-            $locale === 'en' ? ($global['seo_meta_keywords_en'] ?? null) : null,
-            $global['seo_meta_keywords'] ?? null
-        );
-        $robots = $pick($metaPage?->seo_meta_robots, $global['seo_meta_robots'] ?? null);
-        $canonical = $pick($metaPage?->seo_canonical, $global['seo_canonical'] ?? null);
-
-        $rawImage = $metaPage?->seo_image ?? ($global['seo_image'] ?? null);
-        $image = Config::resolveMediaSettingUrl($rawImage);
-        $image = $image !== '' ? $image : null;
-
-        if ($title === null && $description === null && $keywords === null && $image === null && $robots === null && $canonical === null) {
-            return null;
-        }
-
-        return [
-            'title' => $title,
-            'description' => $description,
-            'keywords' => $keywords,
-            'image' => $image,
-            'robots' => $robots,
-            'canonical' => $canonical,
-            'seo_meta_title' => $title,
-            'seo_meta_description' => $description,
-            'seo_meta_keywords' => $keywords,
-            'seo_image' => $image,
-            'seo_meta_robots' => $robots,
-            'seo_canonical' => $canonical,
-        ];
+        return SeoResolver::forStaticPage('about', $locale);
     }
 
     protected function resolveHistoryAlternateUrls(History $history): array

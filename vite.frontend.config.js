@@ -1,15 +1,13 @@
-import VueI18nPlugin from '@intlify/unplugin-vue-i18n/vite'
 import vue from '@vitejs/plugin-vue'
 import laravel from 'laravel-vite-plugin'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Components from 'unplugin-vue-components/vite'
 import { defineConfig } from 'vite'
-import { VitePWA } from 'vite-plugin-pwa'
 const libraryDir = './node_modules/@toannguyen112/bed-library-essentials'
 const rootDir = dirname(fileURLToPath(import.meta.url))
 
-export default defineConfig({
+export default defineConfig(({ ssrBuild }) => ({
     cacheDir: 'node_modules/.vite/frontend',
     plugins: [
         laravel({
@@ -31,23 +29,6 @@ export default defineConfig({
             dirs: ['resources/Frontend/js/Components', resolve(rootDir, `${libraryDir}/src/js/components`)],
             directoryAsNamespace: true,
         }),
-        VueI18nPlugin({
-            include: resolve(rootDir, './public/build/locales/**'),
-            runtimeOnly: false,
-        }),
-        VitePWA({
-            registerType: 'autoUpdate',
-            injectRegister: 'auto',
-            devOptions: {
-                enabled: true,
-                type: 'module',
-            },
-            workbox: {
-                globPatterns: ['**/*.{js,css}'],
-                navigateFallback: null,
-                cleanupOutdatedCaches: false,
-            },
-        }),
     ],
     ssr: {
         noExternal: ['@inertiajs/server'],
@@ -64,6 +45,7 @@ export default defineConfig({
     },
     resolve: {
         alias: {
+            ...(!ssrBuild ? { vue: 'vue/dist/vue.runtime.esm-bundler.js' } : {}),
             '@/Composables': resolve(rootDir, './resources/Frontend/js/composables'),
             '@/composables': resolve(rootDir, './resources/Frontend/js/composables'),
             '@': resolve(rootDir, './resources/Frontend/js'),
@@ -87,4 +69,4 @@ export default defineConfig({
             ],
         },
     },
-})
+}))

@@ -26,6 +26,8 @@
                     height="336"
                     class="w-full h-full object-cover object-center pointer-events-none select-none"
                     loading="eager"
+                    fetchpriority="high"
+                    decoding="async"
                     @error="handleHeroImageError"
                 />
             </picture>
@@ -92,9 +94,14 @@
                     >
                         <img
                             :src="postImage(featuredPost)"
+                            :srcset="featuredPost.image?.srcset || undefined"
+                            sizes="(max-width: 1023px) 100vw, 588px"
                             :alt="featuredPost.image?.alt || featuredPost.title"
+                            width="588"
+                            height="400"
                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                             loading="eager"
+                            decoding="async"
                         />
                         <span
                             class="absolute top-5 left-5 bg-primary-info text-surface text-[14px] font-medium px-3 py-1 rounded-[4px]"
@@ -304,18 +311,12 @@
                     :aria-label="tt('Phân trang')"
                     class="flex items-center justify-center flex-wrap gap-2 pt-3"
                 >
-                    <!-- Previous Page Button -->
-                    <button
-                        type="button"
-                        :disabled="currentPage <= 1"
+                    <!-- Previous Page Link / Disabled Span -->
+                    <span
+                        v-if="currentPage <= 1"
+                        aria-disabled="true"
                         :aria-label="tt('Trang trước')"
-                        class="min-w-[44px] min-h-[44px] md:w-[40px] md:h-[40px] md:min-w-0 md:min-h-0 rounded-[4px] border border-[#E3E8EF] bg-white inline-flex items-center justify-center transition-colors select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]"
-                        :class="
-                            currentPage <= 1
-                                ? 'opacity-50 cursor-not-allowed text-[#9AA4B2]'
-                                : 'text-[#364152] hover:border-[#005EA4] hover:text-[#005EA4] cursor-pointer'
-                        "
-                        @click="changePage(currentPage - 1)"
+                        class="min-w-[44px] min-h-[44px] md:w-[40px] md:h-[40px] md:min-w-0 md:min-h-0 rounded-[4px] border border-[#E3E8EF] bg-white inline-flex items-center justify-center transition-colors select-none opacity-50 cursor-not-allowed text-[#9AA4B2]"
                     >
                         <svg
                             width="18"
@@ -334,19 +335,46 @@
                                 stroke-linejoin="round"
                             />
                         </svg>
-                    </button>
+                    </span>
+                    <a
+                        v-else
+                        :href="buildPageHref(currentPage - 1)"
+                        rel="prev"
+                        :aria-label="tt('Trang trước')"
+                        class="min-w-[44px] min-h-[44px] md:w-[40px] md:h-[40px] md:min-w-0 md:min-h-0 rounded-[4px] border border-[#E3E8EF] bg-white inline-flex items-center justify-center transition-colors select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4] text-[#364152] hover:border-[#005EA4] hover:text-[#005EA4] cursor-pointer"
+                        @click.prevent="changePage(currentPage - 1)"
+                    >
+                        <svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 36 36"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                            class="w-[18px] h-[18px]"
+                            aria-hidden="true"
+                        >
+                            <path
+                                d="M22.5 27L13.5 18L22.5 9"
+                                stroke="currentColor"
+                                stroke-width="4"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            />
+                        </svg>
+                    </a>
 
                     <template v-for="(item, idx) in paginationItems" :key="'pg-' + idx + '-' + item">
                         <span
                             v-if="item === '...'"
+                            aria-disabled="true"
                             class="min-w-[44px] min-h-[44px] md:w-[40px] md:h-[40px] md:min-w-0 md:min-h-0 rounded-[4px] border border-[#E3E8EF] bg-white inline-flex items-center justify-center text-[16px] leading-[26px] font-medium text-[#364152] select-none cursor-default"
                             aria-hidden="true"
                         >
                             &hellip;
                         </span>
-                        <button
+                        <a
                             v-else
-                            type="button"
+                            :href="buildPageHref(item)"
                             :aria-current="currentPage === item ? 'page' : undefined"
                             :aria-label="`${tt('Trang')} ${item}`"
                             class="min-w-[44px] min-h-[44px] md:w-[40px] md:h-[40px] md:min-w-0 md:min-h-0 rounded-[4px] border text-[16px] leading-[26px] font-medium inline-flex items-center justify-center transition-colors select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]"
@@ -355,24 +383,18 @@
                                     ? 'bg-[#005EA4] border-[#005EA4] text-[#FAFAFA] cursor-default'
                                     : 'bg-white border-[#E3E8EF] text-[#364152] hover:border-[#005EA4] hover:text-[#005EA4] cursor-pointer'
                             "
-                            @click="changePage(item)"
+                            @click.prevent="changePage(item)"
                         >
                             {{ item }}
-                        </button>
+                        </a>
                     </template>
 
-                    <!-- Next Page Button -->
-                    <button
-                        type="button"
-                        :disabled="currentPage >= totalPages"
+                    <!-- Next Page Link / Disabled Span -->
+                    <span
+                        v-if="currentPage >= totalPages"
+                        aria-disabled="true"
                         :aria-label="tt('Trang tiếp theo')"
-                        class="min-w-[44px] min-h-[44px] md:w-[40px] md:h-[40px] md:min-w-0 md:min-h-0 rounded-[4px] border border-[#E3E8EF] bg-white inline-flex items-center justify-center transition-colors select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]"
-                        :class="
-                            currentPage >= totalPages
-                                ? 'opacity-50 cursor-not-allowed text-[#9AA4B2]'
-                                : 'text-[#364152] hover:border-[#005EA4] hover:text-[#005EA4] cursor-pointer'
-                        "
-                        @click="changePage(currentPage + 1)"
+                        class="min-w-[44px] min-h-[44px] md:w-[40px] md:h-[40px] md:min-w-0 md:min-h-0 rounded-[4px] border border-[#E3E8EF] bg-white inline-flex items-center justify-center transition-colors select-none opacity-50 cursor-not-allowed text-[#9AA4B2]"
                     >
                         <svg
                             width="18"
@@ -391,7 +413,33 @@
                                 stroke-linejoin="round"
                             />
                         </svg>
-                    </button>
+                    </span>
+                    <a
+                        v-else
+                        :href="buildPageHref(currentPage + 1)"
+                        rel="next"
+                        :aria-label="tt('Trang tiếp theo')"
+                        class="min-w-[44px] min-h-[44px] md:w-[40px] md:h-[40px] md:min-w-0 md:min-h-0 rounded-[4px] border border-[#E3E8EF] bg-white inline-flex items-center justify-center transition-colors select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4] text-[#364152] hover:border-[#005EA4] hover:text-[#005EA4] cursor-pointer"
+                        @click.prevent="changePage(currentPage + 1)"
+                    >
+                        <svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 36 36"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                            class="w-[18px] h-[18px]"
+                            aria-hidden="true"
+                        >
+                            <path
+                                d="M13.5 27L22.5 18L13.5 9"
+                                stroke="currentColor"
+                                stroke-width="4"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            />
+                        </svg>
+                    </a>
                 </nav>
             </div>
         </section>
@@ -416,6 +464,8 @@ const props = defineProps({
     courses: { type: Array, default: () => [] },
     heroBanner: { type: Object, default: null },
     seo: { type: Object, default: () => null },
+    pagination: { type: Object, default: null },
+    initialPage: { type: Number, default: 1 },
 })
 
 const {
@@ -559,11 +609,44 @@ const uniqueCategories = computed(() => {
     return Array.from(seen.values())
 })
 
+const resolveInitialPage = () => {
+    const propPage = Number(props.pagination?.current_page || props.initialPage || 0)
+    if (Number.isFinite(propPage) && propPage > 1) return propPage
+    const rawUrl =
+        (typeof page.url === 'string' ? page.url : page.url?.value) ||
+        (typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '')
+    const queryStr = String(rawUrl).includes('?') ? String(rawUrl).split('?')[1].split('#')[0] : ''
+    const urlPage = parseInt(new URLSearchParams(queryStr).get('page') || '1', 10)
+    return Number.isFinite(urlPage) && urlPage > 0 ? urlPage : 1
+}
+
 const selectedFilter = ref('all')
 const searchText = ref('')
-const currentPage = ref(1)
-const perPage = 6
+const currentPage = ref(resolveInitialPage())
+const perPage = Number(props.pagination?.per_page) || 6
 const listingSectionRef = ref(null)
+
+const postsBaseHref = computed(() =>
+    safeRoute('posts', undefined, isEn.value ? '/en/posts' : '/tin-tuc')
+        .split('?')[0]
+        .replace(/\/+$/, '')
+)
+
+const buildPageHref = (pageNum) => {
+    const base = postsBaseHref.value || (isEn.value ? '/en/posts' : '/tin-tuc')
+    const params = new URLSearchParams()
+    if (selectedFilter.value && selectedFilter.value !== 'all') {
+        params.set('category', selectedFilter.value)
+    }
+    if (searchText.value.trim()) {
+        params.set('search', searchText.value.trim())
+    }
+    if (Number(pageNum) > 1) {
+        params.set('page', String(pageNum))
+    }
+    const qs = params.toString()
+    return qs ? `${base}?${qs}` : base
+}
 
 watch(searchText, () => {
     currentPage.value = 1
@@ -661,6 +744,13 @@ const resetFilters = () => {
 const changePage = (pageNum) => {
     if (pageNum < 1 || pageNum > totalPages.value || pageNum === currentPage.value) return
     currentPage.value = pageNum
+    if (typeof window !== 'undefined' && window.history?.replaceState) {
+        try {
+            window.history.replaceState(window.history.state, '', buildPageHref(pageNum))
+        } catch (e) {
+            // ignore history API errors
+        }
+    }
     if (listingSectionRef.value && typeof listingSectionRef.value.scrollIntoView === 'function') {
         listingSectionRef.value.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }

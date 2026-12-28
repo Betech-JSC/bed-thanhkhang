@@ -31,6 +31,7 @@ class ProductCategoryTranslation extends BaseModel
         'banner',
         'banner_mobile',
         'description',
+        'faqs',
 
         'seo_meta_title',
         'seo_slug',
@@ -44,7 +45,8 @@ class ProductCategoryTranslation extends BaseModel
 
     protected $casts = [
         'banner' => 'array',
-        'banner_mobile' => 'array'
+        'banner_mobile' => 'array',
+        'faqs' => 'array',
     ];
 
     public function productCategory()

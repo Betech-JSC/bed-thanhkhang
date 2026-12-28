@@ -74,6 +74,7 @@ class Product extends BaseModel
         'content',
         'description',
         'application_industry',
+        'questions',
 
         'seo_meta_title',
         'seo_slug',
@@ -109,11 +110,57 @@ class Product extends BaseModel
 
     public function rules(): array
     {
+        $id = request()->route('id') ?? request()->input('id');
+        $locale = function_exists('current_locale') ? current_locale() : app()->getLocale();
+
+        $noCategoryCollision = static function (string $attribute, $value, \Closure $fail) use ($locale): void {
+            $slug = trim((string) $value);
+            if ($slug === '') {
+                return;
+            }
+            if (ProductCategory::isReservedLegacySlug($slug, $locale)) {
+                $fail("Slug '{$slug}' trùng với đường dẫn danh mục sản phẩm dự phòng.");
+                return;
+            }
+            if (!\Illuminate\Support\Facades\Schema::hasTable('product_category_translations')) {
+                return;
+            }
+            $collides = \Illuminate\Support\Facades\DB::table('product_category_translations')
+                ->join('product_categories', 'product_categories.id', '=', 'product_category_translations.product_category_id')
+                ->whereNull('product_categories.deleted_at')
+                ->where('product_category_translations.locale', $locale)
+                ->where(function ($query) use ($slug) {
+                    $query->where('product_category_translations.slug', $slug)
+                        ->orWhere('product_category_translations.seo_slug', $slug);
+                })
+                ->exists();
+
+            if ($collides) {
+                $fail("Slug '{$slug}' đã được sử dụng bởi một danh mục sản phẩm.");
+            }
+        };
+
         return [
             'store' => [
                 'title' => 'required|string|max:255',
-                'slug' => 'nullable|string|max:255',
-                'seo_slug' => 'nullable|string|max:255',
+                'slug' => [
+                    'nullable',
+                    'string',
+                    'max:255',
+                    \Illuminate\Validation\Rule::unique('product_translations', 'slug')
+                        ->where(fn($query) => $query->where('locale', $locale))
+                        ->ignore($id, 'product_id'),
+                    $noCategoryCollision,
+                ],
+                'seo_slug' => [
+                    'nullable',
+                    'string',
+                    'max:255',
+                    \Illuminate\Validation\Rule::unique('product_translations', 'seo_slug')
+                        ->where(fn($query) => $query->where('locale', $locale))
+                        ->ignore($id, 'product_id'),
+                    $noCategoryCollision,
+                ],
                 'sku' => 'nullable|string|max:255',
                 'application_industry' => 'nullable|string|max:2000',
                 'price' => 'nullable|numeric|min:0',
@@ -140,6 +187,9 @@ class Product extends BaseModel
         static::saved(function (self $model) {
             if (request()->has('categories') || request()->has('category_id')) {
                 $model->saveCategories($model);
+            }
+            if (request()->has('posts')) {
+                $model->savePosts($model);
             }
 
             static::clearProductCaches($model);
@@ -666,15 +716,37 @@ class Product extends BaseModel
             str_starts_with($path, 'images/') ||
             (function_exists('public_path') && file_exists(public_path(ltrim($path, '/'))))
         ) {
-            $url = asset(ltrim($path, '/'));
+            $url = '/' . ltrim($path, '/');
         } else {
             $url = static_url($path);
         }
 
-        return [
-            'url' => $url,
+        if (is_string($url) && function_exists('prefer_local_webp')) {
+            $url = prefer_local_webp($url) ?? $url;
+        }
+
+        $fullUrl = $url;
+        $displayUrl = (is_string($url) && function_exists('resolve_drawing_display_url'))
+            ? (resolve_drawing_display_url($url) ?? $url)
+            : $url;
+
+        $detail = [
+            'url' => $displayUrl,
             'alt' => $image['alt'] ?? $this->title,
         ];
+
+        if ($fullUrl !== $displayUrl) {
+            $detail['full_url'] = $fullUrl;
+        }
+
+        $srcset = (is_string($displayUrl) && function_exists('resolve_local_image_srcset'))
+            ? resolve_local_image_srcset($displayUrl)
+            : null;
+        if ($srcset !== null) {
+            $detail['srcset'] = $srcset;
+        }
+
+        return $detail;
     }
 
     public function resolveStockState(): array
@@ -690,14 +762,61 @@ class Product extends BaseModel
         ];
     }
 
+    public function transformCard(?string $locale = null): array
+    {
+        $locale = $locale ?: (function_exists('current_locale') ? current_locale() : app()->getLocale());
+        $slug = $this->resolveProductSlug($locale);
+        $activeCategories = $this->categories
+            ->where('status', ProductCategory::STATUS_ACTIVE)
+            ->values();
+
+        $categoryIds = $activeCategories->pluck('id')->map(static fn($id) => (int) $id)->values()->all();
+        $primaryCat = $activeCategories->first();
+
+        $summary = null;
+        if (is_string($this->description) && trim($this->description) !== '') {
+            $plain = trim((string) preg_replace('/\s+/', ' ', strip_tags($this->description)));
+            $summary = \Illuminate\Support\Str::limit($plain, 160, '...');
+        }
+
+        $imageDetail = $this->getImageDetail($this->image);
+        $image = [
+            'url' => $imageDetail['url'] ?? null,
+            'alt' => $imageDetail['alt'] ?? $this->title,
+        ];
+        if (!empty($imageDetail['srcset'])) {
+            $image['srcset'] = $imageDetail['srcset'];
+        }
+
+        return [
+            'id' => $this->id,
+            'title' => $this->title,
+            'slug' => $slug,
+            'sku' => $this->sku,
+            'url' => $this->resolveTransformUrl($locale),
+            'position' => $this->position,
+            'is_featured' => (bool) $this->is_featured,
+            'image' => $image,
+            'price' => $this->price,
+            'compare_at_price' => $this->compare_at_price,
+            ...$this->resolveStockState(),
+            'category_ids' => $categoryIds,
+            'category_name' => $primaryCat?->title ?? null,
+            'summary' => $summary,
+        ];
+    }
+
     public function transform()
     {
         $locale = function_exists('current_locale') ? current_locale() : app()->getLocale();
         $slug = $this->resolveProductSlug($locale);
-        $categories = $this->categories
+        $activeCategories = $this->categories
             ->where('status', self::STATUS_ACTIVE)
-            ->values()
-            ->map(fn($item) => $item->transform());
+            ->values();
+        $categories = $activeCategories
+            ->map(fn($item) => method_exists($item, 'transformFlat') ? $item->transformFlat($locale) : $item->transform())
+            ->all();
+        $primaryCategory = $categories[0] ?? null;
 
         $data = [
             'id' => $this->id,
@@ -783,10 +902,17 @@ class Product extends BaseModel
             ->map(function ($item) {
                 $detail = $this->getImageDetail($item);
                 if (is_array($item)) {
-                    return array_merge($item, [
+                    $merged = array_merge($item, [
                         'url' => $detail['url'],
                         'alt' => $detail['alt'],
                     ]);
+                    if (!empty($detail['full_url'])) {
+                        $merged['full_url'] = $detail['full_url'];
+                    }
+                    if (!empty($detail['srcset'])) {
+                        $merged['srcset'] = $detail['srcset'];
+                    }
+                    return $merged;
                 }
                 return $detail;
             });
@@ -794,10 +920,13 @@ class Product extends BaseModel
         $specifications = $this->resolveSpecifications();
         $pdpMeta = $this->resolvePdpMetadata($specifications);
 
-        $categories = $this->categories
+        $activeCategories = $this->categories
             ->where('status', self::STATUS_ACTIVE)
-            ->values()
-            ->map(fn($item) => $item->transform());
+            ->values();
+        $categories = $activeCategories
+            ->map(fn($item) => method_exists($item, 'transformFlat') ? $item->transformFlat($locale) : $item->transform())
+            ->all();
+        $primaryCategory = $categories[0] ?? null;
 
         $brandData = $this->brand
             ? array_merge($this->brand->transform(), [
@@ -886,10 +1015,11 @@ class Product extends BaseModel
             'image' => $this->getImageDetail($this->image),
             'images' => $images,
             'breadcrumbs' => $this->breadcrumbs,
-            'category' => $this->category,
+            'category' => $primaryCategory,
             'categories' => $categories,
             'posts' => $relatedDocs,
             'documents' => $relatedDocs,
+            'questions' => $this->resolveProductQuestions($locale),
             'specifications' => $specifications,
             'filter_attributes' => [
                 'print_technology' => $this->print_technology,
@@ -1019,6 +1149,77 @@ class Product extends BaseModel
     }
 
     /**
+     * Normalize localized per-product FAQ rows stored in product_translations.questions.
+     */
+    public function resolveProductQuestions(?string $locale = null): array
+    {
+        $locale = $locale ?: (function_exists('current_locale') ? current_locale() : app()->getLocale());
+        $trans = method_exists($this, 'translate') ? $this->translate($locale, false) : null;
+        $raw = $trans?->questions;
+
+        if (empty($raw) && config('app.use_default_locale', true)) {
+            $defaultLocale = config('app.locale_default_frontend') ?: config('app.fallback_locale') ?: 'vi';
+            if ($defaultLocale !== $locale && method_exists($this, 'translate')) {
+                $raw = $this->translate($defaultLocale, false)?->questions;
+            }
+        }
+
+        if (is_string($raw) && trim($raw) !== '') {
+            $decoded = json_decode($raw, true);
+            $raw = is_array($decoded) ? $decoded : [];
+        }
+
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        $normalized = [];
+        foreach ($raw as $idx => $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $question = trim((string) ($item['question'] ?? $item['title'] ?? ''));
+            $answer = trim((string) ($item['answer'] ?? $item['content'] ?? ''));
+            if ($question !== '' && $answer !== '') {
+                $normalized[] = [
+                    'id' => 'product-faq-' . ($this->id ?? 0) . '-' . ($idx + 1),
+                    'question' => $question,
+                    'answer' => $answer,
+                ];
+            }
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * Normalize direct PDF attachments stored inside pdp_metadata.documents.
+     */
+    private function normalizeDirectDocuments(mixed $raw): array
+    {
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        $normalized = [];
+        foreach ($raw as $doc) {
+            if (!is_array($doc)) {
+                continue;
+            }
+            $title = trim((string) ($doc['title'] ?? $doc['name'] ?? ''));
+            $fileUrl = trim((string) ($doc['file_url'] ?? $doc['download_url'] ?? $doc['url'] ?? ''));
+            if ($title !== '' || $fileUrl !== '') {
+                $normalized[] = [
+                    'title' => $title !== '' ? $title : basename((string) parse_url($fileUrl, PHP_URL_PATH)),
+                    'file_url' => $fileUrl,
+                ];
+            }
+        }
+
+        return $normalized;
+    }
+
+    /**
      * Normalize PDP badge labels from string or ['label' => ...] entries.
      */
     private function normalizeBadges(mixed $raw): array
@@ -1091,6 +1292,9 @@ class Product extends BaseModel
         }
         if (array_key_exists('badges', $storedMeta)) {
             $storedMeta['badges'] = $this->normalizeBadges($storedMeta['badges']);
+        }
+        if (array_key_exists('documents', $storedMeta)) {
+            $storedMeta['documents'] = $this->normalizeDirectDocuments($storedMeta['documents']);
         }
 
         foreach ($storedMeta as $key => $value) {
@@ -1460,7 +1664,7 @@ class Product extends BaseModel
             }
         }
 
-        return $relatedProducts->take($limit)->values()->map(fn($item) => $item->transform());
+        return $relatedProducts->take($limit)->values()->map(fn($item) => $item->transformCard());
     }
 
     public function getFlashSale($variant)

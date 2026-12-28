@@ -11,12 +11,15 @@
             class="absolute inset-0 block w-full h-full pointer-events-none select-none"
         >
             <source
-                v-if="resolvedMobileUrl && resolvedMobileUrl !== resolvedDesktopUrl"
+                v-if="resolvedMobileSrcset"
                 media="(max-width: 767px)"
-                :srcset="resolvedMobileUrl"
+                :srcset="resolvedMobileSrcset"
+                sizes="100vw"
             />
             <img
                 :src="resolvedDesktopUrl"
+                :srcset="resolvedDesktopSrcset || undefined"
+                sizes="100vw"
                 :alt="imageAlt"
                 :aria-hidden="!imageAlt ? 'true' : undefined"
                 width="1440"
@@ -182,6 +185,33 @@ const resolvedDesktopUrl = computed(() => {
 const resolvedMobileUrl = computed(() => {
     if (cmsImageFailed.value) return ''
     return cmsMobileUrl.value || cmsDesktopUrl.value
+})
+
+function buildBannerSrcset(rawUrl, explicitSrcset) {
+    if (typeof explicitSrcset === 'string' && explicitSrcset.trim()) {
+        return explicitSrcset.trim()
+    }
+    if (typeof rawUrl === 'string' && /^\/(?:assets\/images|images)\/products\/banner(?:-detail)?\.webp(?:$|\?)/i.test(rawUrl)) {
+        const clean = rawUrl.split('?')[0]
+        const base = clean.slice(0, -5)
+        return `${base}-400w.webp 400w, ${base}-800w.webp 800w, ${base}-1440w.webp 1440w`
+    }
+    return ''
+}
+
+const resolvedDesktopSrcset = computed(() => {
+    if (cmsImageFailed.value) return ''
+    return buildBannerSrcset(resolvedDesktopUrl.value, props.heroBanner?.image?.srcset)
+})
+
+const resolvedMobileSrcset = computed(() => {
+    if (cmsImageFailed.value) return ''
+    const mobileSrcset = buildBannerSrcset(resolvedMobileUrl.value, props.heroBanner?.image_mobile?.srcset)
+    if (mobileSrcset) return mobileSrcset
+    if (resolvedMobileUrl.value && resolvedMobileUrl.value !== resolvedDesktopUrl.value) {
+        return resolvedMobileUrl.value
+    }
+    return resolvedDesktopSrcset.value
 })
 
 function handleImageError() {

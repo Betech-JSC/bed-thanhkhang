@@ -20,7 +20,7 @@
                         v-if="about.lead_highlight || about.lead_rest"
                         class="font-bold text-[18px] lg:text-[24px] leading-[1.6] tracking-normal"
                     >
-                        <span v-if="about.lead_highlight" class="text-[#005EA4]">{{ about.lead_highlight }}</span>{{ about.lead_highlight && about.lead_rest ? ' ' : '' }}<span v-if="about.lead_rest" class="text-[#9AA4B2]">{{ about.lead_rest }}</span>
+                        <span v-if="about.lead_highlight" class="text-[#005EA4]">{{ about.lead_highlight }}</span>{{ about.lead_highlight && about.lead_rest ? ' ' : '' }}<span v-if="about.lead_rest" class="text-[#4B5565]">{{ about.lead_rest }}</span>
                     </h2>
                 </div>
 
@@ -33,6 +33,8 @@
                     >
                         <img
                             :src="wideImage.url"
+                            :srcset="wideImage.srcset || undefined"
+                            sizes="(max-width: 1023px) 100vw, 560px"
                             :alt="wideImage.alt || about.eyebrow || ''"
                             class="w-full h-full object-cover object-center"
                             loading="lazy"
@@ -50,6 +52,8 @@
                         >
                             <img
                                 :src="img.url"
+                                :srcset="img.srcset || undefined"
+                                sizes="(max-width: 1023px) 50vw, 268px"
                                 :alt="img.alt || about.eyebrow || ''"
                                 class="w-full h-full object-cover object-center"
                                 loading="lazy"
@@ -71,6 +75,8 @@
                 >
                     <img
                         :src="wideImage.url"
+                        :srcset="wideImage.srcset || undefined"
+                        sizes="(max-width: 1023px) 100vw, 560px"
                         :alt="wideImage.alt || about.eyebrow || ''"
                         class="w-full h-full object-cover object-center"
                         loading="lazy"

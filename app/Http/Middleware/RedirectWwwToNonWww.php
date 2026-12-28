@@ -17,11 +17,15 @@ class RedirectWwwToNonWww
     public function handle(Request $request, Closure $next)
     {
         $host = $request->header('host') ?: $request->getHost();
-        $host = explode(':', $host)[0];
+        $host = strtolower(explode(':', $host)[0]);
 
-        if (str_starts_with($host, 'www.')) {
-            $nonWwwHost = substr($host, 4);
-            $targetUrl = 'https://' . $nonWwwHost . $request->getRequestUri();
+        $isWww = str_starts_with($host, 'www.');
+        $isLocalHost = in_array($host, ['localhost', '127.0.0.1'], true) || str_ends_with($host, '.test');
+        $needsHttps = app()->isProduction() && !$isLocalHost && !$request->isSecure();
+
+        if ($isWww || $needsHttps) {
+            $canonicalHost = $isWww ? substr($host, 4) : $host;
+            $targetUrl = 'https://' . $canonicalHost . $request->getRequestUri();
 
             return redirect()->away($targetUrl, 301);
         }

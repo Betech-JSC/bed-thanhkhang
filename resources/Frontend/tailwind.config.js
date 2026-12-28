@@ -646,7 +646,7 @@ const colors = {
 
         400: '#9AA4B2',
 
-        500: '#697586',
+        500: '#526071',
 
         600: '#4B5565',
 
@@ -776,7 +776,11 @@ module.exports = {
 
         './resources/Frontend/js/**/*.js',
 
-        './node_modules/@toannguyen112/bed-library-essentials/src/components/**/*.vue',
+        '!./resources/Frontend/js/Pages/Products/**',
+
+        '!./resources/Frontend/js/Pages/Users/**',
+
+        '!./resources/Frontend/js/Pages/About.vue',
 
     ],
 
@@ -914,7 +918,7 @@ module.exports = {
                     heading: '#00284B',
                     dark: '#202939',
                     body: '#4B5565',
-                    subtle: '#697586',
+                    subtle: '#526071',
                     muted: '#9AA4B2',
                     light: '#FCFCFC',
                 },
@@ -922,7 +926,7 @@ module.exports = {
                 // Figma form-field neutrals (Contact 979:32726 & Liên hệ 939:2577)
                 field: {
                     border: '#D6D6D6',
-                    placeholder: '#808080',
+                    placeholder: '#596678',
                     label: '#424242',
                     required: '#FF4749',
                 },
@@ -983,11 +987,11 @@ module.exports = {
                 'text-white': '#FAFAFA',
                 'text-secondary': '#4B5565',
                 'text-muted': '#9AA4B2',
-                'text-dim': '#697586',
+                'text-dim': '#526071',
                 'text-blue': '#C9E0FF',
 
                 muted: '#9AA4B2',
-                dim: '#697586',
+                dim: '#526071',
 
                 /**
                  * @deprecated LEGACY COLOR ALIASES
@@ -1127,7 +1131,7 @@ module.exports = {
                 display: ['"Open Sans"', 'Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
                 body: ['"Open Sans"', 'Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
                 inter: ['Inter', '"Open Sans"', 'system-ui', 'sans-serif'],
-                mono: ['VCR_OSD_MONO', 'monospace'],
+                mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
 
             },
 

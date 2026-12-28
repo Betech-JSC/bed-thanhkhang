@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Frontend;
 
 use App\Models\Config;
 use App\Models\Post\Post;
+use App\Services\SeoResolver;
 use Inertia\Inertia;
 use Illuminate\Routing\Controller;
 use App\Models\Post\PostCategory;
@@ -23,6 +24,9 @@ class PostController extends Controller
             return null;
         }
         $url = trim($url);
+        if (function_exists('prefer_local_webp')) {
+            return prefer_local_webp($url);
+        }
         if (str_starts_with($url, '/')) {
             return $url;
         }
@@ -102,6 +106,57 @@ class PostController extends Controller
         ];
     }
 
+    protected function slimPostCard(array $post): array
+    {
+        $slimCat = static function ($cat): ?array {
+            if (!is_array($cat) || empty($cat)) {
+                return null;
+            }
+            return [
+                'id' => $cat['id'] ?? null,
+                'title' => $cat['title'] ?? null,
+                'slug' => $cat['slug'] ?? null,
+                'url' => $cat['url'] ?? null,
+            ];
+        };
+
+        $slimCategories = [];
+        if (isset($post['categories']) && is_iterable($post['categories'])) {
+            foreach ($post['categories'] as $cat) {
+                $mapped = $slimCat(is_array($cat) ? $cat : (array) $cat);
+                if ($mapped !== null) {
+                    $slimCategories[] = $mapped;
+                }
+            }
+        }
+
+        $img = is_array($post['image'] ?? null) ? $post['image'] : [];
+        $image = [
+            'url' => $this->normalizeLocalAssetUrl($img['url'] ?? null),
+            'alt' => $img['alt'] ?? ($post['title'] ?? ''),
+        ];
+        if (!empty($img['srcset'])) {
+            $image['srcset'] = $img['srcset'];
+        }
+
+        $desc = isset($post['description']) && is_string($post['description'])
+            ? trim($post['description'])
+            : null;
+
+        return [
+            'id' => $post['id'] ?? null,
+            'title' => $post['title'] ?? '',
+            'slug' => $post['slug'] ?? null,
+            'published_at' => $post['published_at'] ?? null,
+            'description' => $desc,
+            'url' => $post['url'] ?? null,
+            'is_featured' => (bool) ($post['is_featured'] ?? false),
+            'image' => $image,
+            'category' => $slimCat(is_array($post['category'] ?? null) ? $post['category'] : null),
+            'categories' => $slimCategories,
+        ];
+    }
+
     public function index()
     {
         try {
@@ -113,7 +168,12 @@ class PostController extends Controller
                     ->wherePosts()
                     ->orderBy('id', 'desc')
                     ->get()
-                    ->map(fn($item) => $item->transform());
+                    ->map(fn($item) => $this->slimPostCard(array_merge(
+                        $item->transform(),
+                        ['is_featured' => (bool) $item->is_featured]
+                    )))
+                    ->values()
+                    ->all();
 
                 $heroBanner = null;
                 try {
@@ -131,13 +191,37 @@ class PostController extends Controller
                 ];
             });
 
+            $allPosts = is_array($data['posts'] ?? null)
+                ? $data['posts']
+                : ($data['posts'] instanceof \Illuminate\Support\Collection ? $data['posts']->values()->all() : []);
+            $perPage = 6;
+            $total = count($allPosts);
+            $lastPage = max(1, (int) ceil($total / $perPage));
+            $requestedPage = max(1, (int) request()->query('page', 1));
+            $currentPage = $total > 0 ? min($requestedPage, $lastPage) : 1;
+            $offset = ($currentPage - 1) * $perPage;
+
+            $pagination = [
+                'current_page' => $currentPage,
+                'last_page' => $lastPage,
+                'per_page' => $perPage,
+                'total' => $total,
+                'from' => $total > 0 ? $offset + 1 : 0,
+                'to' => $total > 0 ? min($offset + $perPage, $total) : 0,
+            ];
+
             $seo = $this->resolvePostsSeo($locale);
+            $payload = array_merge($data, [
+                'pagination' => $pagination,
+                'initialPage' => $currentPage,
+                'seo' => $seo,
+            ]);
 
             if (request()->wantsJson()) {
-                return response()->json(array_merge($data, ['seo' => $seo]));
+                return response()->json($payload);
             }
 
-            return Inertia::render('Posts/Index', array_merge($data, ['seo' => $seo]))
+            return Inertia::render('Posts/Index', $payload)
                 ->withViewData(['seo' => $seo]);
         } catch (\Throwable $th) {
             report($th);
@@ -150,78 +234,45 @@ class PostController extends Controller
 
     protected function resolvePostsSeo(string $locale): array
     {
-        $metaPage = null;
-        try {
-            if (Schema::hasTable('meta_pages')) {
-                $candidateUrls = $locale === 'en'
-                    ? ['/en/posts', 'en/posts']
-                    : ['/tin-tuc', 'tin-tuc'];
-                $metaPage = MetaPage::whereIn('url', $candidateUrls)->first();
-            }
-        } catch (\Throwable $e) {
-            $metaPage = null;
-        }
+        $seo = SeoResolver::forStaticPage('posts', $locale);
 
-        $global = [];
-        try {
-            if (Schema::hasTable('settings')) {
-                $global = Config::getGeneralSettings($locale);
-            }
-        } catch (\Throwable $e) {
+        if (empty($seo['seo_image'])) {
             $global = [];
-        }
+            try {
+                if (Schema::hasTable('settings')) {
+                    $global = Config::getGeneralSettings($locale);
+                }
+            } catch (\Throwable $e) {
+                $global = [];
+            }
 
-        $pick = static function (...$values): ?string {
-            foreach ($values as $value) {
-                if (is_string($value) && trim($value) !== '') {
-                    return trim($value);
+            foreach ([$global['seo_image'] ?? null, $global['general_logo'] ?? null, $global['logo'] ?? null] as $rawCandidate) {
+                $resolvedUrl = Config::resolveMediaSettingUrl($rawCandidate);
+                if ($resolvedUrl === '') {
+                    continue;
+                }
+                $parsedPath = parse_url($resolvedUrl, PHP_URL_PATH);
+                $normalizedPath = is_string($parsedPath) ? '/' . ltrim($parsedPath, '/') : $resolvedUrl;
+                if ($normalizedPath === '/storage/images/logo.png' && !file_exists(public_path('storage/images/logo.png'))) {
+                    continue;
+                }
+                $seo['image'] = $resolvedUrl;
+                $seo['seo_image'] = $resolvedUrl;
+                break;
+            }
+
+            if (empty($seo['seo_image'])) {
+                if (file_exists(public_path('assets/images/logo/logo-thanhkhang.webp'))) {
+                    $seo['image'] = '/assets/images/logo/logo-thanhkhang.webp';
+                    $seo['seo_image'] = '/assets/images/logo/logo-thanhkhang.webp';
+                } elseif (file_exists(public_path('assets/images/logo/logo-thanhkhang.png'))) {
+                    $seo['image'] = '/assets/images/logo/logo-thanhkhang.png';
+                    $seo['seo_image'] = '/assets/images/logo/logo-thanhkhang.png';
                 }
             }
-            return null;
-        };
-
-        $defaultTitle = $locale === 'en'
-            ? 'News & Technical Insights - Thanh Khang'
-            : 'Tin tức & Kiến thức Kỹ thuật - Thành Khang';
-        $defaultDescription = $locale === 'en'
-            ? 'Explore technical guides, escalator maintenance knowledge, and industrial automation news from Thanh Khang.'
-            : 'Tổng hợp các bài viết chuyên ngành, cẩm nang bảo trì thang cuốn, xích công nghiệp và giải pháp tiết kiệm điện từ Thành Khang.';
-
-        $title = $pick($metaPage?->seo_meta_title, $defaultTitle);
-        $description = $pick($metaPage?->seo_meta_description, $defaultDescription);
-
-        $seoImage = null;
-        $imageCandidates = [
-            $metaPage?->seo_image ?? null,
-            $global['seo_image'] ?? null,
-            $global['general_logo'] ?? null,
-            $global['logo'] ?? null,
-        ];
-
-        foreach ($imageCandidates as $rawCandidate) {
-            $resolvedUrl = Config::resolveMediaSettingUrl($rawCandidate);
-            if ($resolvedUrl === '') {
-                continue;
-            }
-            $parsedPath = parse_url($resolvedUrl, PHP_URL_PATH);
-            $normalizedPath = is_string($parsedPath) ? '/' . ltrim($parsedPath, '/') : $resolvedUrl;
-            if ($normalizedPath === '/storage/images/logo.png' && !file_exists(public_path('storage/images/logo.png'))) {
-                continue;
-            }
-            $seoImage = $resolvedUrl;
-            break;
         }
 
-        if ($seoImage === null && file_exists(public_path('assets/images/logo/logo-thanhkhang.png'))) {
-            $seoImage = '/assets/images/logo/logo-thanhkhang.png';
-        }
-
-        return [
-            'title' => $title,
-            'description' => $description,
-            'image' => $seoImage,
-            'seo_image' => $seoImage,
-        ];
+        return $seo;
     }
 
     protected function resolvePostAlternateUrls(Post $post): array
@@ -283,7 +334,9 @@ class PostController extends Controller
             $post->increment('view_count');
 
             $data = Cache::remember('post_show_' . $cleanSlug . '_' . $locale, 3600, function () use ($post) {
-                $relatedPosts = collect($post->related(['limit' => 3]))->values();
+                $relatedPosts = collect($post->related(['limit' => 3]))
+                    ->map(fn($item) => $this->slimPostCard(is_array($item) ? $item : (array) $item))
+                    ->values();
 
                 if ($relatedPosts->count() < 3) {
                     $excludeIds = $relatedPosts
@@ -301,7 +354,7 @@ class PostController extends Controller
                         ->orderByDesc('id')
                         ->take(3 - $relatedPosts->count())
                         ->get()
-                        ->map(fn($item) => $item->transform());
+                        ->map(fn($item) => $this->slimPostCard($item->transform()));
 
                     $relatedPosts = $relatedPosts->concat($topUpPosts)->values();
                 }
@@ -314,19 +367,25 @@ class PostController extends Controller
                     ->orderByDesc('id')
                     ->take(3)
                     ->get()
-                    ->map(fn($item) => $item->transform())
+                    ->map(fn($item) => $this->slimPostCard($item->transform()))
                     ->values();
 
                 return [
                     'post' => $post->transformDetails(),
-                    'related_posts' => $relatedPosts,
-                    'popular_posts' => $popularPosts,
+                    'related_posts' => $relatedPosts->all(),
+                    'popular_posts' => $popularPosts->all(),
                     'seo' => $post->transformSeo()
                 ];
             });
 
             if (is_array($data['seo'] ?? null)) {
                 $data['seo']['alternate_urls'] = $alternateUrls;
+                $data['seo']['seo_schemas'] = $this->buildArticleSchemas(
+                    $post,
+                    is_array($data['post'] ?? null) ? $data['post'] : [],
+                    $data['seo'],
+                    $locale
+                );
             }
             $data['alternate_urls'] = $alternateUrls;
 
@@ -348,6 +407,152 @@ class PostController extends Controller
         }
     }
 
+    protected function buildArticleSchemas(Post $post, array $postDetails, array $seo, string $locale): array
+    {
+        $isEn = $locale === 'en';
+        $appUrl = rtrim((string) (config('app.url') ?: request()->getSchemeAndHttpHost()), '/');
+        $articleUrl = url()->current();
+
+        $global = [];
+        try {
+            if (Schema::hasTable('settings')) {
+                $global = Config::getGeneralSettings($locale);
+            }
+        } catch (\Throwable $e) {
+            $global = [];
+        }
+
+        $businessName = trim((string) ($global['general_business_name'] ?? $global['company_name'] ?? ($isEn ? 'Thanh Khang Technical Services Co., Ltd' : 'Công ty TNHH Dịch vụ Kỹ thuật Thành Khang')));
+        $rawLogo = $global['general_logo'] ?? $global['logo'] ?? null;
+        $logoUrl = Config::resolveMediaSettingUrl($rawLogo);
+        if ($logoUrl !== '' && !str_starts_with($logoUrl, 'http://') && !str_starts_with($logoUrl, 'https://')) {
+            $logoUrl = $appUrl . '/' . ltrim($logoUrl, '/');
+        }
+
+        $coverUrl = $postDetails['image']['url'] ?? $seo['seo_image'] ?? null;
+        if (is_string($coverUrl) && $coverUrl !== '' && !str_starts_with($coverUrl, 'http://') && !str_starts_with($coverUrl, 'https://')) {
+            $coverUrl = $appUrl . '/' . ltrim($coverUrl, '/');
+        }
+
+        $headline = SeoResolver::cleanText((string) ($postDetails['title'] ?? $post->title ?? $seo['seo_meta_title'] ?? ''));
+        $description = SeoResolver::cleanText((string) ($seo['seo_meta_description'] ?? $postDetails['description'] ?? ''));
+
+        $publishedAt = $post->published_at ?? $post->created_at;
+        $modifiedAt = $post->updated_at ?? $publishedAt;
+        $datePublished = null;
+        $dateModified = null;
+        try {
+            if ($publishedAt) {
+                $datePublished = \Carbon\Carbon::parse($publishedAt)->toAtomString();
+            }
+            if ($modifiedAt) {
+                $dateModified = \Carbon\Carbon::parse($modifiedAt)->toAtomString();
+            }
+        } catch (\Throwable $e) {
+            // Ignore invalid date
+        }
+
+        $authorName = trim((string) ($postDetails['author_name'] ?? $postDetails['author'] ?? $post->author_name ?? $post->author ?? ''));
+        $authorSchema = $authorName !== ''
+            ? [
+                '@type' => 'Person',
+                'name' => $authorName,
+            ]
+            : [
+                '@type' => 'Organization',
+                'name' => $businessName,
+                'url' => $appUrl,
+            ];
+
+        $publisherSchema = [
+            '@type' => 'Organization',
+            'name' => $businessName,
+            'url' => $appUrl,
+        ];
+        if ($logoUrl !== '') {
+            $publisherSchema['logo'] = [
+                '@type' => 'ImageObject',
+                'url' => $logoUrl,
+            ];
+        }
+
+        $articleSchema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'Article',
+            'headline' => $headline,
+            'description' => $description,
+            'url' => $articleUrl,
+            'inLanguage' => $isEn ? 'en' : 'vi',
+            'mainEntityOfPage' => [
+                '@type' => 'WebPage',
+                '@id' => $articleUrl,
+            ],
+            'author' => $authorSchema,
+            'publisher' => $publisherSchema,
+        ];
+
+        if (is_string($coverUrl) && $coverUrl !== '') {
+            $articleSchema['image'] = [$coverUrl];
+        }
+        if ($datePublished !== null) {
+            $articleSchema['datePublished'] = $datePublished;
+        }
+        if ($dateModified !== null) {
+            $articleSchema['dateModified'] = $dateModified;
+        }
+
+        $reviewerName = trim((string) ($postDetails['reviewer_name'] ?? ($post->reviewer_name ?? '')));
+        if ($reviewerName !== '') {
+            $articleSchema['reviewedBy'] = [
+                '@type' => 'Person',
+                'name' => $reviewerName,
+            ];
+        }
+
+        $breadcrumbSchema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                [
+                    '@type' => 'ListItem',
+                    'position' => 1,
+                    'name' => $isEn ? 'Home' : 'Trang chủ',
+                    'item' => $isEn ? $appUrl . '/en' : $appUrl,
+                ],
+                [
+                    '@type' => 'ListItem',
+                    'position' => 2,
+                    'name' => $isEn ? 'News & Blog' : 'Tin tức',
+                    'item' => $appUrl . ($isEn ? '/en/posts' : '/tin-tuc'),
+                ],
+                [
+                    '@type' => 'ListItem',
+                    'position' => 3,
+                    'name' => $headline ?: ($isEn ? 'Article' : 'Bài viết'),
+                    'item' => $articleUrl,
+                ],
+            ],
+        ];
+
+        $existing = $seo['seo_schemas'] ?? [];
+        if (is_string($existing)) {
+            $existing = json_decode($existing, true) ?: [];
+        }
+        if (!is_array($existing)) {
+            $existing = [];
+        }
+
+        $filtered = array_values(array_filter($existing, static function ($schema): bool {
+            if (!is_array($schema)) {
+                return false;
+            }
+            $type = $schema['@type'] ?? null;
+            return !in_array($type, ['Article', 'BlogPosting', 'NewsArticle', 'BreadcrumbList'], true);
+        }));
+
+        return array_merge($filtered, [$articleSchema, $breadcrumbSchema]);
+    }
+
     public function relatedPosts($postId)
     {
         $items = Cache::remember('related_posts_' . $postId . '_' . app()->getLocale(), 3600, function () use ($postId) {
@@ -361,7 +566,7 @@ class PostController extends Controller
             $items = $post->relatedPosts()
                 ->activeLocale()
                 ->get()
-                ->map(fn($item) => $item->transform());
+                ->map(fn($item) => $this->slimPostCard($item->transform()));
 
             if ($items->count() == 0) {
                 $category = $post->categories
@@ -377,7 +582,7 @@ class PostController extends Controller
                     ->orderBy('id', 'desc')
                     ->take(8)
                     ->get()
-                    ->map(fn($item) => $item->transform());
+                    ->map(fn($item) => $this->slimPostCard($item->transform()));
             }
             return $items;
         });

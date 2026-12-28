@@ -45,20 +45,38 @@
                     {{ post.title }}
                 </h1>
 
-                <!-- Meta Row (967:28789) -->
-                <div v-if="categoryTitle || formattedPublishedDate" class="flex flex-wrap items-center gap-3">
+                <!-- Meta Row & E-E-A-T Byline (Figma 967:28789 + P2-3) -->
+                <div
+                    v-if="categoryTitle || formattedPublishedDate || formattedUpdatedDate || authorDisplay || reviewerDisplay"
+                    class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-ink-subtle"
+                >
                     <span
                         v-if="categoryTitle"
-                        class="bg-surface border border-badge-border rounded-[4px] px-3 py-1 text-[14px] font-medium text-ink-subtle"
+                        class="bg-surface border border-badge-border rounded-[4px] px-3 py-1 font-medium text-ink-subtle"
                     >
                         {{ categoryTitle }}
+                    </span>
+                    <span v-if="authorDisplay" class="inline-flex items-center gap-1.5">
+                        <span class="font-semibold text-dark-slate">{{ tt('Tác giả') }}:</span>
+                        <span>{{ authorDisplay }}</span>
+                    </span>
+                    <span v-if="reviewerDisplay" class="inline-flex items-center gap-1.5">
+                        <span class="font-semibold text-dark-slate">{{ tt('Người duyệt') }}:</span>
+                        <span>{{ reviewerDisplay }}</span>
                     </span>
                     <time
                         v-if="formattedPublishedDate"
                         :datetime="post.published_at"
-                        class="text-[14px] font-medium text-ink-subtle"
+                        class="font-medium text-ink-subtle"
                     >
-                        {{ formattedPublishedDate }}
+                        {{ tt('Ngày đăng') }}: {{ formattedPublishedDate }}
+                    </time>
+                    <time
+                        v-if="formattedUpdatedDate && formattedUpdatedDate !== formattedPublishedDate"
+                        :datetime="post.updated_at"
+                        class="font-medium text-ink-subtle"
+                    >
+                        {{ tt('Cập nhật') }}: {{ formattedUpdatedDate }}
                     </time>
                 </div>
             </div>
@@ -77,9 +95,15 @@
                             <div class="aspect-[768/420] w-full rounded-[8px] overflow-hidden bg-surface-gray-light">
                                 <img
                                     :src="coverImage"
+                                    :srcset="coverImageSrcset || undefined"
+                                    sizes="(max-width: 1023px) 100vw, 768px"
                                     :alt="post.image?.alt || post.title || ''"
+                                    width="768"
+                                    height="420"
                                     class="w-full h-full object-cover"
                                     loading="eager"
+                                    fetchpriority="high"
+                                    decoding="async"
                                 />
                             </div>
                             <figcaption
@@ -102,6 +126,26 @@
                             class="article-prose min-w-0"
                             v-html="post.content"
                         />
+
+                        <!-- P2-3: Sản phẩm liên quan trong bài viết -->
+                        <div
+                            v-if="relatedProducts.length > 0"
+                            class="border-t border-gray-modern-200 pt-6 flex flex-col gap-4"
+                        >
+                            <div class="flex items-center gap-2.5">
+                                <span class="block w-3 h-3 rounded-[2px] bg-primary shrink-0" aria-hidden="true" />
+                                <h2 class="text-[18px] font-bold leading-[1.6] text-primary">
+                                    {{ tt('Sản phẩm liên quan') }}
+                                </h2>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
+                                <ProductCard
+                                    v-for="prod in relatedProducts"
+                                    :key="prod.id || prod.slug"
+                                    :product="prod"
+                                />
+                            </div>
+                        </div>
 
                         <!-- Article Tags & Share Bar (967:28876) -->
                         <div class="border-t border-gray-modern-200 pt-6 flex flex-wrap items-center justify-between gap-4">
@@ -220,8 +264,11 @@
                                         <img
                                             :src="postImage(item)"
                                             :alt="item.image?.alt || item.title"
+                                            width="76"
+                                            height="60"
                                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                             loading="lazy"
+                                            decoding="async"
                                         />
                                     </div>
                                     <div class="min-w-0 flex-1 flex flex-col gap-1">
@@ -278,9 +325,14 @@
                         <div class="relative aspect-[363/240] w-full rounded-[8px] overflow-hidden bg-surface-gray-light">
                             <img
                                 :src="postImage(item)"
+                                :srcset="item.image?.srcset || undefined"
+                                sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 363px"
                                 :alt="item.image?.alt || item.title"
+                                width="363"
+                                height="240"
                                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                 loading="lazy"
+                                decoding="async"
                             />
                             <span
                                 v-if="index < 2"
@@ -337,6 +389,7 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, getCurrentInstance } from 'vue'
 import { usePage, Head, Link } from '@inertiajs/inertia-vue3'
 import ProductCtaBanner from '@/Pages/Product/Components/ProductCtaBanner.vue'
+import ProductCard from '@/Pages/Product/Components/ProductCard.vue'
 
 const props = defineProps({
     post: { type: Object, default: () => ({}) },
@@ -408,6 +461,11 @@ const coverImage = computed(() => {
     return ''
 })
 
+const coverImageSrcset = computed(() => {
+    const srcset = props.post?.image?.srcset
+    return typeof srcset === 'string' && srcset.trim() ? srcset.trim() : ''
+})
+
 const coverCaption = computed(() => {
     const img = props.post?.image
     if (!img || typeof img !== 'object') return ''
@@ -419,14 +477,41 @@ const coverCaption = computed(() => {
 })
 
 const pageTitle = computed(
-    () => props.seo?.title || props.post?.title || trans('Tin tức & Kiến thức Kỹ thuật - Thành Khang')
+    () =>
+        props.seo?.seo_meta_title ||
+        props.seo?.title ||
+        props.post?.title ||
+        (isEn.value
+            ? 'News & Industrial Engineering Insights | Thanh Khang'
+            : trans('Tin tức & Kiến thức Kỹ thuật | Thành Khang'))
 )
-const pageDescription = computed(() => props.seo?.description || props.post?.description || '')
+const pageDescription = computed(
+    () => props.seo?.seo_meta_description || props.seo?.description || props.post?.description || ''
+)
 const ogImage = computed(() => {
-    const seoImg = props.seo?.image
+    const seoImg = props.seo?.seo_image || props.seo?.image
     if (typeof seoImg === 'string' && seoImg.trim()) return seoImg.trim()
     if (seoImg && typeof seoImg.url === 'string' && seoImg.url.trim()) return seoImg.url.trim()
     return coverImage.value
+})
+
+const authorDisplay = computed(() => {
+    const raw = props.post?.author_name || props.post?.author || ''
+    return typeof raw === 'string' ? raw.trim() : ''
+})
+
+const reviewerDisplay = computed(() => {
+    const name = typeof props.post?.reviewer_name === 'string' ? props.post.reviewer_name.trim() : ''
+    const title = typeof props.post?.reviewer_title === 'string' ? props.post.reviewer_title.trim() : ''
+    if (!name) return ''
+    return title ? `${name} (${title})` : name
+})
+
+const formattedUpdatedDate = computed(() => formatDate(props.post?.updated_at))
+
+const relatedProducts = computed(() => {
+    const list = props.post?.products
+    return Array.isArray(list) ? list.filter((p) => p && (p.title || p.name)) : []
 })
 
 // ---------- Categories & Related/Popular Posts ----------

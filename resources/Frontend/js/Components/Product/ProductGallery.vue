@@ -22,10 +22,15 @@
                     <img
                         v-if="hasSlideImage(item)"
                         :src="item.url"
+                        :srcset="item.srcset || undefined"
+                        sizes="(max-width: 1023px) 100vw, 560px"
                         :alt="item.alt"
                         :style="idx === currentIndex ? zoomStyle : undefined"
+                        width="560"
+                        height="413"
                         class="w-full h-full object-contain transition-transform duration-200 select-none will-change-transform"
                         :loading="idx === 0 ? 'eager' : 'lazy'"
+                        :fetchpriority="idx === 0 ? 'high' : undefined"
                         decoding="async"
                         @error="handleImageError(item.url)"
                     />
@@ -122,6 +127,8 @@
                     v-if="!failedUrls[item.thumb || item.url]"
                     :src="item.thumb || item.url"
                     :alt="item.alt"
+                    width="96"
+                    height="76"
                     class="w-full h-full object-contain p-1 select-none"
                     loading="lazy"
                     decoding="async"
@@ -197,7 +204,7 @@
                         >
                             <img
                                 v-if="hasSlideImage(item)"
-                                :src="item.url"
+                                :src="item.fullUrl || item.url"
                                 :alt="item.alt || tt('Ảnh lớn')"
                                 class="max-w-full max-h-[85vh] object-contain rounded-[4px] shadow-2xl select-none"
                             />
@@ -291,6 +298,7 @@ export default {
                         if (!url) return null
                         return {
                             url,
+                            fullUrl: url,
                             thumb: url,
                             alt: title
                                 ? `${title} - ${this.tt('Góc nhìn ')}${idx + 1}`
@@ -300,7 +308,9 @@ export default {
                     if (item && typeof item === 'object') {
                         const url = normalizeImageUrl(String(item.url || item.path || ''))
                         if (!url) return null
+                        const fullUrl = normalizeImageUrl(String(item.full_url || '')) || url
                         const thumb = normalizeImageUrl(String(item.thumb || '')) || url
+                        const srcset = typeof item.srcset === 'string' && item.srcset.trim() ? item.srcset.trim() : ''
                         const rawAlt =
                             typeof item.alt === 'string' && item.alt.trim()
                                 ? item.alt.trim()
@@ -309,7 +319,9 @@ export default {
                                 : ''
                         return {
                             url,
+                            fullUrl,
                             thumb,
+                            srcset,
                             alt:
                                 rawAlt ||
                                 (title

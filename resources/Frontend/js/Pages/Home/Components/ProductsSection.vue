@@ -46,6 +46,8 @@
                         <img
                             v-if="cat.image?.url"
                             :src="cat.image.url"
+                            :srcset="cat.image.srcset || undefined"
+                            sizes="(max-width: 1023px) 50vw, 368px"
                             :alt="cat.image.alt || cat.title || cat.name"
                             class="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105 will-change-transform"
                             loading="lazy"
@@ -94,6 +96,8 @@
                             <img
                                 v-if="ctaBanner.image?.url"
                                 :src="ctaBanner.image.url"
+                                :srcset="ctaBanner.image.srcset || undefined"
+                                sizes="(max-width: 1023px) 50vw, 368px"
                                 :alt="ctaBanner.image.alt || ctaBanner.title"
                                 class="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105 will-change-transform"
                                 loading="lazy"
@@ -141,6 +145,8 @@
                             <img
                                 v-if="ctaBanner.image?.url"
                                 :src="ctaBanner.image.url"
+                                :srcset="ctaBanner.image.srcset || undefined"
+                                sizes="(max-width: 1023px) 50vw, 368px"
                                 :alt="ctaBanner.image.alt || ctaBanner.title"
                                 class="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105 will-change-transform"
                                 loading="lazy"

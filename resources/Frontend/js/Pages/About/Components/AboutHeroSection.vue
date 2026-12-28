@@ -14,10 +14,13 @@
                 <source
                     v-if="mobileImageUrl"
                     media="(max-width: 767px)"
-                    :srcset="mobileImageUrl"
+                    :srcset="mobileImageSrcset || mobileImageUrl"
+                    sizes="100vw"
                 />
                 <img
                     :src="desktopImageUrl"
+                    :srcset="desktopImageSrcset || undefined"
+                    sizes="100vw"
                     :alt="imageAlt"
                     width="1440"
                     height="582"
@@ -50,7 +53,6 @@
                     :style="boxAlignStyle"
                 >
                     <div
-                        v-if="subtitle || title"
                         class="w-full flex flex-col items-start"
                         :style="hasTextAlign ? { alignItems: boxAlignStyle.alignItems } : {}"
                     >
@@ -65,11 +67,10 @@
 
                         <!-- Main Page Heading H1 (Figma 1171:41926: 48px/67px 700 uppercase #FFFFFF, preserves 2-line break) -->
                         <h1
-                            v-if="title"
                             class="font-bold text-[28px] leading-[36px] sm:text-[32px] sm:leading-[42px] md:text-[34px] md:leading-[46px] lg:text-[42px] lg:leading-[58px] xl:text-[48px] xl:leading-[67px] text-white uppercase tracking-normal whitespace-pre-line break-words"
                             :style="titleStyle"
                         >
-                            {{ title }}
+                            {{ displayTitle }}
                         </h1>
                     </div>
 
@@ -89,6 +90,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useTranslate } from '@/composables/useTranslate.js'
 import { useBannerTypography } from '@/composables/useBannerTypography.js'
 
 const props = defineProps({
@@ -97,6 +99,8 @@ const props = defineProps({
         default: null,
     },
 })
+
+const { isEn } = useTranslate()
 
 const { titleStyle, subtitleStyle, descriptionStyle, hasTextAlign, boxAlignStyle } =
     useBannerTypography(() => props.heroBanner)
@@ -124,6 +128,10 @@ const subtitle = computed(() => {
 const title = computed(() => {
     const val = props.heroBanner?.title
     return typeof val === 'string' ? val.trim() : ''
+})
+
+const displayTitle = computed(() => {
+    return title.value || (isEn.value ? 'ABOUT THANH KHANG' : 'GIỚI THIỆU THÀNH KHANG')
 })
 
 const description = computed(() => {
@@ -154,6 +162,31 @@ const mobileImageUrl = computed(() => {
     if (imageFailed.value) return ''
     return rawMobileUrl.value || rawDesktopUrl.value
 })
+
+function buildResponsiveBannerSrcset(url, explicitSrcset) {
+    if (typeof explicitSrcset === 'string' && explicitSrcset.trim() !== '') {
+        return explicitSrcset.trim()
+    }
+    if (typeof url !== 'string' || !url) return ''
+    if (/\/assets\/images\/about\/banner(?:-1440w|-800w|-400w)?\.webp(\?.*)?$/i.test(url)) {
+        return '/assets/images/about/banner-400w.webp 400w, /assets/images/about/banner-800w.webp 800w, /assets/images/about/banner-1440w.webp 1440w'
+    }
+    if (/\/assets\/images\/about\/about-hero-banner\.webp(\?.*)?$/i.test(url)) {
+        return '/assets/images/about/about-hero-banner-800w.webp 800w, /assets/images/about/about-hero-banner.webp 1440w'
+    }
+    return ''
+}
+
+const desktopImageSrcset = computed(() =>
+    buildResponsiveBannerSrcset(desktopImageUrl.value, props.heroBanner?.image?.srcset)
+)
+
+const mobileImageSrcset = computed(() =>
+    buildResponsiveBannerSrcset(
+        mobileImageUrl.value,
+        props.heroBanner?.image_mobile?.srcset || props.heroBanner?.image?.srcset
+    )
+)
 
 const imageAlt = computed(() => {
     const alt =

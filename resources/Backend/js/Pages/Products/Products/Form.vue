@@ -744,6 +744,175 @@
                 </div>
             </div>
 
+            <!-- 4. FAQ riêng sản phẩm & Tài liệu PDF đính kèm (P1-4 & P1-5) -->
+            <div class="card">
+                <div class="card-header font-bold text-slate-800">
+                    FAQ riêng sản phẩm &amp; Tài liệu PDF đính kèm
+                </div>
+                <div class="card-body space-y-6">
+                    <!-- FAQ riêng sản phẩm (product_translations.questions) -->
+                    <div class="space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h4 class="text-sm font-semibold text-slate-800">
+                                    Câu hỏi thường gặp riêng của sản phẩm (FAQ)
+                                </h4>
+                                <p class="text-xs text-slate-500">
+                                    Hiển thị cùng FAQ theo danh mục trên trang chi tiết sản phẩm (theo từng ngôn ngữ VI/EN).
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                @click="addProductFaqRow(form)"
+                                class="px-3 py-1.5 text-xs font-medium rounded bg-[#005EA4] hover:bg-[#004D86] text-white transition-colors"
+                            >
+                                + Thêm câu hỏi FAQ
+                            </button>
+                        </div>
+
+                        <div
+                            v-if="Array.isArray(form.questions) && form.questions.length > 0"
+                            class="space-y-2"
+                        >
+                            <div
+                                v-for="(faq, fIdx) in form.questions"
+                                :key="fIdx"
+                                class="bg-slate-50 p-3 rounded border border-slate-200 space-y-2"
+                            >
+                                <div class="flex items-center gap-2">
+                                    <input
+                                        v-model="faq.question"
+                                        type="text"
+                                        class="flex-1 rounded border border-slate-300 px-3 py-1.5 text-sm bg-white focus:border-[#005EA4] focus:outline-none"
+                                        placeholder="Câu hỏi..."
+                                    />
+                                    <button
+                                        type="button"
+                                        @click="removeProductFaqRow(form, fIdx)"
+                                        class="px-2.5 py-1.5 text-xs font-medium rounded text-red-600 hover:bg-red-50 border border-red-200 transition-colors shrink-0"
+                                    >
+                                        Xóa
+                                    </button>
+                                </div>
+                                <textarea
+                                    v-model="faq.answer"
+                                    rows="2"
+                                    class="w-full rounded border border-slate-300 px-3 py-1.5 text-sm bg-white focus:border-[#005EA4] focus:outline-none"
+                                    placeholder="Câu trả lời chi tiết..."
+                                ></textarea>
+                            </div>
+                        </div>
+                        <p v-else class="text-xs italic text-slate-400">
+                            Chưa có câu hỏi FAQ riêng cho sản phẩm này.
+                        </p>
+                    </div>
+
+                    <!-- Liên kết Tài liệu kỹ thuật từ Thư viện Tài liệu (product_ref_posts) -->
+                    <div class="pt-4 border-t border-slate-200 space-y-3">
+                        <Field
+                            v-model="form.posts"
+                            :field="{
+                                type: 'select_multiple',
+                                name: 'posts',
+                                label: 'Tài liệu đính kèm từ Thư viện Tài liệu (PDF)',
+                                labelBy: 'title',
+                                source: {
+                                    model: 'App\\Models\\Post\\Post',
+                                    method: 'getDocuments',
+                                    only: ['id', 'title'],
+                                },
+                            }"
+                        />
+                    </div>
+
+                    <!-- Upload/Gắn trực tiếp tệp PDF vào sản phẩm (pdp_metadata.documents) -->
+                    <div class="pt-4 border-t border-slate-200 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h4 class="text-sm font-semibold text-slate-800">
+                                    Tệp PDF / Datasheet tải lên trực tiếp cho sản phẩm
+                                </h4>
+                                <p class="text-xs text-slate-500">
+                                    Chọn tệp PDF từ FileManager hoặc dán link tải để hiển thị link tải PDF trực tiếp trên trang sản phẩm.
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                @click="addDirectDocumentRow(form)"
+                                class="px-3 py-1.5 text-xs font-medium rounded bg-[#005EA4] hover:bg-[#004D86] text-white transition-colors"
+                            >
+                                + Thêm tệp PDF
+                            </button>
+                        </div>
+
+                        <div
+                            v-if="Array.isArray(form.pdp_metadata?.documents) && form.pdp_metadata.documents.length > 0"
+                            class="space-y-2"
+                        >
+                            <div
+                                v-for="(doc, dIdx) in form.pdp_metadata.documents"
+                                :key="dIdx"
+                                class="bg-slate-50 p-3 rounded border border-slate-200 space-y-2"
+                            >
+                                <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                                    <div class="md:col-span-5">
+                                        <input
+                                            v-model="doc.title"
+                                            type="text"
+                                            class="w-full rounded border border-slate-300 px-3 py-1.5 text-sm bg-white focus:border-[#005EA4] focus:outline-none"
+                                            placeholder="Tên tài liệu (VD: Datasheet TL133 PDF)"
+                                        />
+                                    </div>
+                                    <div class="md:col-span-5 flex items-center gap-1.5">
+                                        <input
+                                            v-model="doc.file_url"
+                                            type="text"
+                                            class="w-full rounded border border-slate-300 px-3 py-1.5 text-sm bg-white focus:border-[#005EA4] focus:outline-none"
+                                            placeholder="/static/files/datasheet.pdf"
+                                        />
+                                        <button
+                                            type="button"
+                                            @click="openProductPdfManager(form, dIdx)"
+                                            class="px-2.5 py-1.5 text-xs font-medium rounded border border-[#005EA4] text-[#005EA4] hover:bg-blue-50 whitespace-nowrap"
+                                        >
+                                            Chọn tệp
+                                        </button>
+                                    </div>
+                                    <div class="md:col-span-2 flex justify-end gap-2">
+                                        <a
+                                            v-if="doc.file_url"
+                                            :href="doc.file_url"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="px-2 py-1.5 text-xs text-blue-600 underline"
+                                        >
+                                            Xem
+                                        </a>
+                                        <button
+                                            type="button"
+                                            @click="removeDirectDocumentRow(form, dIdx)"
+                                            class="px-2.5 py-1.5 text-xs font-medium rounded text-red-600 hover:bg-red-50 border border-red-200 transition-colors"
+                                        >
+                                            Xóa
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <p v-else class="text-xs italic text-slate-400">
+                            Chưa có tệp PDF đính kèm trực tiếp nào.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <FileManager
+                v-if="showPdfManager"
+                v-model:show="showPdfManager"
+                :multiple="false"
+                @on-select="handleSelectProductPdf($event)"
+            />
+
             <SeoFields :modelValue="form" @update:modelValue="form = $event" />
         </template>
         <template #aside="{ form }">
@@ -818,6 +987,8 @@
     </Form>
 </template>
 <script>
+import FileManager from '@Core/Components/FileManager.vue'
+
 const DEFAULT_TECH_OPTIONS = [
     { id: 'Gia công CNC chính xác', label: 'Gia công CNC chính xác & Tiện phay' },
     { id: 'Đúc & Nhiệt luyện cao tần', label: 'Đúc & Nhiệt luyện cao tần chịu mỏi' },
@@ -840,9 +1011,15 @@ const DEFAULT_MATERIAL_OPTIONS = [
 ]
 
 export default {
+    components: {
+        FileManager,
+    },
     props: ['item', 'schema'],
     data() {
         return {
+            showPdfManager: false,
+            activePdfForm: null,
+            activePdfRowIndex: null,
             formData: this.buildFormData(this.item),
         }
     },
@@ -923,6 +1100,57 @@ export default {
         removeCustomStepRow(form, index) {
             if (Array.isArray(form.pdp_metadata?.custom_steps)) {
                 form.pdp_metadata.custom_steps.splice(index, 1)
+            }
+        },
+        addProductFaqRow(form) {
+            if (!Array.isArray(form.questions)) {
+                form.questions = []
+            }
+            form.questions.push({ question: '', answer: '' })
+        },
+        removeProductFaqRow(form, index) {
+            if (Array.isArray(form.questions)) {
+                form.questions.splice(index, 1)
+            }
+        },
+        addDirectDocumentRow(form) {
+            this.ensurePdpMetadata(form)
+            if (!Array.isArray(form.pdp_metadata.documents)) {
+                form.pdp_metadata.documents = []
+            }
+            form.pdp_metadata.documents.push({ title: '', file_url: '' })
+        },
+        removeDirectDocumentRow(form, index) {
+            if (Array.isArray(form.pdp_metadata?.documents)) {
+                form.pdp_metadata.documents.splice(index, 1)
+            }
+        },
+        openProductPdfManager(form, index) {
+            this.activePdfForm = form
+            this.activePdfRowIndex = index
+            this.showPdfManager = true
+        },
+        handleSelectProductPdf(files) {
+            if (!Array.isArray(files) || files.length === 0 || !this.activePdfForm || this.activePdfRowIndex === null) {
+                return
+            }
+            const file = files[0]
+            let rawUrl = file?.static_url || file?.path || ''
+            if (!rawUrl) return
+            try {
+                if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
+                    const parsed = new URL(rawUrl)
+                    if (parsed.pathname.includes('/static/')) {
+                        rawUrl = '/' + parsed.pathname.replace(/^\/+/, '')
+                    }
+                }
+            } catch (e) {}
+            const target = this.activePdfForm.pdp_metadata?.documents?.[this.activePdfRowIndex]
+            if (target) {
+                target.file_url = rawUrl
+                if (!target.title && file?.filename) {
+                    target.title = file.filename
+                }
             }
         },
         buildFormData(item = {}) {
@@ -1011,6 +1239,14 @@ export default {
                 custom_steps: normalizedCustomSteps,
                 custom_cta_text: meta.custom_cta_text ?? meta.customCtaText ?? '',
                 badges: normalizedBadges,
+                documents: Array.isArray(meta.documents)
+                    ? meta.documents
+                          .filter((d) => d && typeof d === 'object')
+                          .map((d) => ({
+                              title: String(d.title ?? d.name ?? ''),
+                              file_url: String(d.file_url ?? d.download_url ?? d.url ?? ''),
+                          }))
+                    : [],
             }
 
             const redundantAliases = [
@@ -1060,6 +1296,15 @@ export default {
                 customization_label:
                     safeItem.customization_label ?? meta.customization_label ?? '',
                 specifications: specs,
+                questions: Array.isArray(safeItem.questions)
+                    ? safeItem.questions
+                          .filter((q) => q && typeof q === 'object')
+                          .map((q) => ({
+                              question: String(q.question ?? q.title ?? ''),
+                              answer: String(q.answer ?? q.content ?? ''),
+                          }))
+                    : [],
+                posts: Array.isArray(safeItem.posts) ? safeItem.posts : [],
                 pdp_metadata: normalizedMeta,
                 images: safeItem.images ?? [],
                 status: safeItem.status ?? 'ACTIVE',

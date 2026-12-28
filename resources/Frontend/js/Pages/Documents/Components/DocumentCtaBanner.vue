@@ -186,7 +186,7 @@ import { computed, getCurrentInstance, ref, watch } from 'vue'
 import { Link, usePage } from '@inertiajs/inertia-vue3'
 import { useBannerTypography } from '@/composables/useBannerTypography.js'
 
-const CHAIN_DECO_IMAGE = '/assets/images/homepage/contact-chain-deco.png'
+const CHAIN_DECO_IMAGE = '/assets/images/homepage/contact-chain-deco.webp'
 
 const PRIMARY_BTN_CLASS =
     'bg-[#FAFAFA] hover:bg-[#005EA4] active:bg-[#004A82] text-[#005EA4] hover:text-[#FAFAFA] min-h-[46px] md:h-[49px] px-4 rounded-[4px] text-[15px] md:text-[18px] leading-[24px] md:leading-[29px] font-medium inline-flex items-center justify-center whitespace-nowrap transition-colors shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FAFAFA] focus-visible:ring-offset-2 focus-visible:ring-offset-[#00284B]'

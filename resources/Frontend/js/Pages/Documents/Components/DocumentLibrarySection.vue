@@ -264,18 +264,15 @@
                     class="w-full pt-3 flex items-center justify-center"
                 >
                     <div class="flex flex-wrap items-center justify-center gap-2">
-                        <!-- Previous Page Button (Figma 1329:53149) -->
-                        <button
-                            type="button"
-                            :disabled="currentPage <= 1"
+                        <!-- Previous Page Link / Disabled Span (Figma 1329:53149) -->
+                        <span
+                            v-if="currentPage <= 1"
+                            aria-disabled="true"
                             :aria-label="tt('Trang trước')"
                             :class="[
                                 PAGINATION_ARROW_CLASS,
-                                currentPage <= 1
-                                    ? 'opacity-50 cursor-not-allowed text-[#9AA4B2]'
-                                    : 'text-[#364152] hover:border-[#005EA4] hover:text-[#005EA4] cursor-pointer',
+                                'opacity-50 cursor-not-allowed text-[#9AA4B2]',
                             ]"
-                            @click="changePage(currentPage - 1)"
                         >
                             <!-- Figma 972:29139 (chevron-left) -->
                             <svg
@@ -295,20 +292,51 @@
                                     stroke-linejoin="round"
                                 />
                             </svg>
-                        </button>
+                        </span>
+                        <a
+                            v-else
+                            :href="buildPageHref(currentPage - 1)"
+                            rel="prev"
+                            :aria-label="tt('Trang trước')"
+                            :class="[
+                                PAGINATION_ARROW_CLASS,
+                                'text-[#364152] hover:border-[#005EA4] hover:text-[#005EA4] cursor-pointer',
+                            ]"
+                            @click.prevent="changePage(currentPage - 1)"
+                        >
+                            <!-- Figma 972:29139 (chevron-left) -->
+                            <svg
+                                width="18"
+                                height="18"
+                                viewBox="0 0 36 36"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                                class="w-[18px] h-[18px]"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    d="M22.5 27L13.5 18L22.5 9"
+                                    stroke="currentColor"
+                                    stroke-width="4"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                />
+                            </svg>
+                        </a>
 
                         <!-- Page Numbers (Figma 1264:49243..49246) -->
                         <template v-for="(item, index) in pagesToShow" :key="`${item}-${index}`">
                             <span
                                 v-if="item === '...'"
+                                aria-disabled="true"
                                 class="min-w-[44px] min-h-[44px] md:w-[40px] md:h-[40px] md:min-w-0 md:min-h-0 bg-white border border-[#E3E8EF] rounded-[4px] inline-flex items-center justify-center text-[16px] leading-[26px] font-medium text-[#364152] select-none cursor-default"
                                 aria-hidden="true"
                             >
                                 ...
                             </span>
-                            <button
+                            <a
                                 v-else
-                                type="button"
+                                :href="buildPageHref(item)"
                                 :aria-current="item === currentPage ? 'page' : undefined"
                                 :aria-label="`${tt('Trang')} ${item}`"
                                 :class="[
@@ -317,24 +345,21 @@
                                         ? 'bg-[#005EA4] border-[#005EA4] text-[#FAFAFA] cursor-default'
                                         : 'bg-white border-[#E3E8EF] text-[#364152] hover:border-[#005EA4] hover:text-[#005EA4] cursor-pointer',
                                 ]"
-                                @click="changePage(item)"
+                                @click.prevent="changePage(item)"
                             >
                                 {{ item }}
-                            </button>
+                            </a>
                         </template>
 
-                        <!-- Next Page Button (Figma 1329:53145) -->
-                        <button
-                            type="button"
-                            :disabled="currentPage >= lastPage"
+                        <!-- Next Page Link / Disabled Span (Figma 1329:53145) -->
+                        <span
+                            v-if="currentPage >= lastPage"
+                            aria-disabled="true"
                             :aria-label="tt('Trang tiếp theo')"
                             :class="[
                                 PAGINATION_ARROW_CLASS,
-                                currentPage >= lastPage
-                                    ? 'opacity-50 cursor-not-allowed text-[#9AA4B2]'
-                                    : 'text-[#364152] hover:border-[#005EA4] hover:text-[#005EA4] cursor-pointer',
+                                'opacity-50 cursor-not-allowed text-[#9AA4B2]',
                             ]"
-                            @click="changePage(currentPage + 1)"
                         >
                             <!-- Figma 972:29125 (chevron-right) -->
                             <svg
@@ -354,7 +379,37 @@
                                     stroke-linejoin="round"
                                 />
                             </svg>
-                        </button>
+                        </span>
+                        <a
+                            v-else
+                            :href="buildPageHref(currentPage + 1)"
+                            rel="next"
+                            :aria-label="tt('Trang tiếp theo')"
+                            :class="[
+                                PAGINATION_ARROW_CLASS,
+                                'text-[#364152] hover:border-[#005EA4] hover:text-[#005EA4] cursor-pointer',
+                            ]"
+                            @click.prevent="changePage(currentPage + 1)"
+                        >
+                            <!-- Figma 972:29125 (chevron-right) -->
+                            <svg
+                                width="18"
+                                height="18"
+                                viewBox="0 0 36 36"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                                class="w-[18px] h-[18px]"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    d="M13.5 27L22.5 18L13.5 9"
+                                    stroke="currentColor"
+                                    stroke-width="4"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                />
+                            </svg>
+                        </a>
                     </div>
                 </nav>
             </template>
@@ -596,6 +651,21 @@ function buildFilterParams({ category, search, page }) {
         params.page = cleanPage
     }
     return params
+}
+
+function buildPageHref(page) {
+    const params = buildFilterParams({
+        category: activeCategorySlug.value,
+        search: searchQuery.value,
+        page,
+    })
+    const searchParams = new URLSearchParams()
+    Object.entries(params).forEach(([k, v]) => {
+        searchParams.set(k, String(v))
+    })
+    const qs = searchParams.toString()
+    const base = String(libraryBaseUrl.value || '').split('?')[0]
+    return qs ? `${base}?${qs}` : base
 }
 
 function navigateWithFilters(overrides = {}) {

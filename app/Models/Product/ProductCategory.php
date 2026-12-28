@@ -16,6 +16,34 @@ class ProductCategory extends BaseModel
     public const STATUS_ACTIVE = 'ACTIVE';
     public const STATUS_INACTIVE = 'INACTIVE';
 
+    public const LEGACY_SLUG_MAP = [
+        'vi' => [
+            'linh-kien-thang-nang-o-to' => 'xich-bai-do-xe',
+            'he-thong-bang-tai-hanh-ly' => 'xich-bang-tai-hanh-ly',
+            'linh-kien-day-chuyen-dong-goi' => 'xich-day-chuyen-dong-goi',
+            'giai-phap-tiet-kiem-dien' => 'quat-bldc',
+        ],
+        'en' => [
+            'car-parking-lift-components' => 'car-parking-lift-chains',
+            'baggage-conveyor-systems' => 'baggage-conveyor-chains',
+            'packaging-line-components' => 'packaging-line-chains',
+            'energy-saving-solutions' => 'bldc-industrial-fans',
+        ],
+    ];
+
+    public const COLLAPSED_SINGLE_WRAPPER_SLUGS = [
+        'vi' => [
+            'nhom-xich-bai-do-xe',
+            'xich-bang-tai-hanh-ly-logistics',
+            'quat-tran-cong-nghiep-bldc',
+        ],
+        'en' => [
+            'car-parking-lift-chain-group',
+            'baggage-logistics-conveyor-chains',
+            'bldc-hvls-fans',
+        ],
+    ];
+
     public const STATUS_LIST = [
         self::STATUS_ACTIVE => 'Kích hoạt',
         self::STATUS_INACTIVE => 'Tắt',
@@ -31,6 +59,8 @@ class ProductCategory extends BaseModel
 
         'image',
         'image_mobile',
+        'specifications',
+        'documents',
         'position',
         'menu_position',
         'footer_position',
@@ -53,6 +83,7 @@ class ProductCategory extends BaseModel
         'slug',
         'banner',
         'description',
+        'faqs',
 
         'seo_meta_title',
         'seo_slug',
@@ -76,13 +107,38 @@ class ProductCategory extends BaseModel
 
     protected $casts = [
         'image' => 'array',
-        'image_mobile' => 'array'
+        'image_mobile' => 'array',
+        'specifications' => 'array',
+        'documents' => 'array',
     ];
 
     public function rules(): array
     {
         $id = request()->route('id') ?? request()->input('id');
         $locale = function_exists('current_locale') ? current_locale() : app()->getLocale();
+
+        $noProductCollision = static function (string $attribute, $value, \Closure $fail) use ($locale): void {
+            $slug = trim((string) $value);
+            if ($slug === '') {
+                return;
+            }
+            if (!\Illuminate\Support\Facades\Schema::hasTable('product_translations')) {
+                return;
+            }
+            $collides = \Illuminate\Support\Facades\DB::table('product_translations')
+                ->join('products', 'products.id', '=', 'product_translations.product_id')
+                ->whereNull('products.deleted_at')
+                ->where('product_translations.locale', $locale)
+                ->where(function ($query) use ($slug) {
+                    $query->where('product_translations.slug', $slug)
+                        ->orWhere('product_translations.seo_slug', $slug);
+                })
+                ->exists();
+
+            if ($collides) {
+                $fail("Slug '{$slug}' đã được sử dụng bởi một sản phẩm.");
+            }
+        };
 
         return [
             'store' => [
@@ -94,6 +150,7 @@ class ProductCategory extends BaseModel
                     \Illuminate\Validation\Rule::unique('product_category_translations', 'slug')
                         ->where(fn($query) => $query->where('locale', $locale))
                         ->ignore($id, 'product_category_id'),
+                    $noProductCollision,
                 ],
                 'seo_slug' => [
                     'nullable',
@@ -102,6 +159,7 @@ class ProductCategory extends BaseModel
                     \Illuminate\Validation\Rule::unique('product_category_translations', 'seo_slug')
                         ->where(fn($query) => $query->where('locale', $locale))
                         ->ignore($id, 'product_category_id'),
+                    $noProductCollision,
                 ],
                 'position' => 'nullable|integer|min:0',
                 'status' => 'nullable|string|in:ACTIVE,INACTIVE',
@@ -446,10 +504,74 @@ class ProductCategory extends BaseModel
         return $data;
     }
 
-    public function transform()
+    public function transformFlat(?string $locale = null): array
     {
+        $loc = $locale ?: (function_exists('current_locale') ? current_locale() : app()->getLocale());
+        $slug = method_exists($this, 'resolveSlugForLocale')
+            ? $this->resolveSlugForLocale($loc)
+            : (string) ($this->seo_slug ?: $this->slug ?: '');
+        $url = method_exists($this, 'resolveCanonicalUrl')
+            ? $this->resolveCanonicalUrl($loc, false)
+            : null;
+
+        return [
+            'id' => $this->id,
+            'parent_id' => (int) ($this->parent_id ?? 0),
+            'slug' => $slug,
+            'title' => $this->title,
+            'url' => $url,
+        ];
+    }
+
+    public function transform(bool $includeDescription = false)
+    {
+        $locale = function_exists('current_locale') ? current_locale() : app()->getLocale();
         $parentId = (int) ($this->parent_id ?? 0);
         $children = [];
+
+        $compactImage = static function (self $cat): ?array {
+            $img = $cat->getImageDetail($cat->image);
+            if (empty($img['url'])) {
+                return null;
+            }
+            $out = [
+                'url' => $img['url'],
+                'alt' => $img['alt'] ?? $cat->title,
+            ];
+            if (!empty($img['srcset'])) {
+                $out['srcset'] = $img['srcset'];
+            }
+            return $out;
+        };
+
+        $formatChild = static function (self $node, int $fallbackParentId, array $nodeChildren = []) use ($locale, $includeDescription, $compactImage): array {
+            $nodeSlug = method_exists($node, 'resolveSlugForLocale')
+                ? $node->resolveSlugForLocale($locale)
+                : (string) ($node->seo_slug ?: $node->slug ?: '');
+            $nodeUrl = method_exists($node, 'resolveCanonicalUrl')
+                ? $node->resolveCanonicalUrl($locale, false)
+                : null;
+
+            $item = [
+                'id' => $node->id,
+                'parent_id' => (int) ($node->parent_id ?? $fallbackParentId),
+                'slug' => $nodeSlug,
+                'title' => $node->title,
+                'url' => $nodeUrl,
+                'position' => $node->position,
+                'children' => $nodeChildren,
+            ];
+
+            $img = $compactImage($node);
+            if ($img !== null) {
+                $item['image'] = $img;
+            }
+            if ($includeDescription && !empty($node->description)) {
+                $item['description'] = $node->description;
+            }
+
+            return $item;
+        };
 
         if ($parentId === 0) {
             $rawChildren = $this->relationLoaded('nodes')
@@ -462,7 +584,7 @@ class ProductCategory extends BaseModel
                 ->where('status', self::STATUS_ACTIVE)
                 ->sortBy(fn($item) => ($item->position === null || $item->position === 0) ? PHP_INT_MAX : $item->position)
                 ->values()
-                ->map(function ($child) {
+                ->map(function ($child) use ($formatChild) {
                     $rawGrandChildren = $child->relationLoaded('nodes')
                         ? $child->nodes
                         : ($child->relationLoaded('children')
@@ -473,55 +595,40 @@ class ProductCategory extends BaseModel
                         ->where('status', self::STATUS_ACTIVE)
                         ->sortBy(fn($item) => ($item->position === null || $item->position === 0) ? PHP_INT_MAX : $item->position)
                         ->values()
-                        ->map(fn($grandChild) => [
-                            'id' => $grandChild->id,
-                            'parent_id' => (int) ($grandChild->parent_id ?? $child->id),
-                            'slug' => $grandChild->seo_slug ?: $grandChild->slug,
-                            'title' => $grandChild->title,
-                            'name' => $grandChild->title,
-                            'description' => $grandChild->description,
-                            'position' => $grandChild->position,
-                            'image' => $grandChild->getImageDetail($grandChild->image),
-                            'image_mobile' => $grandChild->getImageDetail($grandChild->image_mobile),
-                            'children' => [],
-                            'nodes' => [],
-                            'subcategories' => [],
-                        ])
+                        ->map(fn($grandChild) => $formatChild($grandChild, (int) $child->id, []))
                         ->all();
 
-                    return [
-                        'id' => $child->id,
-                        'parent_id' => (int) ($child->parent_id ?? $this->id),
-                        'slug' => $child->seo_slug ?: $child->slug,
-                        'title' => $child->title,
-                        'name' => $child->title,
-                        'description' => $child->description,
-                        'position' => $child->position,
-                        'image' => $child->getImageDetail($child->image),
-                        'image_mobile' => $child->getImageDetail($child->image_mobile),
-                        'children' => $grandChildren,
-                        'nodes' => $grandChildren,
-                        'subcategories' => $grandChildren,
-                    ];
+                    return $formatChild($child, (int) $this->id, $grandChildren);
                 })
                 ->all();
         }
 
-        return [
+        $rootSlug = method_exists($this, 'resolveSlugForLocale')
+            ? $this->resolveSlugForLocale($locale)
+            : (string) ($this->seo_slug ?: $this->slug ?: '');
+        $rootUrl = method_exists($this, 'resolveCanonicalUrl')
+            ? $this->resolveCanonicalUrl($locale, false)
+            : null;
+
+        $data = [
             'id' => $this->id,
             'parent_id' => $parentId,
-            'slug' => $this->seo_slug ?: $this->slug,
+            'slug' => $rootSlug,
             'title' => $this->title,
-            'name' => $this->title,
-            'description' => $this->description,
+            'url' => $rootUrl,
             'position' => $this->position,
-            'image' => $this->getImageDetail($this->image),
-            'image_mobile' => $this->getImageDetail($this->image_mobile),
-            'default_parent' => $this->default_parent,
             'children' => $children,
-            'nodes' => $children,
-            'subcategories' => $children,
         ];
+
+        $img = $compactImage($this);
+        if ($img !== null) {
+            $data['image'] = $img;
+        }
+        if ($includeDescription && !empty($this->description)) {
+            $data['description'] = $this->description;
+        }
+
+        return $data;
     }
 
     public function transformNav($conditions = [])
@@ -581,17 +688,113 @@ class ProductCategory extends BaseModel
         ];
     }
 
-    public function transformDetails($conditions = ['banner' => false])
+    public function transformDetails($conditions = ['banner' => false], ?string $locale = null)
     {
+        if (is_string($conditions)) {
+            $locale = $conditions;
+            $conditions = ['banner' => false];
+        }
+
+        $locale = $locale ?: (function_exists('current_locale') ? current_locale() : app()->getLocale());
+        $defaultLocale = config('app.locale_default_frontend') ?: config('app.fallback_locale') ?: 'vi';
+
+        $translations = $this->relationLoaded('translations')
+            ? $this->translations
+            : $this->translations()->get();
+        $trans = $translations->firstWhere('locale', $locale);
+        $fallbackTrans = ($locale !== $defaultLocale)
+            ? $translations->firstWhere('locale', $defaultLocale)
+            : null;
+
+        $description = $trans?->description ?: ($fallbackTrans?->description ?: $this->description);
+
+        $rawSpecs = $this->specifications;
+        if (is_string($rawSpecs) && trim($rawSpecs) !== '') {
+            $rawSpecs = json_decode($rawSpecs, true);
+        }
+        $specifications = [];
+        if (is_array($rawSpecs)) {
+            foreach ($rawSpecs as $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                $label = trim((string) ($row['label'] ?? $row['name'] ?? $row['title'] ?? ''));
+                $value = trim((string) ($row['value'] ?? $row['val'] ?? $row['content'] ?? ''));
+                if ($label !== '' && $value !== '') {
+                    $specifications[] = [
+                        'label' => $label,
+                        'value' => $value,
+                    ];
+                }
+            }
+        }
+
+        $rawFaqs = $trans?->faqs;
+        if (empty($rawFaqs) && $fallbackTrans) {
+            $rawFaqs = $fallbackTrans->faqs;
+        }
+        if (is_string($rawFaqs) && trim($rawFaqs) !== '') {
+            $rawFaqs = json_decode($rawFaqs, true);
+        }
+        $faqs = [];
+        if (is_array($rawFaqs)) {
+            foreach ($rawFaqs as $idx => $faq) {
+                if (!is_array($faq)) {
+                    continue;
+                }
+                $question = trim((string) ($faq['question'] ?? $faq['title'] ?? ''));
+                $answer = trim((string) ($faq['answer'] ?? $faq['content'] ?? ''));
+                if ($question !== '' && $answer !== '') {
+                    $faqs[] = [
+                        'id' => 'cat-faq-' . $this->id . '-' . ($idx + 1),
+                        'question' => $question,
+                        'answer' => $answer,
+                    ];
+                }
+            }
+        }
+
+        $rawDocs = $this->documents;
+        if (is_string($rawDocs) && trim($rawDocs) !== '') {
+            $rawDocs = json_decode($rawDocs, true);
+        }
+        $documents = [];
+        if (is_array($rawDocs)) {
+            foreach ($rawDocs as $idx => $doc) {
+                if (!is_array($doc)) {
+                    continue;
+                }
+                $title = trim((string) ($doc['title'] ?? $doc['name'] ?? ''));
+                $rawUrl = trim((string) ($doc['file_url'] ?? $doc['download_url'] ?? $doc['url'] ?? ''));
+                if ($rawUrl === '') {
+                    continue;
+                }
+                $resolvedUrl = (str_starts_with($rawUrl, 'http://') || str_starts_with($rawUrl, 'https://') || str_starts_with($rawUrl, '/'))
+                    ? $rawUrl
+                    : (function_exists('static_url') ? (string) static_url($rawUrl) : '/' . ltrim($rawUrl, '/'));
+
+                $documents[] = [
+                    'id' => 'cat-doc-' . $this->id . '-' . ($idx + 1),
+                    'title' => $title !== '' ? $title : basename((string) parse_url($resolvedUrl, PHP_URL_PATH)),
+                    'file_url' => $resolvedUrl,
+                    'download_url' => $resolvedUrl,
+                    'has_file' => true,
+                ];
+            }
+        }
+
         return [
             'id' => $this->id,
-            'slug' => $this->seo_slug ?? $this->slug,
-            'title' => $this->title,
+            'slug' => $this->resolveSlugForLocale($locale) ?: ($this->seo_slug ?? $this->slug),
+            'title' => trim((string) ($trans?->title ?: $fallbackTrans?->title ?: $this->title ?: '')),
             'image' => $this->getImageDetail($this->image),
-            'description' => $this->description,
+            'description' => is_string($description) && trim($description) !== '' ? transform_richtext($description) : null,
+            'specifications' => $specifications,
+            'faqs' => $faqs,
+            'documents' => $documents,
             'banner' => $this->getBanner($conditions),
             'breadcrumbs' => $this->transformAsBreadcrumb($this),
-            'default_parent' => $this->default_parent
+            'default_parent' => $this->parent ? $this->parent->transformFlat($locale) : null,
         ];
     }
 
@@ -618,16 +821,29 @@ class ProductCategory extends BaseModel
             str_starts_with($path, 'images/') ||
             (function_exists('public_path') && file_exists(public_path(ltrim($path, '/'))))
         ) {
-            $url = asset(ltrim($path, '/'));
+            $url = '/' . ltrim($path, '/');
         } else {
             $url = static_url($path);
         }
 
-        return [
+        if (is_string($url) && function_exists('prefer_local_webp')) {
+            $url = prefer_local_webp($url) ?? $url;
+        }
+
+        $detail = [
             'url' => $url,
             'path' => $path,
             'alt' => $image['alt'] ?? $this->title,
         ];
+
+        $srcset = (is_string($url) && function_exists('resolve_local_image_srcset'))
+            ? resolve_local_image_srcset($url)
+            : null;
+        if ($srcset !== null) {
+            $detail['srcset'] = $srcset;
+        }
+
+        return $detail;
     }
 
     public function getBanner($conditions = ['banner' => false])
@@ -723,39 +939,256 @@ class ProductCategory extends BaseModel
         return null;
     }
 
+    public static function isReservedLegacySlug(string $slug, ?string $locale = null): bool
+    {
+        $needle = strtolower(trim($slug));
+        if ($needle === '') {
+            return false;
+        }
+        if ($locale !== null && isset(self::LEGACY_SLUG_MAP[$locale])) {
+            return array_key_exists($needle, self::LEGACY_SLUG_MAP[$locale]);
+        }
+        foreach (self::LEGACY_SLUG_MAP as $map) {
+            if (array_key_exists($needle, $map)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static function resolveLegacySlug(string $slug, ?string $locale = null): ?string
+    {
+        $needle = strtolower(trim($slug));
+        if ($needle === '') {
+            return null;
+        }
+        if ($locale !== null && isset(self::LEGACY_SLUG_MAP[$locale][$needle])) {
+            return self::LEGACY_SLUG_MAP[$locale][$needle];
+        }
+        foreach (self::LEGACY_SLUG_MAP as $map) {
+            if (isset($map[$needle])) {
+                return $map[$needle];
+            }
+        }
+        return null;
+    }
+
+    public function resolveSlugForLocale(?string $locale = null): string
+    {
+        $locale = $locale ?: (function_exists('current_locale') ? current_locale() : app()->getLocale());
+        $translations = $this->relationLoaded('translations')
+            ? $this->translations
+            : $this->translations()->get();
+
+        $translation = $translations->firstWhere('locale', $locale);
+        $slug = trim((string) ($translation?->seo_slug ?: $translation?->slug ?: ''));
+
+        if ($slug === '' && config('app.use_default_locale', true)) {
+            $defaultLocale = config('app.locale_default_frontend') ?: config('app.fallback_locale') ?: config('app.locale', 'vi');
+            $defaultTranslation = $translations->firstWhere('locale', $defaultLocale);
+            $slug = trim((string) ($defaultTranslation?->seo_slug ?: $defaultTranslation?->slug ?: ''));
+        }
+
+        if ($slug === '') {
+            $slug = trim((string) ($this->seo_slug ?: $this->slug ?: ''));
+        }
+
+        return $slug;
+    }
+
+    public function resolveRootCategory(): self
+    {
+        $cursor = $this;
+        $visited = [(int) $cursor->id => true];
+
+        while ((int) ($cursor->parent_id ?? 0) > 0) {
+            $parentId = (int) $cursor->parent_id;
+            if (isset($visited[$parentId])) {
+                break;
+            }
+            $parent = $cursor->relationLoaded('parent')
+                ? $cursor->getRelation('parent')
+                : self::query()->with('translations')->find($parentId);
+
+            if (!$parent instanceof self) {
+                break;
+            }
+            $visited[$parentId] = true;
+            $cursor = $parent;
+        }
+
+        return $cursor;
+    }
+
+    public function isCollapsedToParent(?string $locale = null): bool
+    {
+        if ((int) ($this->parent_id ?? 0) <= 0) {
+            return false;
+        }
+
+        $root = $this->resolveRootCategory();
+        if ((int) $root->id === (int) $this->id) {
+            return false;
+        }
+
+        // Only L1 direct children of L0 root can act as single-wrapper aliases
+        if ((int) $this->parent_id !== (int) $root->id) {
+            return false;
+        }
+
+        $locale = $locale ?: (function_exists('current_locale') ? current_locale() : app()->getLocale());
+        $ownSlug = strtolower($this->resolveSlugForLocale($locale));
+        $rootSlug = strtolower($root->resolveSlugForLocale($locale));
+
+        if ($ownSlug !== '' && $ownSlug === $rootSlug) {
+            return true;
+        }
+
+        foreach (self::COLLAPSED_SINGLE_WRAPPER_SLUGS as $wrapperSlugs) {
+            if (in_array($ownSlug, $wrapperSlugs, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function resolveCanonicalSegments(?string $locale = null): array
+    {
+        $locale = $locale ?: (function_exists('current_locale') ? current_locale() : app()->getLocale());
+        $ownSlug = $this->resolveSlugForLocale($locale);
+        if ($ownSlug === '') {
+            return [];
+        }
+
+        $root = $this->resolveRootCategory();
+        $rootSlug = $root->resolveSlugForLocale($locale);
+        if ($rootSlug === '') {
+            $rootSlug = $ownSlug;
+        }
+
+        // Map any pre-migration legacy root slug to its canonical root slug
+        $mappedRoot = self::resolveLegacySlug($rootSlug, $locale);
+        if ($mappedRoot !== null) {
+            $rootSlug = $mappedRoot;
+        }
+
+        if ((int) $root->id === (int) $this->id || $this->isCollapsedToParent($locale)) {
+            return ['category' => $rootSlug];
+        }
+
+        if (strtolower($ownSlug) === strtolower($rootSlug)) {
+            return ['category' => $rootSlug];
+        }
+
+        return [
+            'category' => $rootSlug,
+            'subcategory' => $ownSlug,
+        ];
+    }
+
+    public function resolveCanonicalUrl(?string $locale = null, bool $absolute = true): ?string
+    {
+        if ($this->status !== self::STATUS_ACTIVE) {
+            return null;
+        }
+
+        $locale = $locale ?: (function_exists('current_locale') ? current_locale() : app()->getLocale());
+        $segments = $this->resolveCanonicalSegments($locale);
+        if (empty($segments['category'])) {
+            return null;
+        }
+
+        $prefix = $locale === 'en' ? '/en/products' : '/san-pham';
+
+        if (!empty($segments['subcategory'])) {
+            $routeName = "{$locale}.products.subcategory";
+            if (\Illuminate\Support\Facades\Route::has($routeName)) {
+                return route($routeName, [
+                    'category' => $segments['category'],
+                    'subcategory' => $segments['subcategory'],
+                ], $absolute);
+            }
+            $relative = $prefix . '/' . $segments['category'] . '/' . $segments['subcategory'];
+            return $absolute ? url($relative) : $relative;
+        }
+
+        $routeName = "{$locale}.products.show";
+        if (\Illuminate\Support\Facades\Route::has($routeName)) {
+            return route($routeName, ['slug' => $segments['category']], $absolute);
+        }
+        $relative = $prefix . '/' . $segments['category'];
+        return $absolute ? url($relative) : $relative;
+    }
+
+    public static function findActiveBySlug(string $slug, ?string $locale = null, ?self $preferredRoot = null, bool $rootsOnly = false): ?self
+    {
+        $clean = trim(urldecode($slug));
+        if ($clean === '') {
+            return null;
+        }
+
+        $candidates = [$clean];
+        $mapped = self::resolveLegacySlug($clean, $locale);
+        if ($mapped !== null && !in_array($mapped, $candidates, true)) {
+            $candidates[] = $mapped;
+        }
+
+        $baseQuery = static function () use ($rootsOnly) {
+            $q = self::query()
+                ->where('status', self::STATUS_ACTIVE)
+                ->with(['translations', 'parent']);
+            if ($rootsOnly) {
+                $q->whereParent();
+            }
+            return $q;
+        };
+
+        $matches = $baseQuery()
+            ->whereHas('translations', function ($q) use ($candidates, $locale) {
+                if ($locale !== null) {
+                    $q->where('locale', $locale);
+                }
+                $q->where(function ($inner) use ($candidates) {
+                    $inner->whereIn('seo_slug', $candidates)
+                        ->orWhereIn('slug', $candidates);
+                });
+            })
+            ->get();
+
+        if ($matches->isEmpty() && $locale !== null) {
+            $matches = $baseQuery()
+                ->whereHas('translations', function ($q) use ($candidates) {
+                    $q->whereIn('seo_slug', $candidates)
+                        ->orWhereIn('slug', $candidates);
+                })
+                ->get();
+        }
+
+        if ($matches->isEmpty()) {
+            return null;
+        }
+
+        if ($preferredRoot !== null) {
+            $scoped = $matches->first(fn(self $cat) => (int) $cat->resolveRootCategory()->id === (int) $preferredRoot->id);
+            if ($scoped instanceof self) {
+                return $scoped;
+            }
+        }
+
+        return $matches->sortBy(fn(self $cat) => (int) ($cat->parent_id ?? 0))->first();
+    }
+
     public function getUrlAttribute(): array
     {
         $urls = [];
 
         if ($this->status == self::STATUS_ACTIVE) {
-            $translations = $this->relationLoaded('translations')
-                ? $this->translations
-                : $this->translations()->get();
-
-            foreach ($translations as $translation) {
-                $categorySlug = trim((string) ($translation->seo_slug ?: $translation->slug ?: ''));
-                $routeName = "$translation->locale.products.index";
-                if (\Illuminate\Support\Facades\Route::has($routeName)) {
-                    $urls[strtoupper($translation->locale)] = $categorySlug !== ''
-                        ? route($routeName, ['category' => $categorySlug])
-                        : route($routeName);
-                }
-            }
-
-            if (config('app.use_default_locale', true)) {
-                $defaultLocale = config('app.fallback_locale', config('app.locale_default_frontend', config('app.locale', 'vi')));
-                $defaultTrans = $translations->firstWhere('locale', $defaultLocale);
-                if ($defaultTrans) {
-                    $defaultSlug = trim((string) ($defaultTrans->seo_slug ?: $defaultTrans->slug ?: ''));
-                    foreach (config('app.locales', ['vi', 'en']) as $loc) {
-                        $upperLoc = strtoupper($loc);
-                        $routeName = "$loc.products.index";
-                        if (empty($urls[$upperLoc]) && \Illuminate\Support\Facades\Route::has($routeName)) {
-                            $urls[$upperLoc] = $defaultSlug !== ''
-                                ? route($routeName, ['category' => $defaultSlug])
-                                : route($routeName);
-                        }
-                    }
+            $locales = config('app.locales', ['vi', 'en']);
+            foreach ($locales as $loc) {
+                $resolved = $this->resolveCanonicalUrl($loc, true);
+                if ($resolved !== null) {
+                    $urls[strtoupper($loc)] = $resolved;
                 }
             }
         }

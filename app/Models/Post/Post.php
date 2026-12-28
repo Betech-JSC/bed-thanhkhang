@@ -58,6 +58,7 @@ class Post extends BaseModel
     public $fillable = [
         'status',
         'published_at',
+        'content_updated_at',
         'is_home',
         'type',
         'is_featured',
@@ -98,6 +99,8 @@ class Post extends BaseModel
         'take_note',
 
         'author_name',
+        'reviewer_name',
+        'reviewer_title',
         'contact',
         'industry',
         'year',
@@ -370,6 +373,16 @@ class Post extends BaseModel
             ->get();
     }
 
+    public function getDocuments()
+    {
+        return static::query()
+            ->active()
+            ->where('type', self::TYPE_DOCUMENT)
+            ->orderByPosition()
+            ->orderBy('id', 'desc')
+            ->get();
+    }
+
     public function getProjects()
     {
         return static::query()
@@ -543,6 +556,8 @@ class Post extends BaseModel
             'images' => array_map(fn($img) => $this->getImageDetail($img), $this->images ?? []),
             'author_avatar' => $this->getImageDetail($this->author_avatar),
             'author_name' => $this->author_name,
+            'reviewer_name' => $this->reviewer_name,
+            'reviewer_title' => $this->reviewer_title,
             'contact' => $this->contact,
             'industry' => $this->industry,
             'year' => $this->year,
@@ -809,6 +824,8 @@ class Post extends BaseModel
             'slug' => $this->seo_slug ?? $this->slug,
             'author' => $this->author,
             'published_at' => $this->published_at,
+            'updated_at' => $this->content_updated_at ?? $this->updated_at,
+            'content_updated_at' => $this->content_updated_at,
             'download' => $this->download,
             'link_video' => $this->link_video,
             'description' => $this->description,
@@ -832,6 +849,8 @@ class Post extends BaseModel
             'view_count' => (int) (($this->view_count ?? 0) + ($this->virtual_views ?? 0)),
 
             'author_name' => $this->author_name,
+            'reviewer_name' => $this->reviewer_name,
+            'reviewer_title' => $this->reviewer_title,
             'contact' => $this->contact,
             'industry' => $this->industry,
             'year' => $this->year,
@@ -875,10 +894,19 @@ class Post extends BaseModel
             }
         }
 
-        return [
+        $detail = [
             'url' => $url,
             'alt' => $image['alt'] ?? $this->title,
         ];
+
+        $srcset = (is_string($url) && function_exists('resolve_local_image_srcset'))
+            ? resolve_local_image_srcset($url)
+            : null;
+        if ($srcset !== null) {
+            $detail['srcset'] = $srcset;
+        }
+
+        return $detail;
     }
 
     public function transformSeo()

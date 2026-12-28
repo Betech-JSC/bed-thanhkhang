@@ -14,10 +14,12 @@
 </template>
 
 <script>
+import { defineAsyncComponent } from 'vue'
 import Header from '@/Components/Header.vue'
 import Footer from '@/Components/Footer.vue'
 import FloatingCtaWidget from '@/Components/FloatingCtaWidget.vue'
-import QuotePopupModal from '@/Components/QuotePopupModal.vue'
+
+const QuotePopupModal = defineAsyncComponent(() => import('@/Components/QuotePopupModal.vue'))
 
 export default {
     name: 'MainLayout',

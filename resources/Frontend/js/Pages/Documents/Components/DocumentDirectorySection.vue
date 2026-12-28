@@ -19,7 +19,59 @@
                 </h2>
             </div>
 
-            <!-- Mode A (documents from CMS) & Mode B (product_categories fallback from DB) — Figma 1264:49136 -->
+            <!-- P1-5: Direct Downloadable PDF Links uploaded in CMS (rendered directly in SSR HTML) -->
+            <div v-if="downloadableDocuments.length > 0" class="flex flex-col gap-4">
+                <h3 class="text-[15px] md:text-[16px] font-bold text-[#00284B]">
+                    {{ tt('Tài liệu PDF tải xuống trực tiếp') }}
+                </h3>
+                <div class="w-full grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+                    <a
+                        v-for="doc in downloadableDocuments"
+                        :key="`direct-pdf-${doc.key}`"
+                        :href="doc.downloadUrl"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        download
+                        :aria-label="`${tt('Tải xuống tài liệu')}: ${doc.title}`"
+                        class="group bg-white border border-[#E3E8EF] hover:border-[#005EA4] rounded-[8px] px-4 py-3.5 flex items-center justify-between gap-3 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]"
+                    >
+                        <div class="min-w-0 flex-1">
+                            <p class="text-[14px] leading-[22px] font-bold text-[#00284B] group-hover:text-[#005EA4] line-clamp-2 break-words transition-colors">
+                                {{ doc.title }}
+                            </p>
+                            <p
+                                v-if="doc.description"
+                                class="text-[13px] leading-[20px] text-[#4B5565] line-clamp-1 break-words mt-0.5"
+                            >
+                                {{ doc.description }}
+                            </p>
+                        </div>
+                        <span
+                            class="w-[40px] h-[40px] rounded-[8px] bg-[#EEF2F6] group-hover:bg-[#E0ECF8] shrink-0 flex items-center justify-center text-[#005EA4] transition-colors"
+                            aria-hidden="true"
+                        >
+                            <svg
+                                width="18"
+                                height="18"
+                                viewBox="0 0 40 40"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                                class="w-[18px] h-[18px]"
+                            >
+                                <path
+                                    d="M35 25V27C35 29.8003 35 31.2004 34.455 32.27C33.9757 33.2108 33.2108 33.9757 32.27 34.455C31.2004 35 29.8003 35 27 35H13C10.1997 35 8.79961 35 7.73005 34.455C6.78924 33.9757 6.02433 33.2108 5.54497 32.27C5 31.2004 5 29.8003 5 27V25M11.6667 16.6667L20 25L28.3333 16.6667M20 25V5"
+                                    stroke="currentColor"
+                                    stroke-width="4"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                />
+                            </svg>
+                        </span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Category Directory Cards — Figma 1264:49136 -->
             <div
                 v-if="directoryItems.length > 0"
                 class="flex flex-col items-center gap-6 md:gap-[40px]"
@@ -432,6 +484,7 @@ const normalizedDocuments = computed(() => {
                     href: downloadUrl,
                     target: '_blank',
                     rel: 'noopener noreferrer',
+                    download: '',
                 }
             } else if (detailUrl) {
                 if (isInertiaHref(detailUrl)) {
@@ -529,10 +582,14 @@ const categoryCards = computed(() => {
         .filter(Boolean)
 })
 
+const downloadableDocuments = computed(() =>
+    normalizedDocuments.value.filter((doc) => Boolean(doc.downloadUrl))
+)
+
 const directoryItems = computed(() => {
-    if (normalizedDocuments.value.length > 0) {
-        return normalizedDocuments.value
+    if (categoryCards.value.length > 0) {
+        return categoryCards.value
     }
-    return categoryCards.value
+    return normalizedDocuments.value
 })
 </script>

@@ -238,6 +238,14 @@ class Config extends Model
                 'post_sidebar_cta_desc_en' => 'nullable|string|max:1000',
                 'post_sidebar_cta_btn' => 'nullable|string|max:120',
                 'post_sidebar_cta_btn_en' => 'nullable|string|max:120',
+
+                // P0-2: Localized Homepage SEO defaults
+                'seo_meta_title' => 'nullable|string|max:170',
+                'seo_meta_title_en' => 'nullable|string|max:170',
+                'seo_meta_description' => 'nullable|string|max:255',
+                'seo_meta_description_en' => 'nullable|string|max:255',
+                'seo_meta_keywords' => 'nullable|string',
+                'seo_meta_keywords_en' => 'nullable|string',
             ],
         ][$id] ?? [];
     }
@@ -466,7 +474,7 @@ class Config extends Model
                     return '';
                 }
             } else {
-                return $trimmed;
+                return function_exists('prefer_local_webp') ? (string) (prefer_local_webp($trimmed) ?? $trimmed) : $trimmed;
             }
         }
 
@@ -476,17 +484,20 @@ class Config extends Model
 
         if (is_array($raw)) {
             if (!empty($raw['url']) && is_string($raw['url'])) {
-                return trim($raw['url']);
+                $resolved = trim($raw['url']);
+                return function_exists('prefer_local_webp') ? (string) (prefer_local_webp($resolved) ?? $resolved) : $resolved;
             }
             if (!empty($raw['static_url']) && is_string($raw['static_url'])) {
-                return trim($raw['static_url']);
+                $resolved = trim($raw['static_url']);
+                return function_exists('prefer_local_webp') ? (string) (prefer_local_webp($resolved) ?? $resolved) : $resolved;
             }
             if (!empty($raw['path']) && is_string($raw['path'])) {
                 $path = trim($raw['path']);
                 if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, '/')) {
-                    return $path;
+                    return function_exists('prefer_local_webp') ? (string) (prefer_local_webp($path) ?? $path) : $path;
                 }
-                return function_exists('static_url') ? (string) static_url($path) : '/' . ltrim($path, '/');
+                $resolved = function_exists('static_url') ? (string) static_url($path) : '/' . ltrim($path, '/');
+                return function_exists('prefer_local_webp') ? (string) (prefer_local_webp($resolved) ?? $resolved) : $resolved;
             }
         }
 
@@ -567,17 +578,13 @@ class Config extends Model
             $raw['hotline'] ?? null,
         ]);
 
-        $hotline = $pickNonEmpty([
-            $raw['hotline'] ?? null,
-            $phone,
-        ]);
-
         // Display VN 10-digit numbers as "0967 732 665"; anything else is left exactly as entered.
         $fmtPhone = fn ($p) => preg_match('/^0\d{9}$/', $d = preg_replace('/\D/', '', (string) $p))
             ? preg_replace('/^(\d{4})(\d{3})(\d{3})$/', '$1 $2 $3', $d)
             : $p;
         $phone = $fmtPhone($phone);
-        $hotline = $fmtPhone($hotline);
+        // P2-4: Single source of truth — hotline always mirrors normalized general_phone
+        $hotline = $phone;
 
         $email = $pickNonEmpty([
             $raw['general_email'] ?? null,

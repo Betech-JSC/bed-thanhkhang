@@ -150,7 +150,7 @@ class ThanhKhangFigmaHeroAndAuditFixesTest extends TestCase
         $this->assertCount(3, $homeVi['sliders']);
         $this->assertStringEndsWith('/assets/images/homepage/hero-banner-2.webp', (string) ($homeVi['sliders'][0]['image']['url'] ?? ''));
         $this->assertStringEndsWith('/assets/images/homepage/hero-banner-2-bldc-figma.webp', (string) ($homeVi['sliders'][1]['image']['url'] ?? ''));
-        $this->assertSame('/san-pham?category=quat-bldc', $homeVi['sliders'][1]['primary_cta_link']);
+        $this->assertSame('/san-pham/quat-bldc', $homeVi['sliders'][1]['primary_cta_link']);
         $this->assertStringEndsWith('/assets/images/homepage/hero-banner-3-dossier-figma.webp', (string) ($homeVi['sliders'][2]['image']['url'] ?? ''));
         $this->assertSame('https://zalo.me/42371340851284318', $homeVi['sliders'][2]['secondary_cta_link']);
 

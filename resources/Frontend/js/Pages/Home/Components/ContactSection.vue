@@ -10,7 +10,11 @@
         >
             <img
                 src="/assets/images/homepage/contact-chain-deco.webp"
+                srcset="/assets/images/homepage/contact-chain-deco-400w.webp 400w, /assets/images/homepage/contact-chain-deco-800w.webp 800w, /assets/images/homepage/contact-chain-deco.webp 1584w"
+                sizes="(max-width: 1023px) 680px, 880px"
                 alt=""
+                width="1584"
+                height="672"
                 class="w-full h-auto block -scale-x-100"
                 loading="lazy"
                 decoding="async"
@@ -24,7 +28,11 @@
         >
             <img
                 src="/assets/images/homepage/contact-chain-deco.webp"
+                srcset="/assets/images/homepage/contact-chain-deco-400w.webp 400w, /assets/images/homepage/contact-chain-deco-800w.webp 800w, /assets/images/homepage/contact-chain-deco.webp 1584w"
+                sizes="880px"
                 alt=""
+                width="1584"
+                height="672"
                 class="w-full h-auto block origin-left scale-x-[1.035] -scale-y-100 [clip-path:polygon(0%_0%,85%_0%,85%_35%,100%_35%,100%_100%,0%_100%)]"
                 loading="lazy"
                 decoding="async"
@@ -38,7 +46,11 @@
         >
             <img
                 src="/assets/images/homepage/contact-chain-deco.webp"
+                srcset="/assets/images/homepage/contact-chain-deco-400w.webp 400w, /assets/images/homepage/contact-chain-deco-800w.webp 800w, /assets/images/homepage/contact-chain-deco.webp 1584w"
+                sizes="800px"
                 alt=""
+                width="1584"
+                height="672"
                 class="w-full h-auto block -scale-x-[1.00] -scale-y-100"
                 loading="lazy"
                 decoding="async"

@@ -2,15 +2,25 @@
     <template v-if="multiple">
         <div class="grid gap-3" :class="itemsPerRow">
             <div
-                class="relative flex items-center col-span-1 overflow-hidden rounded-sm bg-gray-50 group  aspect-[1/1]"
+                class="flex flex-col col-span-1 gap-1.5"
                 v-for="(file, index) in files"
                 :key="index"
             >
-                <div
-                    class="absolute inset-0 transition-opacity duration-200 bg-white opacity-0 group-hover group-hover:opacity-50"
-                ></div>
+                <div class="relative flex items-center overflow-hidden rounded-sm bg-gray-50 group aspect-[1/1]">
+                    <div
+                        class="absolute inset-0 transition-opacity duration-200 bg-white opacity-0 group-hover group-hover:opacity-50"
+                    ></div>
 
-                <Thumbnail :file="file" @remove="removeSelectedFiles(index)" />
+                    <Thumbnail :file="file" @remove="removeSelectedFiles(index)" />
+                </div>
+                <input
+                    v-if="!urlOnly && file && typeof file === 'object' && file.type !== 'dir'"
+                    :value="file.alt || ''"
+                    type="text"
+                    class="w-full px-2 py-1 text-xs border border-gray-300 rounded bg-white focus:border-[#005EA4] focus:outline-none"
+                    placeholder="Alt ảnh (SEO)..."
+                    @input="updateFileAlt(index, $event.target.value)"
+                />
             </div>
             <div
                 class="relative col-span-1 group"
@@ -29,10 +39,20 @@
     </template>
     <template v-else>
         <template v-if="Array.isArray(files) && files.length > 0">
-            <div
-                class="relative flex items-center h-full max-w-xs overflow-hidden border rounded-sm bg-gray-50 group"
-            >
-                <Thumbnail :file="files[0]" @remove="removeSelectedFiles" />
+            <div class="flex flex-col max-w-xs gap-1.5">
+                <div
+                    class="relative flex items-center h-full overflow-hidden border rounded-sm bg-gray-50 group"
+                >
+                    <Thumbnail :file="files[0]" @remove="removeSelectedFiles" />
+                </div>
+                <input
+                    v-if="!urlOnly && files[0] && typeof files[0] === 'object' && files[0].type !== 'dir'"
+                    :value="files[0].alt || ''"
+                    type="text"
+                    class="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded bg-white focus:border-[#005EA4] focus:outline-none"
+                    placeholder="Nhập văn bản thay thế (Image Alt SEO)..."
+                    @input="updateFileAlt(0, $event.target.value)"
+                />
             </div>
         </template>
         <template v-else>
@@ -228,6 +248,20 @@ export default {
                 } else {
                     this.$emit("change", this.files[0]);
                 }
+            }
+        },
+        updateFileAlt(index, altValue) {
+            if (!Array.isArray(this.files) || !this.files[index] || typeof this.files[index] !== "object") {
+                return;
+            }
+            const nextFiles = this.files.map((item, idx) =>
+                idx === index ? { ...item, alt: altValue } : item
+            );
+            this.files = nextFiles;
+            if (this.multiple) {
+                this.$emit("change", nextFiles);
+            } else {
+                this.$emit("change", nextFiles[0]);
             }
         },
         editFileUpdate() {

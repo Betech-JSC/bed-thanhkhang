@@ -30,10 +30,9 @@
                 </button>
             </div>
 
-            <!-- NỘI DUNG TABS VỚI HIỆU ỨNG TRƯỢT NGANG TRANSLATE-X (ZERO WHITE-OUT) -->
+            <!-- NỘI DUNG TABS (v-show giữ nguyên toàn bộ specs & link tải PDF trong SSR HTML cho SEO/P1-5) -->
             <div class="overflow-hidden">
                 <div
-                    :key="activeTab"
                     :class="[
                         'pdp-tab-panel',
                         hasInteractedTab
@@ -44,10 +43,11 @@
                     ]"
                 >
                     <div
-                        v-if="activeTab === 'overview'"
+                        v-show="activeTab === 'overview'"
                         id="pdp-panel-overview"
                         role="tabpanel"
                         aria-labelledby="pdp-tab-overview"
+                        :aria-hidden="activeTab !== 'overview' ? 'true' : undefined"
                         class="w-full max-w-[950px] flex flex-col gap-3"
                     >
                         <h2 class="text-[18px] md:text-[20px] font-bold leading-[1.6] text-[#001932] break-words">
@@ -114,19 +114,21 @@
                         </p>
                     </div>
                     <div
-                        v-else-if="activeTab === 'specs'"
+                        v-show="activeTab === 'specs'"
                         id="pdp-panel-specs"
                         role="tabpanel"
                         aria-labelledby="pdp-tab-specs"
+                        :aria-hidden="activeTab !== 'specs' ? 'true' : undefined"
                         class="w-full"
                     >
                         <SpecTable :specifications="resolvedSpecifications" />
                     </div>
                     <div
-                        v-else
+                        v-show="activeTab === 'drawings'"
                         id="pdp-panel-drawings"
                         role="tabpanel"
                         aria-labelledby="pdp-tab-drawings"
+                        :aria-hidden="activeTab !== 'drawings' ? 'true' : undefined"
                         class="w-full flex flex-col gap-6 md:gap-8"
                     >
                         <!-- Lưới ảnh bản vẽ kỹ thuật -->
@@ -152,6 +154,8 @@
                                     <img
                                         :src="img.url"
                                         :alt="img.alt"
+                                        width="1200"
+                                        height="900"
                                         class="w-full h-auto max-h-[672px] object-contain select-none"
                                         loading="lazy"
                                         decoding="async"
@@ -455,7 +459,7 @@
                         >
                             <div class="bg-white rounded-[4px] p-2 sm:p-4 max-h-[86vh] overflow-auto shadow-2xl">
                                 <img
-                                    :src="img.url"
+                                    :src="img.fullUrl || img.url"
                                     :alt="img.alt"
                                     class="max-w-full max-h-[80vh] w-auto h-auto object-contain select-none"
                                 />
@@ -800,8 +804,10 @@ const drawingImages = computed(() => {
             ? `${currentTitle.value} - ${translate('Bản vẽ kỹ thuật')} ${list.length + 1}`
             : `${translate('Bản vẽ kỹ thuật')} ${list.length + 1}`
 
+        const fullUrl = isObj && item.full_url ? normalizeImageUrl(item.full_url) || url : url
         list.push({
             url,
+            fullUrl,
             alt:
                 rawAlt &&
                 rawAlt !== currentTitle.value &&
@@ -815,12 +821,18 @@ const drawingImages = computed(() => {
 })
 
 const attachedDocuments = computed(() => {
-    const rawDocs =
+    const linkedDocs =
         Array.isArray(props.product?.documents) && props.product.documents.length > 0
             ? props.product.documents
             : Array.isArray(props.product?.posts)
             ? props.product.posts
             : []
+    const directDocs = Array.isArray(props.product?.pdp_metadata?.documents)
+        ? props.product.pdp_metadata.documents
+        : []
+
+    const rawDocs = [...linkedDocs, ...directDocs]
+    const seen = new Set()
 
     return rawDocs
         .map((doc, idx) => {
@@ -829,8 +841,12 @@ const attachedDocuments = computed(() => {
             if (!title) return null
             const downloadUrl = normalizeActionUrl(doc.download_url || doc.file_url || '')
             const url = normalizeActionUrl(doc.url || doc.link || '') || downloadUrl
-            const hasFile = Boolean(doc.has_file && downloadUrl)
+            const hasFile = Boolean((doc.has_file || doc.file_url) && downloadUrl)
             const isInternalLink = Boolean(url && url.startsWith('/') && !url.startsWith('//'))
+
+            const dedupeKey = (downloadUrl || url || title).toLowerCase()
+            if (seen.has(dedupeKey)) return null
+            seen.add(dedupeKey)
 
             return {
                 key: `pdp-doc-${doc.id ?? idx}-${doc.slug || title}`,

@@ -13,9 +13,13 @@
                     >
                         <img
                             :src="resolvedLogoUrl"
+                            :srcset="resolvedLogoSrcset || undefined"
+                            sizes="(max-width: 1023px) 138px, 203px"
                             :alt="companyName || ''"
                             width="203"
                             height="68"
+                            loading="lazy"
+                            decoding="async"
                             class="w-full h-full object-contain object-left"
                             @error="onLogoError"
                         />
@@ -306,6 +310,13 @@ export default {
             if (this.logoFallbackStage > 0) return ''
             return this.cmsLogoUrl
         },
+        resolvedLogoSrcset() {
+            const url = this.resolvedLogoUrl
+            if (url && /\/assets\/images\/logo\/logo-thanhkhang\.webp(?:$|\?)/i.test(url)) {
+                return '/assets/images/logo/logo-thanhkhang-240w.webp 240w, /assets/images/logo/logo-thanhkhang.webp 480w'
+            }
+            return ''
+        },
         companyName() {
             return (
                 this.siteConfig.general_business_name ||
@@ -354,30 +365,42 @@ export default {
             return this.siteConfig.tax_code || this.siteConfig.general_tax_code || this.siteConfig.mst || ''
         },
         footerCategoryLinks() {
-            const raw = Array.isArray(this.siteConfig?.product_categories)
-                ? this.siteConfig.product_categories
-                : this.$page?.props?.product_categories || this.$page?.props?.data?.product_categories || []
+            const raw =
+                this.$page?.props?.product_categories ||
+                (Array.isArray(this.siteConfig?.product_categories) ? this.siteConfig.product_categories : null) ||
+                this.$page?.props?.data?.product_categories ||
+                []
             if (!Array.isArray(raw) || raw.length === 0) return []
             const base = this.safeRoute(
                 'products.index',
                 undefined,
                 this.currentLocale === 'en' ? '/en/products' : '/san-pham'
             )
+                .split('?')[0]
+                .replace(/\/+$/, '')
             return raw
                 .filter((cat) => cat && (cat.title || cat.name) && !(Number(cat.parent_id) > 0))
                 .slice(0, 6)
-                .map((cat) => ({
-                    title: cat.title || cat.name,
-                    href:
-                        (typeof cat.url === 'string' && cat.url.trim()) ||
-                        (cat.slug ? `${base}?category=${encodeURIComponent(cat.slug)}` : base),
-                }))
+                .map((cat) => {
+                    let href = ''
+                    if (typeof cat.url === 'string' && cat.url.trim() && !cat.url.includes('?category=')) {
+                        const stripped = cat.url.trim().replace(/^https?:\/\/[^/]+/i, '')
+                        href = stripped ? (stripped.startsWith('/') ? stripped : `/${stripped}`) : ''
+                    }
+                    if (!href) {
+                        href = cat.slug ? `${base}/${encodeURIComponent(cat.slug)}` : base
+                    }
+                    return {
+                        title: cat.title || cat.name,
+                        href,
+                    }
+                })
         },
         displayHotline() {
             return (
                 this.hotline ||
-                this.siteConfig.hotline ||
                 this.siteConfig.general_phone ||
+                this.siteConfig.hotline ||
                 this.siteConfig.phone ||
                 ''
             )
@@ -448,7 +471,10 @@ export default {
         },
         policyLinks() {
             const cmsPolicies =
-                this.$page?.props?.configs?.policies || this.$page?.props?.data?.policies || []
+                this.$page?.props?.policies ||
+                this.$page?.props?.configs?.policies ||
+                this.$page?.props?.data?.policies ||
+                []
 
             if (!Array.isArray(cmsPolicies) || cmsPolicies.length === 0) {
                 return []

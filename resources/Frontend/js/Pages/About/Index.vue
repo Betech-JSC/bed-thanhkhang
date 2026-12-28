@@ -30,7 +30,18 @@
         <!-- Figma Frame 1171:41894 — About Us Thành Khang (5 Dynamic CMS Sections) -->
         <template v-else>
             <!-- Section 1: Hero Banner (Figma Node 1171:41895 — CMS BANNER_ABOUT_HERO) -->
-            <AboutHeroSection :hero-banner="heroBanner" />
+            <AboutHeroSection v-if="hasHeroContent" :hero-banner="heroBanner" />
+            <section
+                v-else
+                id="about-hero-fallback"
+                class="w-full bg-[#00284B] py-10 md:py-14"
+            >
+                <div class="app-container-wide">
+                    <h1 class="font-bold text-[28px] leading-[36px] md:text-[36px] md:leading-[48px] text-white uppercase">
+                        {{ isEn ? 'About Thanh Khang' : 'Giới thiệu Thành Khang' }}
+                    </h1>
+                </div>
+            </section>
 
             <!-- Section 2: Câu chuyện Thành Khang (Figma Node 1171:41928 — CMS storySection) -->
             <AboutStorySection :story-section="storySection" />

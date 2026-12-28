@@ -36,6 +36,51 @@
                     />
                 </div>
             </div>
+            <!-- E-E-A-T Tác giả & Người duyệt bài (P2-3) -->
+            <div class="card">
+                <div class="card-header">Thông tin chuyên môn (E-E-A-T)</div>
+                <div class="card-body space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <Field
+                            v-model="form.author_name"
+                            :field="{
+                                type: 'text',
+                                name: 'author_name',
+                                label: 'Tác giả (Author)',
+                                placeholder: 'VD: Kỹ sư Nguyễn Văn A - Thành Khang',
+                            }"
+                        />
+                        <Field
+                            v-model="form.reviewer_name"
+                            :field="{
+                                type: 'text',
+                                name: 'reviewer_name',
+                                label: 'Người duyệt chuyên môn (Reviewer)',
+                                placeholder: 'VD: ThS. Trần Văn B - Trưởng phòng Kỹ thuật',
+                            }"
+                        />
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <Field
+                            v-model="form.reviewer_title"
+                            :field="{
+                                type: 'text',
+                                name: 'reviewer_title',
+                                label: 'Chức danh người duyệt (tùy chọn)',
+                                placeholder: 'VD: Kỹ sư trưởng cơ khí',
+                            }"
+                        />
+                        <Field
+                            v-model="form.content_updated_at"
+                            :field="{
+                                type: 'date',
+                                name: 'content_updated_at',
+                                label: 'Ngày cập nhật nội dung (để trống dùng ngày sửa gần nhất)',
+                            }"
+                        />
+                    </div>
+                </div>
+            </div>
             <SeoFields :modelValue="form" @update:modelValue="form = $event" />
         </template>
         <template #aside="{ form }">
@@ -124,6 +169,20 @@
                             source: {
                                 model: 'App\\Models\\Post\\Post',
                                 method: 'getPosts',
+                                only: ['id', 'title'],
+                            },
+                        }"
+                    />
+                    <Field
+                        v-model="form.products"
+                        :field="{
+                            type: 'select_multiple',
+                            name: 'products',
+                            label: 'Sản phẩm liên quan',
+                            labelBy: 'title',
+                            source: {
+                                model: 'App\\Models\\Product\\Product',
+                                method: 'getProducts',
                                 only: ['id', 'title'],
                             },
                         }"

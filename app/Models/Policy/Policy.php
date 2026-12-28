@@ -97,6 +97,23 @@ class Policy extends BaseModel
         return $this->status === self::STATUS_ACTIVE;
     }
 
+    public function transformNav(): array
+    {
+        $locale = current_locale();
+        $slug = $this->seo_slug ?? $this->slug;
+        $routeName = $locale . '.policies.show';
+        $relativeUrl = (!empty($slug) && Route::has($routeName))
+            ? route($routeName, ['slug' => $slug], false)
+            : ($this->current_url ?: null);
+
+        return [
+            'id' => $this->id,
+            'title' => $this->title,
+            'slug' => $slug,
+            'url' => $relativeUrl,
+        ];
+    }
+
     public function transform()
     {
         $transVi = $this->translate('vi');

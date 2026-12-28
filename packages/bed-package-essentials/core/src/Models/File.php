@@ -25,6 +25,22 @@ class File
         'others' => 10,
     ];
 
+    public const RASTER_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+
+    public const RASTER_IMAGE_MIMES = [
+        'image/jpeg',
+        'image/jpg',
+        'image/png',
+        'image/webp',
+        'image/gif',
+    ];
+
+    public const RESPONSIVE_WIDTHS = [400, 800, 1200, 1600];
+
+    public const DEFAULT_WEBP_QUALITY = 80;
+
+    public const DRAWING_WEBP_QUALITY = 85;
+
     public function __construct($path = '/', $disk = null)
     {
         $this->path = $path;
@@ -193,14 +209,17 @@ class File
             $clientName = $file->getClientOriginalName();
             $clientSize = $file->getSize(); // bytes
             $clientSizeMB = round($clientSize / 1024 / 1024, 2);
-            $clientMime = $file->getClientMimeType();
+            $clientMime = strtolower((string) ($file->getMimeType() ?: $file->getClientMimeType()));
+            $clientExt = strtolower((string) $file->getClientOriginalExtension());
             $originalName = pathinfo($clientName, PATHINFO_FILENAME);
-            $fileName = $originalName . '.webp';
+            $baseSlug = Str::slug($originalName) ?: 'file';
+            $hash8 = substr(sha1_file($file->getRealPath()) ?: md5($clientName . microtime(true)), 0, 8);
             $contextBase = [
                 'client_name' => $clientName,
                 'size_bytes' => $clientSize,
                 'size_mb' => $clientSizeMB,
                 'mime' => $clientMime,
+                'extension' => $clientExt,
                 'target_disk' => $this->disk,
                 'target_folder' => $this->path,
             ];
@@ -217,25 +236,42 @@ class File
                         $failureFiles[] = $clientName;
                         continue;
                     }
-                } else {
-                    // fallback: basic mime check
-                    if (strpos($clientMime, 'image/') !== 0) {
-                        logger()->warning('File is not image, skipped', $contextBase);
-                        $failureFiles[] = $clientName;
-                        continue;
-                    }
                 }
 
-                // Load image
-                $image = Image::make($file->getRealPath());
+                // Guard Image::make() strictly to raster images (skip svg, pdf, mp4, docs, etc.)
+                $isRasterImage = in_array($clientExt, self::RASTER_IMAGE_EXTENSIONS, true)
+                    && in_array($clientMime, self::RASTER_IMAGE_MIMES, true);
 
-                // Resize if too large in dimensions
-                $maxDimension = 3000;
+                if (!$isRasterImage) {
+                    $safeExt = preg_replace('/[^a-z0-9]/', '', $clientExt);
+                    $nonRasterName = $baseSlug . '-' . $hash8 . ($safeExt !== '' ? '.' . $safeExt : '');
+                    $storedPath = $this->storage->putFileAs($this->path, $file, $nonRasterName);
+
+                    if ($storedPath) {
+                        $successFiles[] = static_url($storedPath, [], false);
+                        logger()->info('Stored non-raster file directly', $contextBase + [
+                            'target_path' => $storedPath,
+                            'time_ms' => round((microtime(true) - $startTime) * 1000, 2),
+                        ]);
+                    } else {
+                        logger()->error('Storage putFileAs returned false for non-raster file', $contextBase);
+                        $failureFiles[] = $clientName;
+                    }
+                    continue;
+                }
+
+                // Load raster image via Intervention\Image
+                $image = Image::make($file->getRealPath());
+                $isDrawing = (bool) preg_match('/(drawing|ban-ve|diagram|schematic|sheet)/i', $originalName);
+
+                // Resize oversized images while keeping technical drawings crisp up to 2400px
+                $maxDimension = $isDrawing ? 2400 : 1920;
                 if ($image->width() > $maxDimension || $image->height() > $maxDimension) {
                     logger()->info('Resizing image for memory/performance', $contextBase + [
                         'orig_width' => $image->width(),
                         'orig_height' => $image->height(),
                         'max_dimension' => $maxDimension,
+                        'is_drawing' => $isDrawing,
                     ]);
                     $image->resize($maxDimension, $maxDimension, function ($constraint) {
                         $constraint->aspectRatio();
@@ -243,52 +279,73 @@ class File
                     });
                 }
 
-                // Nén & encode webp loop
-                $targetBytes = 300 * 1024; // 300 KB
-                $quality = 90;
-                $minQuality = 20;
-                $attempts = 0;
-                $maxAttempts = 8;
+                $finalWidth = $image->width();
+                $fileName = $baseSlug . '-' . $hash8 . '.webp';
+                $targetFolder = rtrim($this->path, '/');
 
-                $contents = (string) $image->encode('webp', $quality);
+                if ($isDrawing) {
+                    // Keep technical drawings sharp (quality 85, no aggressive degradation)
+                    $quality = self::DRAWING_WEBP_QUALITY;
+                    $attempts = 0;
+                    $contents = (string) $image->encode('webp', $quality);
+                } else {
+                    // Standard content images: quality 80 targeting < 200 KB
+                    $targetBytes = 200 * 1024;
+                    $quality = self::DEFAULT_WEBP_QUALITY;
+                    $minQuality = 68;
+                    $attempts = 0;
+                    $maxAttempts = 4;
 
-                while (strlen($contents) > $targetBytes && $quality > $minQuality && $attempts < $maxAttempts) {
-                    $attempts++;
-                    $quality = max($minQuality, $quality - 10);
                     $contents = (string) $image->encode('webp', $quality);
 
-                    if (strlen($contents) > $targetBytes && $quality <= $minQuality) {
-                        $image->resize(
-                            intval($image->width() * 0.9),
-                            intval($image->height() * 0.9),
-                            function ($constraint) {
-                                $constraint->aspectRatio();
-                                $constraint->upsize();
-                            }
-                        );
+                    while (strlen($contents) > $targetBytes && $quality > $minQuality && $attempts < $maxAttempts) {
+                        $attempts++;
+                        $quality = max($minQuality, $quality - 4);
                         $contents = (string) $image->encode('webp', $quality);
                     }
                 }
 
-                // Build final path
-                $path = rtrim($this->path, '/') . '/' . $fileName;
-
-                // Before writing, log memory usage
-                $memoryBefore = memory_get_usage();
-                $peakBefore = memory_get_peak_usage();
+                // Build final hashed path (safe for 30d-1y immutable caching)
+                $path = ($targetFolder === '' ? '' : $targetFolder . '/') . $fileName;
 
                 logger()->debug('Attempting to store file to storage', $contextBase + [
                     'target_path' => $path,
                     'encoded_size' => strlen($contents),
                     'quality_used' => $quality,
                     'attempts' => $attempts,
-                    'memory_before' => $memoryBefore,
-                    'peak_before' => $peakBefore,
                 ]);
 
                 $stored = $this->storage->put($path, $contents);
 
                 if ($stored) {
+                    // Auto-generate responsive WebP width variants (400w, 800w, 1200w, 1600w)
+                    $variantQuality = $isDrawing ? self::DRAWING_WEBP_QUALITY : self::DEFAULT_WEBP_QUALITY;
+                    $generatedVariants = [];
+                    foreach (self::RESPONSIVE_WIDTHS as $variantWidth) {
+                        if ($finalWidth <= $variantWidth) {
+                            continue;
+                        }
+                        try {
+                            $variantImg = clone $image;
+                            $variantImg->resize($variantWidth, null, function ($constraint) {
+                                $constraint->aspectRatio();
+                                $constraint->upsize();
+                            });
+                            $variantPath = ($targetFolder === '' ? '' : $targetFolder . '/')
+                                . $baseSlug . '-' . $hash8 . '-' . $variantWidth . 'w.webp';
+                            $variantContents = (string) $variantImg->encode('webp', $variantQuality);
+                            if ($this->storage->put($variantPath, $variantContents)) {
+                                $generatedVariants[] = $variantWidth . 'w';
+                            }
+                        } catch (\Throwable $variantError) {
+                            logger()->warning('Failed to generate responsive image variant', [
+                                'source_path' => $path,
+                                'width' => $variantWidth,
+                                'error' => $variantError->getMessage(),
+                            ]);
+                        }
+                    }
+
                     $successFiles[] = static_url($path, [], false);
                     $timeMs = round((microtime(true) - $startTime) * 1000, 2);
                     logger()->info('Stored file successfully', $contextBase + [
@@ -296,23 +353,13 @@ class File
                         'final_size_bytes' => strlen($contents),
                         'quality' => $quality,
                         'attempts' => $attempts,
+                        'variants' => $generatedVariants,
                         'time_ms' => $timeMs,
                     ]);
                 } else {
-                    // lưu thất bại
                     logger()->error('Storage put returned false', $contextBase + [
                         'target_path' => $path,
                     ]);
-
-                    // Optional: lưu bản tạm để debug (bật khi cần)
-                    // try {
-                    //     $tmpPath = '/tmp/debug_upload_' . time() . '_' . uniqid() . '.webp';
-                    //     file_put_contents($tmpPath, $contents);
-                    //     logger()->error('Wrote debug temp file for failed store', ['tmp' => $tmpPath]);
-                    // } catch (\Throwable $tw) {
-                    //     logger()->error('Failed to write debug temp file', ['err' => $tw->getMessage()]);
-                    // }
-
                     $failureFiles[] = $clientName;
                 }
             } catch (\Throwable $e) {
@@ -508,21 +555,21 @@ class File
             }
 
             $image
-                ->encode($options['fm'], 100)
+                ->encode($options['fm'], self::DEFAULT_WEBP_QUALITY)
                 ->save($this->publicStorage->path($cacheFullPath));
 
-            // Set caching headers
+            // Set caching headers (30 days)
             $headers = [
                 'Content-Type' => $contentType,
-                'Cache-Control' => 'max-age=86400',
+                'Cache-Control' => 'public, max-age=2592000',
                 'Last-Modified' => gmdate('D, d M Y H:i:s', $lastModified) . ' GMT',
                 'ETag' => $etag,
             ];
         } else {
-            // Set caching headers
+            // Set caching headers (30 days)
             $headers = [
                 'Content-Type' => $contentType,
-                'Cache-Control' => 'max-age=86400',
+                'Cache-Control' => 'public, max-age=2592000',
             ];
         }
 
@@ -590,7 +637,20 @@ class File
 
     private function fileValidation($file)
     {
-        $mimeType = $file->getMimeType();
+        $blockedExtensions = [
+            'php', 'phtml', 'phar', 'php3', 'php4', 'php5', 'php7', 'php8', 'pht',
+            'shtml', 'htaccess', 'sh', 'bash', 'exe', 'bat', 'cmd', 'jsp', 'asp', 'aspx',
+        ];
+        $extension = strtolower((string) $file->getClientOriginalExtension());
+        if ($extension !== '' && in_array($extension, $blockedExtensions, true)) {
+            return false;
+        }
+
+        $mimeType = strtolower((string) $file->getMimeType());
+        if (str_contains($mimeType, 'php') || str_contains($mimeType, 'x-executable') || str_contains($mimeType, 'x-sh')) {
+            return false;
+        }
+
         $maxSize = self::MAX_SIZE_LIST['others'];
         foreach (self::MAX_SIZE_LIST as $key => $size) {
             if (str_contains($mimeType, $key)) {

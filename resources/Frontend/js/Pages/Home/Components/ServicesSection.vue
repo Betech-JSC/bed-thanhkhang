@@ -34,7 +34,11 @@
                 />
                 <img
                     :src="bannerUrl"
+                    :srcset="trust?.banner?.srcset || undefined"
+                    sizes="100vw"
                     :alt="trust?.banner?.alt || trust?.heading || ''"
+                    width="1440"
+                    height="578"
                     class="w-full h-full object-cover object-center"
                     loading="lazy"
                     decoding="async"
@@ -66,6 +70,8 @@
                                 <img
                                     :src="bridge.src"
                                     alt=""
+                                    width="227"
+                                    height="102"
                                     class="block w-full h-full max-w-none"
                                     aria-hidden="true"
                                 />
@@ -83,6 +89,8 @@
                             <img
                                 :src="activeDesktopNodes[idx].ring"
                                 alt=""
+                                width="140"
+                                height="140"
                                 class="absolute inset-0 w-[140px] h-[140px] max-w-none pointer-events-none"
                                 aria-hidden="true"
                             />

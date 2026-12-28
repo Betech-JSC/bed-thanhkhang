@@ -32,6 +32,8 @@
                         <img
                             :src="item.imageUrl"
                             :alt="item.imageAlt"
+                            width="160"
+                            height="64"
                             class="max-h-full max-w-[160px] w-auto object-contain"
                             loading="lazy"
                             decoding="async"
@@ -44,6 +46,8 @@
                         <img
                             :src="item.imageUrl"
                             :alt="item.imageAlt"
+                            width="160"
+                            height="64"
                             class="max-h-full max-w-[160px] w-auto object-contain"
                             loading="lazy"
                             decoding="async"

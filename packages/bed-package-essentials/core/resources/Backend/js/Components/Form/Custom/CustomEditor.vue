@@ -128,14 +128,14 @@ export default {
 .tox-statusbar__branding {
     display: none !important;
 }
-.tox-dialog {
+.tox-dialog:has(.tox-dialog__body-iframe) {
     width: 90vw !important;
     max-width: 90vw !important;
     height: 90vh !important;
     max-height: 90vh !important;
 }
 .tox .tox-dialog__footer {
-    margin-bottom: 30px !important;
+    margin-bottom: 12px !important;
 }
 .tox:not(.tox-tinymce-inline) .tox-editor-header {
     box-shadow: none !important;

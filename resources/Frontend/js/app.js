@@ -2,15 +2,13 @@ import MainLayout from '@/Layouts/MainLayout.vue'
 import { createInertiaApp, Head, Link } from '@inertiajs/inertia-vue3'
 import { Inertia } from '@inertiajs/inertia'
 import { InertiaProgress } from '@inertiajs/progress'
-import dayjs from 'dayjs'
-import relativeTime from 'dayjs/plugin/relativeTime'
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers'
 import { createPinia } from 'pinia'
 import { createApp, h } from 'vue'
-import { ObserveVisibility } from 'vue3-observe-visibility'
 import { vScrollReveal } from '@/composables/useScrollReveal.js'
 import {
     createFrontendI18n,
+    loadFrontendLocaleMessages,
     provideFrontendI18n,
     resolveLocaleFromProps,
     syncI18nLocale,
@@ -29,8 +27,6 @@ if (typeof window !== 'undefined') {
         }
     }
 }
-import VuePlyr from 'vue-plyr'
-import 'vue-plyr/dist/vue-plyr.css'
 
 import '../scss/app.scss'
 
@@ -44,10 +40,8 @@ axios.defaults.xsrfHeaderName = 'X-XSRF-TOKEN'
 axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest'
 window.axios = axios
 
-const appName = window.document.getElementsByTagName('title')[0]?.innerText || import.meta.env.VITE_APP_NAME
-
 createInertiaApp({
-    title: (title) => `${title} - ${appName}`,
+    title: (title) => title,
     resolve: (name) => {
         const page = resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob('./Pages/**/*.vue'))
 
@@ -56,21 +50,26 @@ createInertiaApp({
         })
         return page
     },
-    setup({ el, app, props, plugin }) {
+    async setup({ el, app, props, plugin }) {
         const pinia = createPinia()
+        const initialLocale = props.initialPage.props.locale?.current || 'vi'
+        const defaultLocale = props.initialPage.props.locale?.default || 'vi'
+
+        // Dynamically load ONLY the active locale dictionary before mounting
+        await loadFrontendLocaleMessages(initialLocale)
+
         const app_instance = createApp({ render: () => h(app, props) })
             .use(plugin)
             .use(pinia)
-        const i18n = createFrontendI18n(
-            props.initialPage.props.locale?.current || 'vi',
-            props.initialPage.props.locale?.default || 'vi'
-        )
+        const i18n = createFrontendI18n(initialLocale, defaultLocale)
 
-        // Synchronize i18n locale when Inertia navigates
+        // Synchronize & lazy-load target locale dictionary when Inertia navigates
         Inertia.on('navigate', (event) => {
             const nextLocale = resolveLocaleFromProps(event.detail.page.props, '')
             if (nextLocale) {
-                syncI18nLocale(i18n, nextLocale)
+                loadFrontendLocaleMessages(nextLocale).then(() => {
+                    syncI18nLocale(i18n, nextLocale)
+                })
             }
         })
 
@@ -78,10 +77,8 @@ createInertiaApp({
 
         app_instance
             .use(i18n)
-            .use(VuePlyr, { plyr: {} })
             .component('Link', Link)
             .component('Head', Head)
-            .directive('observe-visibility', ObserveVisibility)
             .directive('scroll-reveal', vScrollReveal)
             .mixin({
                 methods: {

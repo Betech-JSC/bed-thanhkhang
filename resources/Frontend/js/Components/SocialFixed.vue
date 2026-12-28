@@ -60,7 +60,8 @@
             <JPicture src="/assets/images/icon-messenger.webp" alt="icon messenger" class="picture-cover" />
         </a>
         <a
-            :href="$page.props.global?.general_zalo || $page.props.global?.zalo || $page.props.global?.social_zalo || 'https://zalo.me/42371340851284318'"
+            v-if="zaloHref"
+            :href="zaloHref"
             target="_blank"
             rel="noopener noreferrer nofollow"
             class="w-12 h-12 rounded-full flex items-center justify-center"
@@ -68,7 +69,8 @@
             <JPicture src="/assets/images/icon-zalo.webp" alt="icon zalo" class="picture-cover" />
         </a>
         <a
-            :href="'tel:' + ($page.props.global?.general_phone || $page.props.global?.hotline || '0967732665')"
+            v-if="cleanPhone"
+            :href="'tel:' + cleanPhone"
             rel="noopener noreferrer nofollow"
             class="w-12 h-12 rounded-full flex items-center justify-center bg-red-fks lg:hover:bg-green-fks duration-300 ease-in-out text-green-fks lg:hover:text-black-fks"
         >
@@ -89,6 +91,17 @@ import Phone from './Icon/Phone.vue'
 
 export default {
     components: { Phone },
+    computed: {
+        cleanPhone() {
+            const g = this.$page?.props?.global || {}
+            const raw = g.general_phone || g.phone || g.hotline || ''
+            return String(raw).replace(/[^\d+]/g, '')
+        },
+        zaloHref() {
+            const g = this.$page?.props?.global || {}
+            return g.general_zalo || g.zalo || g.social_zalo || ''
+        },
+    },
     data() {
         return {
             isShowBtn: false,

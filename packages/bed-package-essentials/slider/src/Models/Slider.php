@@ -154,10 +154,24 @@ class Slider extends BaseModel
 
     public function imageDetail($image)
     {
-        return [
-            'url' => isset($image['path']) ? static_url($image['path']) : null,
+        $url = isset($image['path']) ? static_url($image['path']) : null;
+        if (is_string($url) && function_exists('prefer_local_webp')) {
+            $url = prefer_local_webp($url) ?? $url;
+        }
+        $srcset = (is_string($url) && function_exists('resolve_local_image_srcset'))
+            ? resolve_local_image_srcset($url)
+            : null;
+
+        $detail = [
+            'url' => $url,
             'alt' => $image['alt'] ?? strip_tags($this->title),
         ];
+
+        if ($srcset !== null) {
+            $detail['srcset'] = $srcset;
+        }
+
+        return $detail;
     }
 
     public function scopeSortByPosition($query)

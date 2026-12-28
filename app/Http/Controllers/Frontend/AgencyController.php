@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Models\Post\Post;
+use App\Services\SeoResolver;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Routing\Controller;
@@ -157,14 +158,7 @@ class AgencyController extends Controller
             }
 
             $locale = current_locale();
-            $seo = [
-                'title' => $locale === 'en'
-                    ? 'Contact & RFQ Quotation - Thanh Khang | Industrial Engineering'
-                    : 'Liên Hệ & Báo Giá Kỹ Thuật (RFQ) - Thành Khang',
-                'description' => $locale === 'en'
-                    ? 'Contact Thanh Khang hotline 0967 732 665 or info@dvktthanhkhang.vn for escalator spare parts, industrial chains, and energy saving consultations.'
-                    : 'Liên hệ ngay với Công ty TNHH Thương mại và Dịch vụ Kỹ thuật Thành Khang qua hotline 0967 732 665 hoặc email info@dvktthanhkhang.vn để được tư vấn và nhận báo giá kỹ thuật nhanh chóng.',
-            ];
+            $seo = SeoResolver::forStaticPage('contact', $locale);
 
             if (request()->wantsJson()) {
                 return response()->json(array_merge($data, ['seo' => $seo]));

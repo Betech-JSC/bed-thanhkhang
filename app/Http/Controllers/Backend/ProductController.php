@@ -11,6 +11,10 @@ class ProductController extends Controller
     use HasCrudActions;
     public $model = Product::class;
 
+    public $with = [
+        'form' => ['posts'],
+    ];
+
     private function getTable()
     {
         return 'Products/Products';

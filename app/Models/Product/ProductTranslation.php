@@ -55,6 +55,7 @@ class ProductTranslation extends BaseModel
         'content',
         'ingredient',
         'promotion',
+        'questions',
 
         'seo_meta_title',
         'seo_slug',

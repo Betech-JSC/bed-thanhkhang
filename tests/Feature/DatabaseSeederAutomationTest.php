@@ -294,8 +294,9 @@ class DatabaseSeederAutomationTest extends TestCase
         $productsViJson = $productsViRes->json();
         $this->assertSame('Product/Index', $productsViJson['component']);
         $this->assertNotNull($productsViJson['props']['heroBanner']);
-        $this->assertCount(103, $productsViJson['props']['products']);
-        $this->assertCount(4, $productsViJson['props']['categories']);
+        $this->assertCount(9, $productsViJson['props']['products']);
+        $this->assertSame(103, $productsViJson['props']['pagination']['total']);
+        $this->assertCount(4, $productsViJson['props']['product_categories']);
         $this->assertCount(6, $productsViJson['props']['configs']['policies']);
 
         // 3. GET /en/products
@@ -304,8 +305,9 @@ class DatabaseSeederAutomationTest extends TestCase
         $productsEnJson = $productsEnRes->json();
         $this->assertSame('Product/Index', $productsEnJson['component']);
         $this->assertNotNull($productsEnJson['props']['heroBanner']);
-        $this->assertCount(103, $productsEnJson['props']['products']);
-        $this->assertCount(4, $productsEnJson['props']['categories']);
+        $this->assertCount(9, $productsEnJson['props']['products']);
+        $this->assertSame(103, $productsEnJson['props']['pagination']['total']);
+        $this->assertCount(4, $productsEnJson['props']['product_categories']);
         $this->assertCount(6, $productsEnJson['props']['configs']['policies']);
 
         // 4. GET /tai-lieu

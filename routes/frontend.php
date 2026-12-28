@@ -67,7 +67,9 @@ Route::middleware(['meta_seo', 'opening', 'track_page_view'])->group(function ()
 
         Route::controller(ProductController::class)->group(function () {
             Route::get(Lang::uri('products'), 'index')->name('products.index');
-            Route::get(Lang::uri('products') . '/{slug}', 'show')->name('products.show');
+            Route::get(Lang::uri('products') . '/{category}/{subcategory}', 'subcategory')
+                ->name('products.subcategory');
+            Route::get(Lang::uri('products') . '/{slug}', 'resolveSlug')->name('products.show');
         });
 
         // quy trình cung ứng & hỗ trợ kỹ thuật
@@ -85,4 +87,3 @@ Route::middleware(['meta_seo', 'opening', 'track_page_view'])->group(function ()
         });
     });
 });
-Route::dynamicRedirect();

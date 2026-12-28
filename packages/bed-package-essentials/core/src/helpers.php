@@ -64,6 +64,11 @@ if (!function_exists('to_domain')) {
 if (!function_exists('transform_seo')) {
     function transform_seo($model)
     {
+        $locale = function_exists('current_locale') ? current_locale() : app()->getLocale();
+        if (class_exists(\App\Services\SeoResolver::class)) {
+            return \App\Services\SeoResolver::forModel($model, (string) ($locale ?: 'vi'));
+        }
+
         return [
             'seo_meta_title' => $model->seo_meta_title ?? $model->title ?? env('APP_NAME'),
             'seo_slug' => $model->seo_slug ?? $model->slug,

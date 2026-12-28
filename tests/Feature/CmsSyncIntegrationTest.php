@@ -441,15 +441,14 @@ class CmsSyncIntegrationTest extends TestCase
         $this->assertSame('Home/Index', $viData['component']);
         $this->assertSame('Công ty Kỹ thuật CMS Sync', $viData['props']['global']['general_business_name']);
         $this->assertSame('/storage/cms-logo.png', $viData['props']['global']['general_logo']);
-        $this->assertSame('/storage/cms-logo.png', $viData['props']['global']['logo']);
-        $this->assertSame('https://linkedin.com/company/cms-sync-test', $viData['props']['global']['linkedin']);
+        $this->assertSame('https://linkedin.com/company/cms-sync-test', $viData['props']['global']['general_linkedin']);
         $this->assertSame('VỀ CHÚNG TÔI CMS', $viData['props']['aboutSection']['eyebrow']);
         $this->assertSame('Nhận báo giá kỹ thuật CMS', $viData['props']['contactSection']['title']);
         $this->assertContains('Hero Slide CMS VI', array_column($viData['props']['sliders'], 'title'));
         $this->assertContains('Danh mục Xích tải CMS', array_column($viData['props']['categories'], 'title'));
         $this->assertContains('Bài viết kỹ thuật CMS VI', array_column($viData['props']['featured_posts'], 'title'));
         $this->assertContains('xích thang cuốn TL133', $viData['props']['popular_keywords']);
-        $viPolicy = collect($viData['props']['data']['policies'])->firstWhere('slug', 'chinh-sach-bao-hanh-cms');
+        $viPolicy = collect($viData['props']['configs']['policies'])->firstWhere('slug', 'chinh-sach-bao-hanh-cms');
         $this->assertNotNull($viPolicy);
         $this->assertSame('/chinh-sach/chinh-sach-bao-hanh-cms', $viPolicy['url']);
         $this->assertSame('SEO Title Từ CMS', $viData['props']['seo']['title']);
@@ -470,7 +469,7 @@ class CmsSyncIntegrationTest extends TestCase
         $this->assertContains('Hero Slide CMS EN', array_column($enData['props']['sliders'], 'title'));
         $this->assertContains('CMS Conveyor Chains', array_column($enData['props']['categories'], 'title'));
         $this->assertContains('CMS Technical Article EN', array_column($enData['props']['featured_posts'], 'title'));
-        $enPolicy = collect($enData['props']['data']['policies'])->firstWhere('slug', 'cms-warranty-policy');
+        $enPolicy = collect($enData['props']['configs']['policies'])->firstWhere('slug', 'cms-warranty-policy');
         $this->assertNotNull($enPolicy);
         $this->assertSame('/en/policies/cms-warranty-policy', $enPolicy['url']);
     }
@@ -740,10 +739,9 @@ class CmsSyncIntegrationTest extends TestCase
         $this->assertSame([], $viData['props']['categories']);
         $this->assertSame([], $viData['props']['featured_posts']);
         $this->assertSame([], $viData['props']['configs']['policies']);
-        $this->assertSame([], $viData['props']['configs']['product_categories']);
-        $this->assertSame('', $viData['props']['configs']['tax_code']);
-        $this->assertSame('', $viData['props']['configs']['general_tax_code']);
-        $this->assertSame('', $viData['props']['configs']['general_logo']);
+        $this->assertSame([], $viData['props']['product_categories']);
+        $this->assertSame('', $viData['props']['global']['general_tax_code']);
+        $this->assertSame('', $viData['props']['global']['general_logo']);
 
         // 2. Standard HTML request on VI Home (/)
         $htmlViRes = $this->get('/');

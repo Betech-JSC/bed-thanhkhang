@@ -9,7 +9,7 @@
             <JPageError
                 :title="tt('KHÔNG TÌM THẤY TRANG (404)')"
                 :description="tt('Địa chỉ truy cập không tồn tại hoặc đã bị thay đổi. Quý khách vui lòng liên hệ hotline Thành Khang: ')"
-                phone="0967 732 665"
+                :phone="$page.props.global?.general_phone || $page.props.global?.phone || $page.props.global?.hotline || ''"
                 :link="route('home')"
             >
             </JPageError>

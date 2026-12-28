@@ -8,6 +8,7 @@ use App\Models\Post\PostCategory;
 use App\Models\Product\Product;
 use App\Models\Product\ProductCategory;
 use App\Services\AnalyticsTracker;
+use App\Services\SeoResolver;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Cache;
@@ -38,7 +39,7 @@ class DocumentController extends Controller
                     if (Schema::hasTable('posts')) {
                         $documents = Post::query()
                             ->active()
-                            ->whereIn('type', ['RESOURCE', 'CATALOGUE'])
+                            ->whereIn('type', [Post::TYPE_DOCUMENT, 'RESOURCE', 'CATALOGUE'])
                             ->orderByPosition()
                             ->orderBy('id', 'desc')
                             ->get()
@@ -62,6 +63,7 @@ class DocumentController extends Controller
                                 return array_merge($transformed, [
                                     'file_url' => $fileUrl,
                                     'download_url' => $trackedDownloadUrl,
+                                    'has_file' => $fileUrl !== null,
                                 ]);
                             })
                             ->values()
@@ -139,7 +141,11 @@ class DocumentController extends Controller
                             ->get()
                             ->map(function (ProductCategory $cat) use ($normalizeLocalAssetUrl, $productsBasePath, $libraryBasePath, $locale) {
                                 $slug = trim((string) ($cat->seo_slug ?? $cat->slug ?? ''));
-                                $url = $slug !== '' ? ($productsBasePath . '?category=' . urlencode($slug)) : $productsBasePath;
+                                $catUrls = is_array($cat->url) ? $cat->url : [];
+                                $catUrl = $catUrls[strtoupper($locale)] ?? null;
+                                $url = (is_string($catUrl) && trim($catUrl) !== '')
+                                    ? $catUrl
+                                    : ($slug !== '' ? ($productsBasePath . '/' . rawurlencode($slug)) : $productsBasePath);
                                 $librarySlug = $this->resolveDocumentCategoryAlias($slug, $locale);
                                 $libraryUrl = $librarySlug !== '' ? ($libraryBasePath . '?category=' . urlencode($librarySlug)) : $libraryBasePath;
 
@@ -173,42 +179,17 @@ class DocumentController extends Controller
                                     }
                                 }
 
-                                $transformed = $cat->transform();
-                                $childrenArray = array_values(array_map(function ($child) use ($productsBasePath, $normalizeLocalAssetUrl) {
-                                    $childSlug = trim((string) ($child['slug'] ?? ''));
-                                    $childImg = is_array($child['image'] ?? null) ? $child['image'] : [];
-                                    return [
-                                        'id' => $child['id'] ?? null,
-                                        'parent_id' => $child['parent_id'] ?? null,
-                                        'title' => $child['title'] ?? '',
-                                        'name' => $child['name'] ?? ($child['title'] ?? ''),
-                                        'slug' => $childSlug,
-                                        'url' => $childSlug !== '' ? ($productsBasePath . '?category=' . urlencode($childSlug)) : $productsBasePath,
-                                        'description' => $this->decodePlainText(
-                                            isset($child['description']) ? (string) $child['description'] : null
-                                        ),
-                                        'image' => [
-                                            'url' => $normalizeLocalAssetUrl($childImg['url'] ?? null),
-                                            'alt' => $childImg['alt'] ?? ($child['title'] ?? ''),
-                                        ],
-                                    ];
-                                }, $transformed['children'] ?? []));
-
                                 return [
                                     'id' => $cat->id,
-                                    'parent_id' => (int) ($cat->parent_id ?? 0),
                                     'title' => $cat->title,
-                                    'name' => $cat->title,
                                     'slug' => $slug,
                                     'url' => $url,
                                     'library_url' => $libraryUrl,
                                     'description' => $this->decodePlainText($cat->description),
-                                    'position' => $cat->position,
                                     'image' => [
                                         'url' => $resolvedImageUrl,
                                         'alt' => $catImageDetail['alt'] ?? $cat->title,
                                     ],
-                                    'children' => $childrenArray,
                                 ];
                             })
                             ->values()
@@ -222,7 +203,7 @@ class DocumentController extends Controller
                     'heroBanner' => $heroBanner,
                     'documents' => $documents,
                     'product_categories' => $productCategories,
-                    'categories' => $productCategories,
+                    'categories' => [],
                     'documents_library_url' => $libraryBasePath,
                     'ctaBanner' => $ctaBanner,
                 ];
@@ -492,6 +473,9 @@ class DocumentController extends Controller
             return null;
         }
         $url = trim($url);
+        if (function_exists('prefer_local_webp')) {
+            return prefer_local_webp($url);
+        }
         if (str_starts_with($url, '/')) {
             return $url;
         }
@@ -636,81 +620,17 @@ class DocumentController extends Controller
 
     protected function resolveDocumentsSeo(string $locale, callable $normalizeLocalAssetUrl, ?array $candidateUrls = null): ?array
     {
-        $isEn = $locale === 'en';
-        $metaPage = null;
-        try {
-            if (Schema::hasTable('meta_pages')) {
-                $urls = $candidateUrls ?? ($isEn
-                    ? ['/en/documents', 'en/documents']
-                    : ['/tai-lieu', 'tai-lieu']);
-                $metaPage = MetaPage::whereIn('url', $urls)->first();
-            }
-        } catch (\Throwable $e) {
-            $metaPage = null;
-        }
-
-        $global = [];
-        try {
-            if (Schema::hasTable('settings')) {
-                $global = Config::getGeneralSettings($locale);
-            }
-        } catch (\Throwable $e) {
-            $global = [];
-        }
-
-        $pick = static function (...$values): ?string {
-            foreach ($values as $value) {
-                if (is_string($value) && trim($value) !== '') {
-                    return trim($value);
-                }
-            }
-            return null;
-        };
-
-        $title = $pick(
-            $metaPage?->seo_meta_title,
-            $isEn ? ($global['seo_meta_title_en'] ?? null) : null,
-            $global['seo_meta_title'] ?? null,
-            $global['general_site_name'] ?? null
+        $isLibrary = is_array($candidateUrls) && (
+            in_array('/tai-lieu/thu-vien', $candidateUrls, true)
+            || in_array('/en/documents/library', $candidateUrls, true)
         );
-        $description = $pick(
-            $metaPage?->seo_meta_description,
-            $isEn ? ($global['seo_meta_description_en'] ?? null) : null,
-            $global['seo_meta_description'] ?? null,
-            $global['general_description'] ?? null
-        );
-        $keywords = $pick(
-            $metaPage?->seo_meta_keywords,
-            $isEn ? ($global['seo_meta_keywords_en'] ?? null) : null,
-            $global['seo_meta_keywords'] ?? null
-        );
-        $robots = $pick($metaPage?->seo_meta_robots, $global['seo_meta_robots'] ?? null);
-        $canonical = $pick($metaPage?->seo_canonical, $global['seo_canonical'] ?? null);
-
-        $rawImage = $metaPage?->seo_image ?? ($global['seo_image'] ?? null);
-        $resolvedImage = Config::resolveMediaSettingUrl($rawImage);
-        $image = $resolvedImage !== '' ? $normalizeLocalAssetUrl($resolvedImage) : null;
-        $schemas = $metaPage?->seo_schemas ?? null;
-
-        if ($title === null && $description === null && $keywords === null && $image === null && $robots === null && $canonical === null && empty($schemas)) {
-            return null;
+        $seo = SeoResolver::forStaticPage($isLibrary ? 'documents_library' : 'documents', $locale);
+        if (!empty($seo['seo_image'])) {
+            $normalized = $normalizeLocalAssetUrl($seo['seo_image']);
+            $seo['seo_image'] = $normalized;
+            $seo['image'] = $normalized;
         }
-
-        return [
-            'title' => $title,
-            'description' => $description,
-            'keywords' => $keywords,
-            'image' => $image,
-            'robots' => $robots,
-            'canonical' => $canonical,
-            'seo_meta_title' => $title,
-            'seo_meta_description' => $description,
-            'seo_meta_keywords' => $keywords,
-            'seo_image' => $image,
-            'seo_meta_robots' => $robots,
-            'seo_canonical' => $canonical,
-            'seo_schemas' => $schemas,
-        ];
+        return $seo;
     }
 
     protected function resolveDocumentCategoryAlias(string $slug, string $locale): string

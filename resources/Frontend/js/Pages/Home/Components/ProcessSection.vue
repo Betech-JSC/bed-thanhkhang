@@ -11,8 +11,12 @@
             style="mask-image: url('/assets/svg/homepage/process-wave-mask.svg'); -webkit-mask-image: url('/assets/svg/homepage/process-wave-mask.svg'); mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; mask-size: 100% 100%; -webkit-mask-size: 100% 100%; mask-position: center; -webkit-mask-position: center;"
         >
             <img
-                src="/assets/images/homepage/process-wave-bg.png"
+                src="/assets/images/homepage/process-wave-bg.webp"
+                srcset="/assets/images/homepage/process-wave-bg-400w.webp 400w, /assets/images/homepage/process-wave-bg-800w.webp 800w, /assets/images/homepage/process-wave-bg.webp 1440w"
+                sizes="100vw"
                 alt=""
+                width="1440"
+                height="739"
                 class="w-full h-full object-cover object-right"
                 loading="lazy"
                 decoding="async"
@@ -27,7 +31,11 @@
             <picture v-if="bannerUrl" class="block w-full h-full">
                 <img
                     :src="bannerUrl"
+                    :srcset="process?.banner?.srcset || undefined"
+                    sizes="(max-width: 1023px) 100vw, 50vw"
                     :alt="process?.banner?.alt || process?.heading || ''"
+                    width="739"
+                    height="954"
                     class="w-full h-full object-cover object-center"
                     loading="lazy"
                     decoding="async"
@@ -55,7 +63,11 @@
                         />
                         <img
                             :src="bannerUrl"
+                            :srcset="process?.banner?.srcset || undefined"
+                            sizes="100vw"
                             :alt="process?.banner?.alt || process?.heading || ''"
+                            width="739"
+                            height="954"
                             class="w-full h-full object-cover object-center"
                             loading="lazy"
                             decoding="async"
@@ -101,8 +113,12 @@
                     style="mask-image: url('/assets/svg/homepage/process-wave-mask.svg'); -webkit-mask-image: url('/assets/svg/homepage/process-wave-mask.svg'); mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; mask-size: 100% 100%; -webkit-mask-size: 100% 100%; mask-position: center; -webkit-mask-position: center;"
                 >
                     <img
-                        src="/assets/images/homepage/process-wave-bg.png"
+                        src="/assets/images/homepage/process-wave-bg.webp"
+                        srcset="/assets/images/homepage/process-wave-bg-400w.webp 400w, /assets/images/homepage/process-wave-bg-800w.webp 800w, /assets/images/homepage/process-wave-bg.webp 1440w"
+                        sizes="100vw"
                         alt=""
+                        width="1440"
+                        height="739"
                         class="w-full h-full object-fill"
                         loading="lazy"
                         decoding="async"

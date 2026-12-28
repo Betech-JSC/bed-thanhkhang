@@ -550,8 +550,8 @@ const baseInputClass = computed(() => [
 
 const mainProductCategories = computed(() => {
     const raw =
-        pageProps.value?.configs?.product_categories ||
         pageProps.value?.product_categories ||
+        pageProps.value?.configs?.product_categories ||
         pageProps.value?.data?.product_categories ||
         []
 
@@ -571,11 +571,7 @@ const mainProductCategories = computed(() => {
                 id: cat.id ?? null,
                 slug: String(cat.slug || '').trim(),
                 title,
-                children: [
-                    ...(Array.isArray(cat.children) ? cat.children : []),
-                    ...(Array.isArray(cat.nodes) ? cat.nodes : []),
-                    ...(Array.isArray(cat.subcategories) ? cat.subcategories : []),
-                ],
+                children: Array.isArray(cat.children) ? cat.children : [],
             }
         })
         .filter(Boolean)

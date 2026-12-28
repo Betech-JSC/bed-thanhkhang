@@ -32,6 +32,49 @@ class Redirect extends BaseModel implements RedirectModelContract
         'new_url' => 'required|different:old_url',
     ];
 
+    protected static function booted()
+    {
+        static::saving(function (self $model) {
+            if (is_string($model->old_url)) {
+                $trimmed = trim($model->old_url);
+                if ($trimmed !== '' && !preg_match('#^https?://#i', $trimmed)) {
+                    $path = parse_url($trimmed, PHP_URL_PATH) ?? $trimmed;
+                    $query = parse_url($trimmed, PHP_URL_QUERY);
+                    $normalized = '/' . trim((string) $path, '/');
+                    $model->old_url = is_string($query) && $query !== ''
+                        ? $normalized . '?' . $query
+                        : $normalized;
+                }
+            }
+            if (is_string($model->new_url)) {
+                $trimmedNew = trim($model->new_url);
+                if ($trimmedNew !== '' && !preg_match('#^https?://#i', $trimmedNew)) {
+                    $pathNew = parse_url($trimmedNew, PHP_URL_PATH) ?? $trimmedNew;
+                    $queryNew = parse_url($trimmedNew, PHP_URL_QUERY);
+                    $normalizedNew = '/' . trim((string) $pathNew, '/');
+                    $model->new_url = is_string($queryNew) && $queryNew !== ''
+                        ? $normalizedNew . '?' . $queryNew
+                        : $normalizedNew;
+                }
+            }
+        });
+
+        static::saved(function (self $model) {
+            if (!empty($model->old_url) && !empty($model->new_url)) {
+                $model->syncOldRedirects($model, $model->new_url);
+            }
+            if (class_exists(\App\Http\Middleware\HandleDynamicRedirects::class)) {
+                \App\Http\Middleware\HandleDynamicRedirects::clearCache();
+            }
+        });
+
+        static::deleted(function () {
+            if (class_exists(\App\Http\Middleware\HandleDynamicRedirects::class)) {
+                \App\Http\Middleware\HandleDynamicRedirects::clearCache();
+            }
+        });
+    }
+
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
@@ -101,9 +144,16 @@ class Redirect extends BaseModel implements RedirectModelContract
      */
     public static function findValidOrNull($path): ?RedirectModelContract
     {
-        return static::where('old_url', $path === '/' ? $path : trim($path, '/'))
+        $trimmed = trim((string) $path, '/');
+        $candidates = $trimmed === ''
+            ? ['/']
+            : [$trimmed, '/' . $trimmed, '/' . $trimmed . '/'];
+
+        return static::active()
+            ->whereIn('old_url', array_values(array_unique($candidates)))
             ->whereNotNull('new_url')
             ->whereIn('status_code', array_keys(self::getStatuses()))
-            ->latest()->first();
+            ->latest()
+            ->first();
     }
 }

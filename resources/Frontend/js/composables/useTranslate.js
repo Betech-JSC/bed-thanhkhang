@@ -1,15 +1,72 @@
-import { computed, inject } from 'vue'
+import { computed, inject, reactive, ref } from 'vue'
 import { usePage } from '@inertiajs/inertia-vue3'
-import { createI18n } from 'vue-i18n'
-import messages from '@intlify/unplugin-vue-i18n/messages'
-import i18nMessages from '../../../../public/build/locales/i18n.js'
-import viJson from '../../lang/vi.json'
-import enJson from '../../lang/en.json'
 
 const TRANSLATE_I18N_KEY = Symbol('frontend-translate-i18n')
 
 const VIETNAMESE_DIACRITIC_RE =
     /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i
+
+const EXTRA_EN_FALLBACKS = {
+    'Thép hợp kim cường độ cao': 'High-strength Alloy Steel',
+    'Thép carbon nhiệt luyện': 'Heat-treated Carbon Steel',
+    'Thép không gỉ công nghiệp': 'Industrial Stainless Steel',
+    'Liên hệ đặt hàng & báo giá B2B': 'Contact for B2B Orders & Quotes',
+}
+
+// Reactive per-locale dictionary store (populated dynamically on client, synchronously on SSR)
+const loadedDictionaries = reactive({
+    vi: null,
+    en: null,
+})
+
+const pendingLoads = {}
+
+const localeLoaders = {
+    vi: () => import('../../lang/vi.json'),
+    en: () => import('../../lang/en.json'),
+}
+
+export function registerLocaleMessages(locale, dict) {
+    const normalized = normalizeLocaleCode(locale)
+    if (!normalized || !dict || typeof dict !== 'object') return
+    const raw = dict.default && typeof dict.default === 'object' ? dict.default : dict
+    loadedDictionaries[normalized] =
+        normalized === 'en' ? { ...EXTRA_EN_FALLBACKS, ...raw } : { ...raw }
+}
+
+export async function loadFrontendLocaleMessages(locale = 'vi') {
+    const normalized = normalizeLocaleCode(locale)
+    if (loadedDictionaries[normalized]) {
+        return loadedDictionaries[normalized]
+    }
+    const loader = localeLoaders[normalized]
+    if (!loader) {
+        return {}
+    }
+    if (!pendingLoads[normalized]) {
+        pendingLoads[normalized] = loader()
+            .then((mod) => {
+                registerLocaleMessages(normalized, mod)
+                return loadedDictionaries[normalized] || {}
+            })
+            .catch(() => {
+                loadedDictionaries[normalized] = normalized === 'en' ? { ...EXTRA_EN_FALLBACKS } : {}
+                return loadedDictionaries[normalized]
+            })
+            .finally(() => {
+                delete pendingLoads[normalized]
+            })
+    }
+    return pendingLoads[normalized]
+}
+
+function normalizeLocaleCode(raw, fallback = 'vi') {
+    if (typeof raw !== 'string') return fallback
+    const lower = raw.trim().toLowerCase()
+    if (lower === 'en' || lower.startsWith('en-') || lower.startsWith('en_')) return 'en'
+    if (lower === 'vi' || lower.startsWith('vi-') || lower.startsWith('vi_')) return 'vi'
+    return lower || fallback
+}
 
 export function hasVietnameseDiacritics(text) {
     if (typeof text !== 'string' || !text) return false
@@ -46,7 +103,7 @@ function escapeBasicHtml(str) {
 
 /**
  * Translate technical specification labels consistently across PDP sections,
- * normalizing whitespace/colons before looking up via vue-i18n `tt()`.
+ * normalizing whitespace/colons before looking up via `tt()`.
  */
 export function translateSpecLabel(rawLabel, translator = null) {
     const normalized = normalizeTranslateKey(rawLabel)
@@ -103,14 +160,12 @@ export function translateSpecValue(rawValue, translator = null, isEnLocale = fal
         return normalized
     }
 
-    let fallback = normalized
+    return normalized
         .replace(/\b(\d+)\s+hoặc\s+(\d+)\s+dãy\b/gi, '$1 or $2 strands')
         .replace(/\bchưa nhiệt luyện\b/gi, 'non-heat-treated')
         .replace(/\bnhiệt luyện\b/gi, 'heat-treated')
         .replace(/\bKiểu\s*\(type\)/gi, 'Type')
         .replace(/\bbề dày má\b/gi, 'plate thickness')
-
-    return fallback
 }
 
 /**
@@ -163,28 +218,6 @@ export function localizeRichHtmlForLocale(rawHtml, isEnLocale = false, translato
     return localized
 }
 
-const rawMerged = { ...messages, ...i18nMessages }
-
-export const mergedMessages = {
-    ...rawMerged,
-    vi: {
-        ...(rawMerged.vi || {}),
-        ...viJson,
-        ui: {
-            ...(rawMerged.vi?.ui || {}),
-            ...viJson,
-        },
-    },
-    en: {
-        ...(rawMerged.en || {}),
-        ...enJson,
-        ui: {
-            ...(rawMerged.en?.ui || {}),
-            ...enJson,
-        },
-    },
-}
-
 /**
  * Resolve current locale code ('vi' | 'en' | ...) from Inertia page props.
  */
@@ -195,98 +228,100 @@ export function resolveLocaleFromProps(pageProps, fallback = 'vi') {
 }
 
 /**
- * Synchronize a vue-i18n instance's active locale with the given locale string.
+ * Synchronize the active locale code on the lightweight i18n store.
  */
 export function syncI18nLocale(i18n, locale) {
     const target = i18n?.global || i18n
     if (!target || !locale) return
+    const normalized = normalizeLocaleCode(locale)
 
     if (typeof target.locale === 'object' && target.locale !== null && 'value' in target.locale) {
-        if (target.locale.value !== locale) {
-            target.locale.value = locale
+        if (target.locale.value !== normalized) {
+            target.locale.value = normalized
         }
-    } else if (typeof target.locale === 'string' && target.locale !== locale) {
-        target.locale = locale
+    } else if (typeof target.locale === 'string' && target.locale !== normalized) {
+        target.locale = normalized
     }
 }
 
+function lookupInDict(dict, text) {
+    if (!dict || typeof dict !== 'object') return null
+    if (dict.ui && typeof dict.ui === 'object' && dict.ui[text]) {
+        return dict.ui[text]
+    }
+    if (dict[text]) {
+        return dict[text]
+    }
+    if (typeof text === 'string') {
+        if (text.includes('\n')) {
+            const literalSlashN = text.replace(/\r?\n/g, '\\n')
+            if (dict.ui?.[literalSlashN]) return dict.ui[literalSlashN]
+            if (dict[literalSlashN]) return dict[literalSlashN]
+
+            const singleSpaced = text.replace(/\r?\n/g, ' ')
+            if (dict.ui?.[singleSpaced]) return dict.ui[singleSpaced]
+            if (dict[singleSpaced]) return dict[singleSpaced]
+        }
+        const trimmed = text.trim()
+        if (trimmed !== text) {
+            if (dict.ui?.[trimmed]) return dict.ui[trimmed]
+            if (dict[trimmed]) return dict[trimmed]
+        }
+    }
+    return null
+}
+
 /**
- * Translate text against merged UI dictionaries and optional vue-i18n composer,
- * without accessing missing $te properties on component proxy instances.
+ * Translate text against the active locale dictionary without pulling in vue-i18n compiler.
  */
 export function translateMessage(text, locale = 'vi', i18n = null) {
     if (!text) return ''
 
+    const normalized = normalizeLocaleCode(locale)
     const composer = i18n?.global || i18n
-    syncI18nLocale(composer, locale)
+    syncI18nLocale(composer, normalized)
 
-    // 1. Check direct translation map first
-    try {
-        const composerMsgs = composer?.messages?.value?.[locale] || composer?.messages?.[locale]
-        const currentMsgs = composerMsgs || mergedMessages?.[locale]
+    const composerMsgs = composer?.messages?.[normalized]
+    const currentMsgs = composerMsgs || loadedDictionaries[normalized]
 
-        if (currentMsgs?.ui?.[text]) {
-            return currentMsgs.ui[text]
-        }
-        if (currentMsgs?.[text]) {
-            return currentMsgs[text]
-        }
-
-        // Robust newline handling: literal \n, normal space, or trimmed
-        if (typeof text === 'string') {
-            if (text.includes('\n')) {
-                const literalSlashN = text.replace(/\r?\n/g, '\\n')
-                if (currentMsgs?.ui?.[literalSlashN]) {
-                    return currentMsgs.ui[literalSlashN]
-                }
-                const singleSpaced = text.replace(/\r?\n/g, ' ')
-                if (currentMsgs?.ui?.[singleSpaced]) {
-                    return currentMsgs.ui[singleSpaced]
-                }
-            }
-            const trimmed = text.trim()
-            if (trimmed !== text) {
-                if (currentMsgs?.ui?.[trimmed]) {
-                    return currentMsgs.ui[trimmed]
-                }
-                if (currentMsgs?.[trimmed]) {
-                    return currentMsgs[trimmed]
-                }
-            }
-        }
-    } catch (e) {}
-
-    // 2. Vue-i18n composer te / t checks
-    if (composer && typeof composer.te === 'function' && typeof composer.t === 'function') {
-        if (composer.te(`ui.${text}`, locale)) {
-            return composer.t(`ui.${text}`)
-        }
-        if (composer.te(text, locale)) {
-            return composer.t(text)
-        }
+    const hit = lookupInDict(currentMsgs, text)
+    if (hit !== null) {
+        return hit
     }
 
     return text
 }
 
 /**
- * Create a configured vue-i18n instance sharing the merged frontend dictionaries.
+ * Create a lightweight reactive i18n store compatible with Vue plugin `.use(i18n)`
+ * and `provideFrontendI18n()` without bundling `@intlify/message-compiler` or `vue-i18n`.
  */
-export function createFrontendI18n(locale = 'vi', fallbackLocale = 'vi', extraOptions = {}) {
-    return createI18n({
-        locale,
-        fallbackLocale,
-        legacy: false,
-        globalInjection: true,
-        messages: mergedMessages,
-        missingWarn: false,
-        fallbackWarn: false,
-        ...extraOptions,
-    })
+export function createFrontendI18n(locale = 'vi', fallbackLocale = 'vi') {
+    const activeLocale = ref(normalizeLocaleCode(locale))
+    const fallback = normalizeLocaleCode(fallbackLocale)
+
+    const composer = {
+        locale: activeLocale,
+        fallbackLocale: fallback,
+        messages: loadedDictionaries,
+        t(key) {
+            return translateMessage(key, activeLocale.value, composer)
+        },
+        te(key) {
+            return lookupInDict(loadedDictionaries[activeLocale.value], key) !== null
+        },
+    }
+
+    return {
+        global: composer,
+        install(app) {
+            app.config.globalProperties.$i18n = composer
+        },
+    }
 }
 
 /**
- * Provide the active vue-i18n instance to Composition API consumers via inject.
+ * Provide the active i18n store to Composition API consumers via inject.
  */
 export function provideFrontendI18n(appInstance, i18n) {
     appInstance.provide(TRANSLATE_I18N_KEY, i18n)

@@ -10,6 +10,7 @@ use Illuminate\Routing\Controller;
 use App\Models\Post\Post;
 use App\Models\Product\Product;
 use App\Models\Product\ProductCategory;
+use App\Services\SeoResolver;
 use JamstackVietnam\MetaPage\Models\MetaPage;
 use JamstackVietnam\Slider\Models\Slider;
 use Illuminate\Support\Facades\Cache;
@@ -37,6 +38,9 @@ class HomeController extends Controller
                         if (empty($url)) {
                             return null;
                         }
+                        if (function_exists('prefer_local_webp')) {
+                            return prefer_local_webp($url);
+                        }
                         if (str_starts_with($url, '/')) {
                             return $url;
                         }
@@ -50,8 +54,11 @@ class HomeController extends Controller
                         }
                         return $url;
                     };
+                    $resolveSrcset = static fn(?string $url): ?string => function_exists('resolve_local_image_srcset')
+                        ? resolve_local_image_srcset($url)
+                        : null;
 
-                    $sliders = array_values(array_map(function ($slide) use ($normalizeLocalAssetUrl) {
+                    $sliders = array_values(array_map(function ($slide) use ($normalizeLocalAssetUrl, $resolveSrcset) {
                         $slideArr = is_array($slide) ? $slide : (array) $slide;
                         $img = is_array($slideArr['image'] ?? null) ? $slideArr['image'] : [];
                         $imgMobile = is_array($slideArr['image_mobile'] ?? null) ? $slideArr['image_mobile'] : [];
@@ -74,10 +81,12 @@ class HomeController extends Controller
                             'custom_fields' => $slideArr['custom_fields'] ?? null,
                             'image' => [
                                 'url' => $desktopUrl,
+                                'srcset' => $resolveSrcset($desktopUrl),
                                 'alt' => $img['alt'] ?? $fallbackAlt,
                             ],
                             'image_mobile' => [
                                 'url' => $mobileUrl,
+                                'srcset' => $resolveSrcset($mobileUrl),
                                 'alt' => $imgMobile['alt'] ?? ($img['alt'] ?? $fallbackAlt),
                             ],
                         ];
@@ -93,14 +102,16 @@ class HomeController extends Controller
                         $rawAboutGalleryList = [];
                     }
 
-                    $aboutImages = array_values(array_map(function ($item) use ($normalizeLocalAssetUrl) {
+                    $aboutImages = array_values(array_map(function ($item) use ($normalizeLocalAssetUrl, $resolveSrcset) {
                         $itemArr = is_array($item) ? $item : (array) $item;
                         $img = is_array($itemArr['image'] ?? null) ? $itemArr['image'] : [];
                         $fallbackAlt = strip_tags((string) ($itemArr['title'] ?? ''));
+                        $resolvedUrl = $normalizeLocalAssetUrl($img['url'] ?? null);
 
                         return [
                             'id' => $itemArr['id'] ?? null,
-                            'url' => $normalizeLocalAssetUrl($img['url'] ?? null),
+                            'url' => $resolvedUrl,
+                            'srcset' => $resolveSrcset($resolvedUrl),
                             'alt' => $img['alt'] ?? $fallbackAlt,
                             'custom_fields' => $itemArr['custom_fields'] ?? null,
                         ];
@@ -157,6 +168,7 @@ class HomeController extends Controller
                             'custom_fields' => $trustBannerArr['custom_fields'] ?? null,
                             'banner' => [
                                 'url' => $trustBannerDesktopUrl,
+                                'srcset' => $resolveSrcset($trustBannerDesktopUrl),
                                 'mobile_url' => $trustBannerMobileUrl,
                                 'alt' => $trustBannerAlt,
                                 'custom_fields' => $trustBannerArr['custom_fields'] ?? null,
@@ -209,6 +221,7 @@ class HomeController extends Controller
                             'custom_fields' => $processBannerArr['custom_fields'] ?? null,
                             'banner' => [
                                 'url' => $processBannerDesktopUrl,
+                                'srcset' => $resolveSrcset($processBannerDesktopUrl),
                                 'mobile_url' => $processBannerMobileUrl,
                                 'alt' => $processBannerAlt,
                                 'custom_fields' => $processBannerArr['custom_fields'] ?? null,
@@ -225,7 +238,7 @@ class HomeController extends Controller
                         ->ordered()
                         ->take(3)
                         ->get()
-                        ->map(function (Post $post) use ($locale, $postsBasePath, $normalizeLocalAssetUrl) {
+                        ->map(function (Post $post) use ($locale, $postsBasePath, $normalizeLocalAssetUrl, $resolveSrcset) {
                             $transformed = $post->transform();
                             $slug = (string) ($transformed['slug'] ?? $post->seo_slug ?? $post->slug ?? '');
                             $routeName = $locale . '.posts.show';
@@ -248,6 +261,7 @@ class HomeController extends Controller
                             }
 
                             $img = is_array($transformed['image'] ?? null) ? $transformed['image'] : [];
+                            $postImgUrl = $normalizeLocalAssetUrl($img['url'] ?? null);
 
                             return [
                                 'id' => $post->id,
@@ -259,7 +273,8 @@ class HomeController extends Controller
                                 'is_featured' => (bool) $post->is_featured,
                                 'url' => $resolvedUrl,
                                 'image' => [
-                                    'url' => $normalizeLocalAssetUrl($img['url'] ?? null),
+                                    'url' => $postImgUrl,
+                                    'srcset' => $resolveSrcset($postImgUrl),
                                     'alt' => $img['alt'] ?? ($transformed['title'] ?? $post->title ?? ''),
                                 ],
                                 'category' => $transformed['category'] ?? null,
@@ -274,6 +289,7 @@ class HomeController extends Controller
                     if (is_array($rawCategoriesCta) && !empty($rawCategoriesCta)) {
                         $ctaImg = is_array($rawCategoriesCta['image'] ?? null) ? $rawCategoriesCta['image'] : [];
                         $ctaTitle = (string) ($rawCategoriesCta['title'] ?? '');
+                        $ctaImgUrl = $normalizeLocalAssetUrl($ctaImg['url'] ?? null);
                         $categoriesCtaBanner = [
                             'id' => $rawCategoriesCta['id'] ?? null,
                             'title' => $ctaTitle,
@@ -284,7 +300,8 @@ class HomeController extends Controller
                                 ?? ($locale === 'en' ? '/en/products' : '/san-pham'),
                             'custom_fields' => $rawCategoriesCta['custom_fields'] ?? null,
                             'image' => [
-                                'url' => $normalizeLocalAssetUrl($ctaImg['url'] ?? null),
+                                'url' => $ctaImgUrl,
+                                'srcset' => $resolveSrcset($ctaImgUrl),
                                 'alt' => $ctaImg['alt'] ?? strip_tags($ctaTitle),
                             ],
                         ];
@@ -299,9 +316,13 @@ class HomeController extends Controller
                         ->sortByPosition()
                         ->with(['children', 'nodes'])
                         ->get()
-                        ->map(function (ProductCategory $cat) use ($normalizeLocalAssetUrl, $productsBasePath) {
+                        ->map(function (ProductCategory $cat) use ($normalizeLocalAssetUrl, $productsBasePath, $resolveSrcset, $locale) {
                             $slug = (string) ($cat->seo_slug ?? $cat->slug ?? '');
-                            $url = $productsBasePath . '?category=' . urlencode($slug);
+                            $catUrls = is_array($cat->url) ? $cat->url : [];
+                            $resolvedCatUrl = $catUrls[strtoupper($locale)] ?? null;
+                            $url = (is_string($resolvedCatUrl) && trim($resolvedCatUrl) !== '')
+                                ? $resolvedCatUrl
+                                : ($slug !== '' ? $productsBasePath . '/' . rawurlencode($slug) : $productsBasePath);
 
                             // Priority 1: Customer-uploaded category image in DB
                             $resolvedImageUrl = $normalizeLocalAssetUrl($cat->getImageDetail($cat->image)['url'] ?? null);
@@ -328,16 +349,19 @@ class HomeController extends Controller
                             }
 
                             $transformed = $cat->transform();
-                            $childrenArray = array_values(array_map(function ($child) use ($productsBasePath, $normalizeLocalAssetUrl) {
+                            $childrenArray = array_values(array_map(function ($child) use ($productsBasePath, $slug, $normalizeLocalAssetUrl) {
                                 $childSlug = (string) ($child['slug'] ?? '');
                                 $childImg = is_array($child['image'] ?? null) ? $child['image'] : [];
+                                $childUrl = ($slug !== '' && $childSlug !== '')
+                                    ? $productsBasePath . '/' . rawurlencode($slug) . '/' . rawurlencode($childSlug)
+                                    : ($childSlug !== '' ? $productsBasePath . '/' . rawurlencode($childSlug) : $productsBasePath);
                                 return [
                                     'id' => $child['id'] ?? null,
                                     'parent_id' => $child['parent_id'] ?? null,
                                     'title' => $child['title'] ?? '',
                                     'name' => $child['name'] ?? ($child['title'] ?? ''),
                                     'slug' => $childSlug,
-                                    'url' => $productsBasePath . '?category=' . urlencode($childSlug),
+                                    'url' => $childUrl,
                                     'description' => $child['description'] ?? null,
                                     'image' => [
                                         'url' => $normalizeLocalAssetUrl($childImg['url'] ?? null),
@@ -355,6 +379,7 @@ class HomeController extends Controller
                                 'description' => $cat->description,
                                 'image' => [
                                     'url' => $resolvedImageUrl,
+                                    'srcset' => $resolveSrcset($resolvedImageUrl),
                                     'alt' => $cat->title,
                                 ],
                                 'children' => $childrenArray,
@@ -451,65 +476,7 @@ class HomeController extends Controller
 
     protected function resolveHomeSeo(string $locale): ?array
     {
-        $metaPage = null;
-        try {
-            if (Schema::hasTable('meta_pages')) {
-                $targetUrl = $locale === 'en' ? '/en' : '/';
-                $metaPage = MetaPage::where('url', $targetUrl)->first();
-                if (!$metaPage && $locale === 'en') {
-                    $metaPage = MetaPage::where('url', '/')->first();
-                }
-            }
-        } catch (\Throwable $e) {
-            $metaPage = null;
-        }
-
-        $global = [];
-        try {
-            if (Schema::hasTable('settings')) {
-                $global = Config::getGeneralSettings($locale);
-            }
-        } catch (\Throwable $e) {
-            $global = [];
-        }
-
-        $pick = static function (...$values): ?string {
-            foreach ($values as $value) {
-                if (is_string($value) && trim($value) !== '') {
-                    return trim($value);
-                }
-            }
-            return null;
-        };
-
-        $title = $pick($metaPage?->seo_meta_title, $global['seo_meta_title'] ?? null);
-        $description = $pick($metaPage?->seo_meta_description, $global['seo_meta_description'] ?? null);
-        $keywords = $pick($metaPage?->seo_meta_keywords, $global['seo_meta_keywords'] ?? null);
-        $robots = $pick($metaPage?->seo_meta_robots, $global['seo_meta_robots'] ?? null);
-        $canonical = $pick($metaPage?->seo_canonical, $global['seo_canonical'] ?? null);
-
-        $rawImage = $metaPage?->seo_image ?? ($global['seo_image'] ?? null);
-        $image = Config::resolveMediaSettingUrl($rawImage);
-        $image = $image !== '' ? $image : null;
-
-        if ($title === null && $description === null && $keywords === null && $image === null && $robots === null && $canonical === null) {
-            return null;
-        }
-
-        return [
-            'title' => $title,
-            'description' => $description,
-            'keywords' => $keywords,
-            'image' => $image,
-            'robots' => $robots,
-            'canonical' => $canonical,
-            'seo_meta_title' => $title,
-            'seo_meta_description' => $description,
-            'seo_meta_keywords' => $keywords,
-            'seo_image' => $image,
-            'seo_meta_robots' => $robots,
-            'seo_canonical' => $canonical,
-        ];
+        return SeoResolver::forStaticPage('home', $locale);
     }
 
     public function search()

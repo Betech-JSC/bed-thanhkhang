@@ -305,7 +305,7 @@ class DocumentsPageCmsTest extends TestCase
         $this->assertNull($viJson['ctaBanner']['image']['url']);
 
         $this->assertCount(2, $viJson['product_categories']);
-        $this->assertSame('/san-pham?category=linh-kien-thang-cuon', $viJson['product_categories'][0]['url']);
+        $this->assertSame(url('/san-pham/linh-kien-thang-cuon'), $viJson['product_categories'][0]['url']);
         $this->assertSame('/assets/images/documents/sample-chain.png', $viJson['product_categories'][0]['image']['url']);
         $this->assertSame('/san-pham', $viJson['product_categories'][1]['url']);
         $this->assertSame('Tài liệu kỹ thuật CMS VI', $viJson['seo']['title']);
@@ -325,7 +325,7 @@ class DocumentsPageCmsTest extends TestCase
         $this->assertNull($enJson['ctaBanner']['image']['url']);
 
         $this->assertCount(2, $enJson['product_categories']);
-        $this->assertSame('/en/products?category=escalator-spare-parts', $enJson['product_categories'][0]['url']);
+        $this->assertSame(url('/en/products/escalator-spare-parts'), $enJson['product_categories'][0]['url']);
         $this->assertSame(
             'Complete inventory of escalator step chains, passenger conveyor chains, main drive chains, and handrail drive chains from Universal Chains.',
             $enJson['product_categories'][0]['description']

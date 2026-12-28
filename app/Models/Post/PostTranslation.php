@@ -25,6 +25,8 @@ class PostTranslation extends BaseModel
         'take_note',
 
         'author_name',
+        'reviewer_name',
+        'reviewer_title',
         'contact',
         'industry',
         'year',

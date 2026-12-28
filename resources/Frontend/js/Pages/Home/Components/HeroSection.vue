@@ -49,10 +49,13 @@
                         <source
                             v-if="getMobileImage(slide, index)"
                             media="(max-width: 767px)"
-                            :srcset="getMobileImage(slide, index)"
+                            :srcset="getMobileSrcset(slide, index)"
+                            sizes="100vw"
                         />
                         <img
                             :src="getDesktopImage(slide, index)"
+                            :srcset="getDesktopSrcset(slide, index)"
+                            sizes="100vw"
                             :alt="slide.image?.alt || slide.title || ''"
                             class="w-full h-full object-cover object-center select-none"
                             width="1440"
@@ -341,6 +344,26 @@ function getMobileImage(slide, index) {
     )
     if (mobileUrl) return mobileUrl
     return getDesktopImage(slide, index)
+}
+
+function getDesktopSrcset(slide, index) {
+    if (failedImages[index]) return undefined
+    const srcset = slide?.image?.srcset
+    return typeof srcset === 'string' && srcset.trim() ? srcset.trim() : undefined
+}
+
+function getMobileSrcset(slide, index) {
+    if (failedImages[index]) return ''
+    const mobileSrcset = slide?.image_mobile?.srcset
+    if (typeof mobileSrcset === 'string' && mobileSrcset.trim()) {
+        return mobileSrcset.trim()
+    }
+    const desktopSrcset = slide?.image?.srcset
+    const mobileUrl = getMobileImage(slide, index)
+    if (mobileUrl === getDesktopImage(slide, index) && typeof desktopSrcset === 'string' && desktopSrcset.trim()) {
+        return desktopSrcset.trim()
+    }
+    return mobileUrl
 }
 
 function handleImageError(index) {

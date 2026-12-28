@@ -31,14 +31,14 @@
     --color-ink-heading: #00284B;
     /* Form field neutrals (Figma Liên hệ & Quote Popup 1264:49742) */
     --color-field-border: #D6D6D6;
-    --color-field-placeholder: #808080;
+    --color-field-placeholder: #596678;
     --color-field-label: #424242;
     --color-field-required: #FF4749;
 
     --color-gray-800: #202939;
     --color-gray-700: #364152;
     --color-gray-600: #4B5565;
-    --color-gray-500: #697586;
+    --color-gray-500: #526071;
     --color-gray-400: #9AA4B2;
     --color-gray-300: #D6D6D6;
     --color-gray-200: #E3E8EF;
@@ -166,14 +166,6 @@
             font-size: var(--text-h4);
             line-height: var(--leading-h4);
         }
-    }
-
-    @font-face {
-        font-family: 'VCR_OSD_MONO';
-        font-weight: 400;
-        font-style: normal;
-        font-display: swap;
-        src: url('/public/assets/fonts/VCR_OSD_MONO.ttf');
     }
 
 }

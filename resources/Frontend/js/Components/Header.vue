@@ -104,9 +104,12 @@
                 <img
                     v-if="resolvedLogoUrl"
                     :src="resolvedLogoUrl"
+                    :srcset="resolvedLogoSrcset || undefined"
+                    sizes="(max-width: 1023px) 96px, 120px"
                     :alt="companyName || ''"
                     width="120"
                     height="40"
+                    decoding="async"
                     class="w-[96px] h-[32px] lg:w-[120px] lg:h-[40px] object-contain"
                     @error="onLogoError"
                 />
@@ -413,9 +416,13 @@
                             <img
                                 v-if="resolvedLogoUrl"
                                 :src="resolvedLogoUrl"
+                                :srcset="resolvedLogoSrcset || undefined"
+                                sizes="96px"
                                 :alt="companyName || ''"
                                 width="96"
                                 height="32"
+                                loading="lazy"
+                                decoding="async"
                                 class="h-8 w-auto max-w-[140px] object-contain"
                                 @error="onLogoError"
                             />
@@ -675,17 +682,19 @@
         </Transition>
     </Teleport>
 
-    <!-- Search Modal -->
+    <!-- Search Modal (lazy-loaded on first open) -->
     <Teleport to="body">
-        <SearchModal :is-open="isSearchOpen" @close="isSearchOpen = false" />
+        <SearchModal v-if="isSearchOpen" :is-open="isSearchOpen" @close="isSearchOpen = false" />
     </Teleport>
 </template>
 
 <script>
+import { defineAsyncComponent } from 'vue'
 import { Link } from '@inertiajs/inertia-vue3'
 import { Inertia } from '@inertiajs/inertia'
-import SearchModal from '@/Components/SearchModal.vue'
 import { openQuoteModal } from '@/composables/useQuoteModal'
+
+const SearchModal = defineAsyncComponent(() => import('@/Components/SearchModal.vue'))
 
 export default {
     name: 'Header',
@@ -744,7 +753,7 @@ export default {
             return this.siteConfig.general_email || this.siteConfig.email || ''
         },
         contactPhone() {
-            return this.siteConfig.hotline || this.siteConfig.general_phone || this.siteConfig.phone || ''
+            return this.siteConfig.general_phone || this.siteConfig.hotline || this.siteConfig.phone || ''
         },
         cleanPhone() {
             return String(this.contactPhone || '').replace(/[^\d+]/g, '')
@@ -765,10 +774,17 @@ export default {
             if (this.logoFallbackStage > 0) return ''
             return this.cmsLogoUrl
         },
+        resolvedLogoSrcset() {
+            const url = this.resolvedLogoUrl
+            if (url && /\/assets\/images\/logo\/logo-thanhkhang\.webp(?:$|\?)/i.test(url)) {
+                return '/assets/images/logo/logo-thanhkhang-240w.webp 240w, /assets/images/logo/logo-thanhkhang.webp 480w'
+            }
+            return ''
+        },
         productCategories() {
             const rawCategories =
-                this.$page?.props?.configs?.product_categories ||
                 this.$page?.props?.product_categories ||
+                this.$page?.props?.configs?.product_categories ||
                 this.$page?.props?.data?.product_categories ||
                 []
 
@@ -776,18 +792,40 @@ export default {
                 return []
             }
 
-            const baseProductsUrl = this.allProductsHref
+            const baseProductsUrl = (this.allProductsHref || (this.currentLocale === 'en' ? '/en/products' : '/san-pham'))
+                .split('?')[0]
+                .replace(/\/+$/, '')
+            const collapsedWrapperSlugs = new Set([
+                'nhom-xich-bai-do-xe',
+                'xich-bang-tai-hanh-ly-logistics',
+                'quat-tran-cong-nghiep-bldc',
+                'car-parking-lift-chain-group',
+                'baggage-logistics-conveyor-chains',
+                'bldc-hvls-fans',
+            ])
+            const normalizeCategoryHref = (rawUrl) => {
+                if (typeof rawUrl !== 'string') return ''
+                const trimmed = rawUrl.trim()
+                if (!trimmed || trimmed.includes('?category=') || trimmed.includes('&subcategory=')) return ''
+                const stripped = trimmed.replace(/^https?:\/\/[^/]+/i, '')
+                return stripped ? (stripped.startsWith('/') ? stripped : `/${stripped}`) : ''
+            }
             const buildCategoryUrl = (item, rootSlug = '') => {
                 if (!item) return baseProductsUrl
-                if (typeof item.url === 'string' && item.url.trim() !== '') {
-                    return item.url.trim()
+                const directUrl = normalizeCategoryHref(item.url)
+                if (directUrl) {
+                    return directUrl
                 }
                 const slug = item.slug ? String(item.slug).trim() : ''
-                if (rootSlug && slug && rootSlug !== slug) {
-                    return `${baseProductsUrl}?category=${encodeURIComponent(rootSlug)}&subcategory=${encodeURIComponent(slug)}`
+                const cleanRoot = rootSlug ? String(rootSlug).trim() : ''
+                if (cleanRoot && slug) {
+                    if (slug.toLowerCase() === cleanRoot.toLowerCase() || collapsedWrapperSlugs.has(slug.toLowerCase())) {
+                        return `${baseProductsUrl}/${encodeURIComponent(cleanRoot)}`
+                    }
+                    return `${baseProductsUrl}/${encodeURIComponent(cleanRoot)}/${encodeURIComponent(slug)}`
                 }
                 if (slug) {
-                    return `${baseProductsUrl}?category=${encodeURIComponent(slug)}`
+                    return `${baseProductsUrl}/${encodeURIComponent(slug)}`
                 }
                 return baseProductsUrl
             }

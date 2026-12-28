@@ -168,8 +168,11 @@ class Setting extends Model
 
                 'seo_title_separator' => 'nullable',
                 'seo_meta_title' => 'nullable|max:170',
+                'seo_meta_title_en' => 'nullable|max:170',
                 'seo_meta_description' => 'nullable|max:255',
+                'seo_meta_description_en' => 'nullable|max:255',
                 'seo_meta_keywords' => 'nullable',
+                'seo_meta_keywords_en' => 'nullable',
                 'seo_meta_robots' => 'nullable',
                 'seo_canonical' => 'nullable',
                 'seo_image' => 'nullable',

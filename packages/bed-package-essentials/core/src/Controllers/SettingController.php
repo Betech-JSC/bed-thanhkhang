@@ -89,6 +89,21 @@ class SettingController extends Controller
             } elseif (array_key_exists('tax_code', $validated) && !array_key_exists('general_tax_code', $validated)) {
                 $validated['general_tax_code'] = $validated['tax_code'];
             }
+
+            // P2-4: Keep legacy contact aliases strictly synced to single-source general_* settings
+            if (array_key_exists('general_phone', $validated)) {
+                $validated['phone'] = $validated['general_phone'];
+                $validated['hotline'] = $validated['general_phone'];
+            }
+            if (array_key_exists('general_email', $validated)) {
+                $validated['email'] = $validated['general_email'];
+            }
+            if (array_key_exists('general_address', $validated)) {
+                $validated['address'] = $validated['general_address'];
+            }
+            if (array_key_exists('general_address_en', $validated)) {
+                $validated['address_en'] = $validated['general_address_en'];
+            }
         }
 
         settings()->group($id)->set($validated);

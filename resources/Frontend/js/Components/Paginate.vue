@@ -1,38 +1,65 @@
 <template>
-    <div
+    <nav
+        aria-label="Pagination"
         class="flex items-center mx-auto space-x-2 py-2 px-4 rounded-2xl border border-gray-warm-300 bg-gray-warm-100 w-fit"
     >
-        <button
-            :disabled="currentPage === 1"
-            @click="changePage(currentPage - 1)"
+        <span
+            v-if="currentPage <= 1"
+            aria-disabled="true"
+            class="label-2 font-sans text-gray-warm-400 px-[14px] py-2 border border-gray-warm-300 rounded-lg opacity-50 cursor-not-allowed"
+        >
+            Previous
+        </span>
+        <a
+            v-else
+            :href="buildPageHref(currentPage - 1)"
+            rel="prev"
+            @click.prevent="changePage(currentPage - 1)"
             class="label-2 font-sans text-gray-warm-700 px-[14px] py-2 border border-gray-warm-300 rounded-lg"
         >
             Previous
-        </button>
+        </a>
 
-        <button
-            v-for="(page, index) in pagesToShow"
-            :key="index"
-            :disabled="page === '...'"
-            @click="page !== '...' && changePage(page)"
-            :class="{
-                'bg-[#2F49D9] text-white rounded-[20px]': currentPage === page,
-                'bg-transparent text-gray-warm-500': currentPage !== page,
-                'cursor-default': page === '...',
-            }"
-            class="w-10 h-10 flex items-center justify-center text-[14px] font-medium"
+        <template v-for="(page, index) in pagesToShow" :key="index">
+            <span
+                v-if="page === '...'"
+                aria-disabled="true"
+                class="w-10 h-10 flex items-center justify-center text-[14px] font-medium bg-transparent text-gray-warm-500 cursor-default"
+            >
+                {{ page }}
+            </span>
+            <a
+                v-else
+                :href="buildPageHref(page)"
+                :aria-current="currentPage === page ? 'page' : undefined"
+                @click.prevent="changePage(page)"
+                :class="{
+                    'bg-[#2F49D9] text-white rounded-[20px]': currentPage === page,
+                    'bg-transparent text-gray-warm-500': currentPage !== page,
+                }"
+                class="w-10 h-10 flex items-center justify-center text-[14px] font-medium"
+            >
+                {{ page }}
+            </a>
+        </template>
+
+        <span
+            v-if="currentPage >= totalPages"
+            aria-disabled="true"
+            class="label-2 font-sans text-gray-warm-400 px-[14px] py-2 border border-gray-warm-300 rounded-lg opacity-50 cursor-not-allowed"
         >
-            {{ page }}
-        </button>
-
-        <button
-            :disabled="currentPage === totalPages"
-            @click="changePage(currentPage + 1)"
+            Next
+        </span>
+        <a
+            v-else
+            :href="buildPageHref(currentPage + 1)"
+            rel="next"
+            @click.prevent="changePage(currentPage + 1)"
             class="label-2 font-sans text-gray-warm-700 px-[14px] py-2 border border-gray-warm-300 rounded-lg"
         >
             Next
-        </button>
-    </div>
+        </a>
+    </nav>
 </template>
 
 <script>
@@ -80,14 +107,33 @@ export default {
         },
     },
     methods: {
+        buildPageHref(page) {
+            const rawUrl =
+                (typeof window !== 'undefined' && window.location
+                    ? `${window.location.pathname}${window.location.search}`
+                    : '') ||
+                (this.$page?.url || '/')
+            const cleanRaw = String(rawUrl).replace(/^https?:\/\/[^/]+/i, '').split('#')[0]
+            const [rawPath, rawQuery = ''] = cleanRaw.split('?')
+            const pathname = rawPath ? (rawPath.startsWith('/') ? rawPath : `/${rawPath}`) : '/'
+            const params = new URLSearchParams(rawQuery)
+            if (Number(page) > 1) {
+                params.set('page', String(page))
+            } else {
+                params.delete('page')
+            }
+            const qs = params.toString()
+            return qs ? `${pathname}?${qs}` : pathname
+        },
         changePage(page) {
             if (page !== this.currentPage && page >= 1 && page <= this.totalPages) {
                 this.$emit('page-changed', page)
-                // Scroll lên đầu trang
-                window.scrollTo({
-                    top: 0,
-                    behavior: 'smooth', // hoặc 'auto' nếu bạn không muốn hiệu ứng mượt
-                })
+                if (typeof window !== 'undefined') {
+                    window.scrollTo({
+                        top: 0,
+                        behavior: 'smooth',
+                    })
+                }
             }
         },
     },

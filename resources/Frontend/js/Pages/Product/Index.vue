@@ -35,7 +35,7 @@
                         class="hidden lg:block lg:w-[264px] shrink-0 lg:sticky lg:top-[96px]"
                     >
                         <ProductFilter
-                            :categories="categories"
+                            :categories="resolvedCategories"
                             :selected-ids="selectedCategoryIds"
                             :restore-on-reload="isInitialReloadSession"
                             :synced-accordion="sharedAccordionState"
@@ -78,7 +78,7 @@
                                 class="fixed inset-y-0 left-0 z-[1050] lg:hidden w-[85vw] max-w-[320px] bg-[#FAFAFA] border-r border-[#E3E8EF] shadow-2xl h-full overflow-y-auto p-5"
                             >
                                 <ProductFilter
-                                    :categories="categories"
+                                    :categories="resolvedCategories"
                                     :selected-ids="selectedCategoryIds"
                                     :show-mobile-header="true"
                                     :restore-on-reload="isInitialReloadSession"
@@ -106,8 +106,8 @@
                             <div class="w-full min-h-[40px] flex flex-wrap items-center justify-between gap-3">
                                 <!-- Result Count (Figma 979:30449) -->
                                 <p class="text-[14px] leading-[22px] font-normal text-[#364152] font-sans">
-                                    <template v-if="filteredProducts.length > 0">
-                                        {{ tt('Hiển thị') }} {{ displayRangeStart }}–{{ displayRangeEnd }} {{ tt('trên') }} {{ filteredProducts.length }} {{ tt('sản phẩm') }}
+                                    <template v-if="totalFilteredCount > 0">
+                                        {{ tt('Hiển thị') }} {{ displayRangeStart }}–{{ displayRangeEnd }} {{ tt('trên') }} {{ totalFilteredCount }} {{ tt('sản phẩm') }}
                                     </template>
                                     <template v-else>
                                         {{ tt('Hiển thị') }} 0 {{ tt('sản phẩm') }}
@@ -303,11 +303,125 @@
 
                         <!-- Block 2D: Pagination (Figma 979:30473) -->
                         <ProductPagination
-                            v-if="filteredProducts.length > 0"
+                            v-if="totalFilteredCount > 0"
                             :current-page="currentPage"
                             :total-pages="totalPages"
                             @change-page="handlePageChange"
                         />
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- P1-4 & P1-5: Active Category Editorial Block (Description, Specs, Direct PDF Downloads, FAQ — SSR HTML) -->
+        <section
+            v-if="hasCategoryEditorialContent"
+            id="category-editorial-section"
+            class="w-full bg-white border-t border-[#E3E8EF] py-10 md:py-14"
+        >
+            <div class="app-container-narrow flex flex-col gap-8 md:gap-10">
+                <!-- Category Description -->
+                <div v-if="activeCategoryDescription" class="flex flex-col gap-3 max-w-[920px]">
+                    <div class="flex items-center gap-2.5">
+                        <span class="block w-3 h-3 rounded-[2px] bg-[#005EA4] shrink-0" aria-hidden="true" />
+                        <h2 class="text-[18px] md:text-[20px] font-bold leading-[1.5] text-[#00284B]">
+                            {{ activeCategory?.title }}
+                        </h2>
+                    </div>
+                    <div
+                        class="text-[15px] leading-[1.7] text-[#364152] space-y-3 [&_a]:text-[#005EA4] [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+                        v-html="activeCategoryDescription"
+                    />
+                </div>
+
+                <!-- Category Specs Table -->
+                <div v-if="activeCategorySpecs.length > 0" class="flex flex-col gap-3">
+                    <h2 class="text-[18px] font-bold leading-[1.5] text-[#00284B]">
+                        {{ tt('Thông số kỹ thuật tổng quan') }}
+                    </h2>
+                    <div class="overflow-x-auto border border-[#E3E8EF] rounded-[8px]">
+                        <table class="w-full text-left border-collapse text-[14px]">
+                            <tbody>
+                                <tr
+                                    v-for="(spec, sIdx) in activeCategorySpecs"
+                                    :key="`cat-spec-${sIdx}`"
+                                    class="border-b border-[#E3E8EF] last:border-b-0 odd:bg-[#FAFAFA] even:bg-white"
+                                >
+                                    <th class="py-3 px-4 font-semibold text-[#00284B] w-1/3 md:w-[32%]">
+                                        {{ spec.label }}
+                                    </th>
+                                    <td class="py-3 px-4 text-[#364152]">
+                                        {{ spec.value }}
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Category Direct PDF Download Links (P1-5) -->
+                <div v-if="activeCategoryDocuments.length > 0" class="flex flex-col gap-3">
+                    <h2 class="text-[18px] font-bold leading-[1.5] text-[#00284B]">
+                        {{ tt('Tài liệu kỹ thuật & Catalogue PDF') }}
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+                        <a
+                            v-for="doc in activeCategoryDocuments"
+                            :key="doc.id || doc.download_url"
+                            :href="doc.download_url || doc.file_url"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            download
+                            class="group bg-[#FAFAFA] hover:bg-white border border-[#E3E8EF] hover:border-[#005EA4] rounded-[8px] px-4 py-3.5 flex items-center justify-between gap-3 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EA4]"
+                        >
+                            <span class="min-w-0 flex-1 text-[14px] leading-[1.5] font-bold text-[#00284B] group-hover:text-[#005EA4] break-words">
+                                {{ doc.title }}
+                            </span>
+                            <span
+                                class="w-10 h-10 rounded-[8px] bg-[#EEF2F6] group-hover:bg-[#E0ECF8] shrink-0 flex items-center justify-center text-[#005EA4]"
+                                aria-hidden="true"
+                            >
+                                <svg
+                                    width="18"
+                                    height="18"
+                                    viewBox="0 0 40 40"
+                                    fill="none"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    class="w-[18px] h-[18px]"
+                                >
+                                    <path
+                                        d="M35 25V27C35 29.8003 35 31.2004 34.455 32.27C33.9757 33.2108 33.2108 33.9757 32.27 34.455C31.2004 35 29.8003 35 27 35H13C10.1997 35 8.79961 35 7.73005 34.455C6.78924 33.9757 6.02433 33.2108 5.54497 32.27C5 31.2004 5 29.8003 5 27V25M11.6667 16.6667L20 25L28.3333 16.6667M20 25V5"
+                                        stroke="currentColor"
+                                        stroke-width="4"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    />
+                                </svg>
+                            </span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Category FAQ Accordion -->
+                <div v-if="activeCategoryFaqs.length > 0" class="flex flex-col gap-3">
+                    <h2 class="text-[18px] font-bold leading-[1.5] text-[#00284B]">
+                        {{ tt('Câu hỏi thường gặp') }}
+                    </h2>
+                    <div class="divide-y divide-[#E3E8EF] border border-[#E3E8EF] rounded-[8px] bg-[#FAFAFA]">
+                        <details
+                            v-for="(faq, fIdx) in activeCategoryFaqs"
+                            :key="faq.id || `cat-faq-${fIdx}`"
+                            class="group px-4 py-3.5"
+                            :open="fIdx === 0"
+                        >
+                            <summary class="cursor-pointer list-none flex items-center justify-between gap-3 font-semibold text-[15px] text-[#00284B] group-open:text-[#005EA4]">
+                                <span>{{ faq.question }}</span>
+                                <span class="text-[#005EA4] shrink-0 text-[18px] leading-none group-open:rotate-45 transition-transform">+</span>
+                            </summary>
+                            <p class="mt-2.5 text-[14px] leading-[1.65] text-[#4B5565] whitespace-pre-line">
+                                {{ faq.answer }}
+                            </p>
+                        </details>
                     </div>
                 </div>
             </div>
@@ -345,6 +459,10 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    pagination: {
+        type: Object,
+        default: null,
+    },
     categories: {
         type: Array,
         default: () => [],
@@ -357,6 +475,14 @@ const props = defineProps({
         type: Object,
         default: null,
     },
+    activeCategory: {
+        type: Object,
+        default: null,
+    },
+    activeParentCategory: {
+        type: Object,
+        default: null,
+    },
     searchMatchedIds: {
         type: Array,
         default: null,
@@ -364,6 +490,14 @@ const props = defineProps({
     initialSearch: {
         type: String,
         default: '',
+    },
+    initialSort: {
+        type: String,
+        default: 'popular',
+    },
+    initialPage: {
+        type: Number,
+        default: 1,
     },
 })
 
@@ -432,14 +566,55 @@ const pageDescription = computed(() =>
     )
 )
 
+const activeCategoryDescription = computed(() => {
+    const raw = props.activeCategory?.description
+    return typeof raw === 'string' && raw.trim() !== '' ? raw.trim() : ''
+})
+
+const activeCategorySpecs = computed(() => {
+    const list = props.activeCategory?.specifications
+    return Array.isArray(list)
+        ? list.filter((s) => s && typeof s === 'object' && s.label && s.value)
+        : []
+})
+
+const activeCategoryDocuments = computed(() => {
+    const list = props.activeCategory?.documents
+    return Array.isArray(list)
+        ? list.filter((d) => d && typeof d === 'object' && (d.download_url || d.file_url))
+        : []
+})
+
+const activeCategoryFaqs = computed(() => {
+    const list = props.activeCategory?.faqs
+    return Array.isArray(list)
+        ? list.filter((f) => f && typeof f === 'object' && f.question && f.answer)
+        : []
+})
+
+const hasCategoryEditorialContent = computed(() =>
+    Boolean(
+        activeCategoryDescription.value ||
+            activeCategorySpecs.value.length > 0 ||
+            activeCategoryDocuments.value.length > 0 ||
+            activeCategoryFaqs.value.length > 0
+    )
+)
+
 // ---------------------------------------------------------------------------
-// 3-Tier Category Tree Indexer (L0 -> L1 -> L2 from props.categories)
+// 3-Tier Category Tree Indexer (L0 -> L1 -> L2 from shared product_categories)
 // ---------------------------------------------------------------------------
+const resolvedCategories = computed(() => {
+    if (Array.isArray(props.categories) && props.categories.length > 0) {
+        return props.categories
+    }
+    const shared = pageProps.value?.product_categories
+    return Array.isArray(shared) ? shared : []
+})
+
 function extractRawChildren(node) {
     if (!node || typeof node !== 'object') return []
     if (Array.isArray(node.children) && node.children.length > 0) return node.children
-    if (Array.isArray(node.nodes) && node.nodes.length > 0) return node.nodes
-    if (Array.isArray(node.subcategories) && node.subcategories.length > 0) return node.subcategories
     return []
 }
 
@@ -490,12 +665,10 @@ const categoryIndex = computed(() => {
         return entry
     }
 
-    if (Array.isArray(props.categories)) {
-        props.categories.forEach((rawRoot) => {
-            const built = buildNode(rawRoot, 0, null, null)
-            if (built) roots.push(built)
-        })
-    }
+    resolvedCategories.value.forEach((rawRoot) => {
+        const built = buildNode(rawRoot, 0, null, null)
+        if (built) roots.push(built)
+    })
 
     return { roots, nodeById, nodeBySlug }
 })
@@ -862,6 +1035,22 @@ function extractQueryString(urlStr) {
     return ''
 }
 
+const COLLAPSED_WRAPPER_SLUGS = new Set([
+    'nhom-xich-bai-do-xe',
+    'xich-bang-tai-hanh-ly-logistics',
+    'quat-tran-cong-nghiep-bldc',
+    'car-parking-lift-chain-group',
+    'baggage-logistics-conveyor-chains',
+    'bldc-hvls-fans',
+])
+
+function isCollapsedWrapper(node, root) {
+    if (!node || !root || node.level !== 1) return false
+    const nodeSlug = String(node.slug || '').toLowerCase()
+    const rootSlug = String(root.slug || '').toLowerCase()
+    return (nodeSlug !== '' && nodeSlug === rootSlug) || COLLAPSED_WRAPPER_SLUGS.has(nodeSlug)
+}
+
 function initFiltersFromUrl(explicitUrl = null) {
     const pageUrl =
         explicitUrl ??
@@ -923,35 +1112,61 @@ function initFiltersFromUrl(explicitUrl = null) {
         if (!matchedAny) {
             unmatchedCategorySlug.value = categoryParam.trim()
         }
+    } else if (props.activeCategory && (props.activeCategory.id || props.activeCategory.slug)) {
+        const preferredRoot = props.activeParentCategory
+            ? findCategoryNode(props.activeParentCategory.id || props.activeParentCategory.slug)
+            : null
+        const activeNode =
+            findCategoryNode(props.activeCategory.id, preferredRoot) ||
+            findCategoryNode(props.activeCategory.slug, preferredRoot)
+        if (activeNode) {
+            activeNode.leafIds.forEach((id) => nextIds.add(id))
+        }
     }
 
     selectedCategoryIds.value = Array.from(nextIds)
 
     const validSortValues = new Set(['popular', 'newest', 'name_asc', 'name_desc'])
-    sortBy.value = validSortValues.has(sortParam) ? sortParam : 'popular'
-    currentPage.value = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1
+    const resolvedSort = validSortValues.has(sortParam)
+        ? sortParam
+        : validSortValues.has(props.initialSort)
+        ? props.initialSort
+        : 'popular'
+    sortBy.value = resolvedSort
+
+    const serverPage = Number(props.pagination?.current_page || props.initialPage || 0)
+    currentPage.value =
+        Number.isFinite(pageParam) && pageParam > 0
+            ? pageParam
+            : Number.isFinite(serverPage) && serverPage > 0
+            ? serverPage
+            : 1
 }
 
 initFiltersFromUrl()
 
-function syncBrowserUrl() {
-    if (typeof window === 'undefined') return
+const isServerPaginated = computed(() =>
+    Boolean(props.pagination && typeof props.pagination.total === 'number')
+)
 
+function buildCatalogNavigationUrl() {
+    const basePath = (productsIndexHref.value.split('?')[0] || (isEn.value ? '/en/products' : '/san-pham')).replace(/\/+$/, '')
+    let targetPath = basePath
     const params = new URLSearchParams()
+
     if (trimmedSearch.value) {
         params.set('search', trimmedSearch.value)
     }
 
     const selSet = new Set(selectedCategoryIds.value.map(String))
     if (selSet.size > 0) {
-        // Check if selection cleanly represents a single L0, single L1, or single L2
         let matchedSingle = false
         for (const root of categoryIndex.value.roots) {
             if (
                 root.leafIds.length === selSet.size &&
                 root.leafIds.every((id) => selSet.has(String(id)))
             ) {
-                params.set('category', root.slug)
+                targetPath = `${basePath}/${encodeURIComponent(root.slug)}`
                 matchedSingle = true
                 break
             }
@@ -960,15 +1175,15 @@ function syncBrowserUrl() {
                     l1.leafIds.length === selSet.size &&
                     l1.leafIds.every((id) => selSet.has(String(id)))
                 ) {
-                    params.set('category', root.slug)
-                    params.set('subcategory', l1.slug)
+                    targetPath = isCollapsedWrapper(l1, root)
+                        ? `${basePath}/${encodeURIComponent(root.slug)}`
+                        : `${basePath}/${encodeURIComponent(root.slug)}/${encodeURIComponent(l1.slug)}`
                     matchedSingle = true
                     break
                 }
                 for (const l2 of l1.children) {
                     if (selSet.size === 1 && selSet.has(String(l2.id))) {
-                        params.set('category', root.slug)
-                        params.set('subcategory', l2.slug)
+                        targetPath = `${basePath}/${encodeURIComponent(root.slug)}/${encodeURIComponent(l2.slug)}`
                         matchedSingle = true
                         break
                     }
@@ -992,12 +1207,37 @@ function syncBrowserUrl() {
         params.set('page', String(currentPage.value))
     }
 
-    const basePath = productsIndexHref.value.split('?')[0] || (isEn.value ? '/en/products' : '/san-pham')
     const queryStr = params.toString()
-    const nextUrl = queryStr ? `${basePath}?${queryStr}` : basePath
+    return {
+        targetPath,
+        nextUrl: queryStr ? `${targetPath}?${queryStr}` : targetPath,
+    }
+}
+
+function syncBrowserUrl() {
+    if (typeof window === 'undefined') return
+
+    const { targetPath, nextUrl } = buildCatalogNavigationUrl()
+
+    if (isServerPaginated.value && typeof Inertia?.get === 'function') {
+        Inertia.get(
+            nextUrl,
+            {},
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: false,
+            }
+        )
+        return
+    }
 
     try {
         window.history.replaceState(window.history.state, '', nextUrl)
+        const canonicalEl = document.querySelector('link[rel="canonical"]')
+        if (canonicalEl) {
+            canonicalEl.setAttribute('href', `${window.location.origin}${targetPath}`)
+        }
     } catch (e) {
         // Ignore history API restriction errors
     }
@@ -1377,25 +1617,44 @@ const filteredProducts = computed(() => {
     return result.map((entry) => entry.item)
 })
 
+const totalFilteredCount = computed(() => {
+    if (isServerPaginated.value) {
+        return Math.max(0, Number(props.pagination?.total ?? allProducts.value.length))
+    }
+    return filteredProducts.value.length
+})
+
 const totalPages = computed(() => {
+    if (isServerPaginated.value) {
+        return Math.max(1, Number(props.pagination?.last_page ?? 1))
+    }
     return Math.max(1, Math.ceil(filteredProducts.value.length / PAGE_SIZE))
 })
 
 const paginatedProducts = computed(() => {
+    if (isServerPaginated.value) {
+        return allProducts.value
+    }
     const safePage = Math.min(Math.max(1, currentPage.value), totalPages.value)
     const start = (safePage - 1) * PAGE_SIZE
     return filteredProducts.value.slice(start, start + PAGE_SIZE)
 })
 
 const displayRangeStart = computed(() => {
-    if (filteredProducts.value.length === 0) return 0
+    if (totalFilteredCount.value === 0) return 0
+    if (isServerPaginated.value && typeof props.pagination?.from === 'number') {
+        return props.pagination.from
+    }
     const safePage = Math.min(Math.max(1, currentPage.value), totalPages.value)
     return (safePage - 1) * PAGE_SIZE + 1
 })
 
 const displayRangeEnd = computed(() => {
-    if (filteredProducts.value.length === 0) return 0
-    return Math.min(displayRangeStart.value + paginatedProducts.value.length - 1, filteredProducts.value.length)
+    if (totalFilteredCount.value === 0) return 0
+    if (isServerPaginated.value && typeof props.pagination?.to === 'number') {
+        return props.pagination.to
+    }
+    return Math.min(displayRangeStart.value + paginatedProducts.value.length - 1, totalFilteredCount.value)
 })
 
 // ---------------------------------------------------------------------------
@@ -1500,8 +1759,8 @@ watch(totalPages, (nextTotal) => {
 })
 
 watch(
-    () => page.url?.value ?? page.url,
-    (newUrl) => {
+    [() => page.url?.value ?? page.url, () => props.activeCategory?.id, () => props.activeCategory?.slug],
+    ([newUrl]) => {
         initFiltersFromUrl(typeof newUrl === 'string' ? newUrl : null)
     }
 )

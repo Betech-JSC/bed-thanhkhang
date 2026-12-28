@@ -31,6 +31,8 @@
                                 <img
                                     v-if="post.image?.url"
                                     :src="post.image.url"
+                                    :srcset="post.image.srcset || undefined"
+                                    sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 363px"
                                     :alt="post.image.alt || post.title || ''"
                                     class="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
                                     loading="lazy"

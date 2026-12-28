@@ -8,11 +8,18 @@ import { vScrollReveal } from '@/composables/useScrollReveal.js'
 import {
     createFrontendI18n,
     provideFrontendI18n,
+    registerLocaleMessages,
     resolveLocaleFromProps,
     translateMessage,
 } from '@/composables/useTranslate.js'
+import viJson from '../lang/vi.json'
+import enJson from '../lang/en.json'
 import route from 'ziggy-js'
 import { Ziggy } from '../../../public/build/ziggy.frontend.js'
+
+// Pre-register dictionaries synchronously in Node SSR RAM so renderToString never renders raw keys
+registerLocaleMessages('vi', viJson)
+registerLocaleMessages('en', enJson)
 
 if (Ziggy.routes) {
     for (const name in Ziggy.routes) {
@@ -20,7 +27,6 @@ if (Ziggy.routes) {
     }
 }
 
-const appName = import.meta.env.VITE_APP_NAME
 const appPort = Number(
     (typeof process !== 'undefined' && (process.env.INERTIA_SSR_PORT || process.env.VITE_APP_PORT)) ||
         import.meta.env.VITE_APP_PORT ||
@@ -32,7 +38,7 @@ createServer(
         createInertiaApp({
             page,
             render: renderToString,
-            title: (title) => `${title} - ${appName}`,
+            title: (title) => title,
             resolve: (name) => {
                 const pages = import.meta.glob('./Pages/**/*.vue')
 

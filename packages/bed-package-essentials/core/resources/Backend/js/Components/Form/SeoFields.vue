@@ -17,10 +17,28 @@
                 }"
             />
             <details>
-                <summary>
+                <summary class="flex items-center gap-2 cursor-pointer">
                     <span class="select-none link">{{ tt('models.form.meta_summary') }}</span>
+                    <span
+                        v-if="isNoindex"
+                        class="px-2 py-0.5 text-[11px] font-semibold rounded bg-amber-100 text-amber-800"
+                    >
+                        noindex
+                    </span>
                 </summary>
                 <div class="p-3 mt-4 space-y-4 bg-gray-100 rounded-sm">
+                    <div class="flex items-center gap-2 p-2.5 bg-white border border-gray-200 rounded">
+                        <input
+                            id="seo-noindex-toggle"
+                            type="checkbox"
+                            class="w-4 h-4 rounded border-gray-300 text-[#005EA4] focus:ring-[#005EA4]"
+                            :checked="isNoindex"
+                            @change="toggleNoindex($event.target.checked)"
+                        />
+                        <label for="seo-noindex-toggle" class="text-sm font-medium text-gray-800 cursor-pointer select-none">
+                            Không cho Google lập chỉ mục trang này (noindex, follow)
+                        </label>
+                    </div>
                     <Field
                         v-if="!hideField('seo_slug')"
                         :modelValue="modelValue.seo_slug"
@@ -121,7 +139,22 @@ export default {
         },
     },
     emits: ["update:modelValue"],
+    computed: {
+        isNoindex() {
+            const raw = String(this.modelValue?.seo_meta_robots || "").toLowerCase();
+            return raw.includes("noindex");
+        },
+    },
     methods: {
+        toggleNoindex(checked) {
+            const current = String(this.modelValue?.seo_meta_robots || "").toLowerCase();
+            const isNofollow = current.includes("nofollow");
+            const followDirective = isNofollow ? "nofollow" : "follow";
+            this.modelValue.seo_meta_robots = checked
+                ? `noindex, ${followDirective}`
+                : `index, ${followDirective}`;
+            this.$emit("update:modelValue", this.modelValue);
+        },
         hideField(name) {
             return this.config?.hiddenFields.includes(name);
         },

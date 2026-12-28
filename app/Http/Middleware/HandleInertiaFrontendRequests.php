@@ -43,62 +43,21 @@ class HandleInertiaFrontendRequests extends Middleware
 
         $locale = current_locale();
         $defaultLayoutData = [
-            'prizes' => [],
-            'learning_env' => [],
-            'footer_courses' => [],
-            'members' => [],
             'policies' => [],
-            'faqs' => [],
             'product_categories' => [],
             'popular_keywords' => [],
             'globalCtaBanner' => null,
-            'banner' => [
-                'banner_home' => null,
-                'BANNER_GLOBAL_CTA' => null,
-                'global_cta' => null,
-            ],
         ];
         try {
             $layoutData = \Illuminate\Support\Facades\Cache::remember('inertia_layout_shared_data_' . $locale, 3600, function () use ($defaultLayoutData) {
                 try {
-                    $footerCourses = Post::query()
-                        ->active()
-                        ->whereMenuFooter()
-                        ->get()
-                        ->map(fn($item) => $item->transform());
-
-                    $prizes = Post::query()
-                        ->active()
-                        ->wherePrizes()
-                        ->get()
-                        ->map(fn($item) => $item->transform());
-
-                    $learning_env = Post::query()
-                        ->active()
-                        ->whereLearningEnv()
-                        ->get()
-                        ->map(fn($item) => $item->transform());
-
                     $policies = Policy::query()
                         ->active()
                         ->sortByPosition()
                         ->get()
-                        ->map(fn($item) => $item->transform());
-
-
-                    $members = Post::query()
-                        ->active()
-                        ->where('type', Post::TYPE_MEMBER)
-                        ->get()
-                        ->map(fn($item) => $item->transformMember());
-
-                    $faqs = Post::query()
-                        ->active()
-                        ->where('type', Post::TYPE_FAQ)
-                        ->orderByPosition()
-                        ->orderBy('id', 'asc')
-                        ->get()
-                        ->map(fn($item) => $item->transformFaqs());
+                        ->map(fn($item) => method_exists($item, 'transformNav') ? $item->transformNav() : $item->transform())
+                        ->values()
+                        ->all();
 
                     $productCategories = ProductCategory::query()
                         ->active()
@@ -106,7 +65,9 @@ class HandleInertiaFrontendRequests extends Middleware
                         ->sortByPosition()
                         ->with(['children', 'nodes'])
                         ->get()
-                        ->map(fn($item) => $item->transform());
+                        ->map(fn($item) => $item->transform())
+                        ->values()
+                        ->all();
 
                     $popularKeywords = [];
                     try {
@@ -134,24 +95,13 @@ class HandleInertiaFrontendRequests extends Middleware
                         $popularKeywords = [];
                     }
 
-                    $banner_home = Slider::getByPosition('HOME_SLIDER');
                     $globalCtaBanner = Slider::getByPosition('BANNER_GLOBAL_CTA');
 
                     return [
-                        'prizes' => $prizes,
-                        'learning_env' => $learning_env,
-                        'footer_courses' => $footerCourses,
-                        'members' => $members,
                         'policies' => $policies,
-                        'faqs' => $faqs,
                         'product_categories' => $productCategories,
                         'popular_keywords' => $popularKeywords,
                         'globalCtaBanner' => $globalCtaBanner,
-                        'banner' => [
-                            'banner_home' => $banner_home,
-                            'BANNER_GLOBAL_CTA' => $globalCtaBanner,
-                            'global_cta' => $globalCtaBanner,
-                        ]
                     ];
                 } catch (\Throwable $e) {
                     return $defaultLayoutData;
@@ -276,15 +226,74 @@ class HandleInertiaFrontendRequests extends Middleware
             ? $layoutData['policies']->values()->all()
             : ($layoutData['policies'] ?? []);
 
+        // Whitelist only keys actually consumed by Frontend components (excludes inject_*, opposite-locale *_en, home_about_*, about_story_*, duplicate aliases)
+        $sharedGlobalKeys = [
+            'general_logo',
+            'general_business_name',
+            'general_site_name',
+            'copyright_name',
+            'general_description',
+            'general_phone',
+            'hotline',
+            'general_email',
+            'general_tax_code',
+            'general_address',
+            'showroom_address',
+            'general_working_hours',
+            'general_facebook',
+            'general_linkedin',
+            'general_zalo',
+            'general_tiktok',
+            'footer_description',
+            'footer_col1_title',
+            'footer_col2_title',
+            'footer_col3_title',
+            'footer_address_label',
+            'footer_showroom_label',
+            'footer_copyright_text',
+            'quote_popup_title',
+            'quote_popup_subtitle',
+            'quote_popup_assurances',
+            'contact_form_title',
+            'contact_form_description',
+            'rfq_tab_quote',
+            'rfq_tab_consult',
+            'rfq_submit_label',
+            'rfq_file_label',
+            'rfq_file_hint',
+            'rfq_success_title',
+            'rfq_success_message',
+            'home_contact_commitment_1',
+            'home_contact_commitment_2',
+            'home_contact_commitment_3',
+            'home_contact_commitment_4',
+            'product_show_price_stock',
+            'product_preorder_badge_text',
+            'post_sidebar_cta_title',
+            'post_sidebar_cta_desc',
+            'post_sidebar_cta_btn',
+            'seo_meta_title',
+            'seo_meta_description',
+            'seo_meta_keywords',
+            'seo_meta_robots',
+            'seo_image',
+        ];
+
+        $sharedGlobal = [];
+        foreach ($sharedGlobalKeys as $gKey) {
+            if (array_key_exists($gKey, $global) && $global[$gKey] !== null && $global[$gKey] !== '') {
+                $sharedGlobal[$gKey] = $global[$gKey];
+            }
+        }
+
         $share = array_merge(parent::share($request), [
-            'global' => $global,
-            'configs' => array_merge($global, [
+            'global' => $sharedGlobal,
+            'configs' => [
                 'menus' => $menus,
-                'product_categories' => $sharedProductCategories,
                 'policies' => $sharedPolicies,
-            ]),
+            ],
             'globalCtaBanner' => $layoutData['globalCtaBanner'] ?? null,
-            'product_categories' => $layoutData['product_categories'] ?? [],
+            'product_categories' => $sharedProductCategories,
             'popular_keywords' => $layoutData['popular_keywords'] ?? [],
             'locale' => [
                 'current' => current_locale(),
@@ -300,16 +309,6 @@ class HandleInertiaFrontendRequests extends Middleware
             ],
             'auth' => [
                 'user' => $user ?? null,
-            ],
-            'data' => [
-                'prizes' => $layoutData['prizes'],
-                'learning_env' => $layoutData['learning_env'],
-                'footer_courses' => $layoutData['footer_courses'],
-                'members' => $layoutData['members'],
-                'policies' => $layoutData['policies'],
-                'faqs' => $layoutData['faqs'],
-                'product_categories' => $layoutData['product_categories'] ?? [],
-                'banner' => $layoutData['banner']
             ],
             'flash' => [
                 'success' => fn() => session('success'),
